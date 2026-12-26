@@ -7,23 +7,14 @@ import (
 	"slices"
 )
 
-// Shortest closed walk visiting given nodes: a travelling salesman problem
-// over the nodes to visit, whatever the size of the graph around them.
+// Compute pairwise distances by BFS from k candidate nodes in O(k (V + E)).
+// Held-Karp stores the shortest walk for each set of visited groups and
+// final node.
 //
-// A breadth-first search from each node to visit gives the fewest edges
-// between any two of them, in O(k (V + E)) for k nodes. Between visits a walk
-// may as well take a shortest path, so only the order of the visits is left,
-// and Held-Karp finds the best one exactly: for each set of groups and the
-// node a walk ended on, the shortest walk from the start through that set.
-//
-// The generalised form visits one node of each group, whichever is best. A
-// closed walk passes through its fixed group at some node, so it is enough to
-// start from each node of the smallest group. With g groups, k nodes and s
-// nodes in the smallest group that is O(s k² 2^g) time and O(k 2^g) space.
-//
-// An open walk starts in the first group and ends in the last, so its fixed
-// group is the first, and the table's answer is read off the last group's
-// nodes without the way back.
+// A closed walk visits the smallest group, so try each of its s nodes as the
+// start. For g groups this takes O(s k² 2^g) time and O(k 2^g) space. An
+// open walk starts in the first group and ends in the last without a return
+// leg.
 
 // The limits of ShortestCycleVisitingAny and ShortestPathVisitingAny, about 32 MB and a few seconds in the
 // browser's wasm module. They allow 18 single nodes, or a dozen groups of five.

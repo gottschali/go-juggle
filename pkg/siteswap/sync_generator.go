@@ -6,24 +6,14 @@ import (
 	"slices"
 )
 
-// SyncGenerator generates solo sync siteswaps, by sliding vanilla ones.
+// SyncGenerator generates solo sync patterns by moving odd vanilla beats one
+// beat earlier. Crossing throws from the moved hand gain a beat, crossings
+// toward it lose one, and self throws keep their height. Thus 51 becomes
+// (4x,2x). Apply the shift to each multiplex throw separately.
 //
-// An async pattern's even beats are one hand's and its odd beats the
-// other's. Moving every odd beat one beat earlier makes it sync: a throw
-// from the moved hand to the other (an odd height) gets a beat longer, a
-// throw the other way a beat shorter, and a throw back to its own hand (an
-// even height) stays. 51 becomes (4x,2x), 3 (as 33) becomes (2x,4x).
-//
-// Every sync pattern of n pairs slides back to a vanilla pattern of 2n
-// beats, so sliding every vanilla pattern of 2n beats, from both of its
-// odd and even starts, finds every sync pattern of n pairs. A 1 from the
-// unmoved hand would become a 0x and has no sync pattern; the duplicates
-// (rotations, and mirrors, which are the same pattern juggled the other way
-// round) are removed by the canonical form.
-//
-// A multiplex slides throw by throw, so sliding the vanilla multiplex
-// patterns gives the sync multiplex ones: [43] from the moved hand becomes
-// [4x,4].
+// The inverse maps n pairs to 2n vanilla beats. Try both starting parities
+// for completeness, reject 0x and deduplicate rotations and mirrors by
+// canonical form.
 type SyncGenerator struct {
 	props          int
 	multiplex      int

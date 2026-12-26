@@ -213,7 +213,7 @@ function AnnouncementRow({
 }
 
 /**
- * The admin page's announcements (#225): news for everyone using the app,
+ * The admin page's announcements: news for everyone using the app,
  * written here and shown in the header's notifications from its publish
  * time until it expires or each reader dismisses it.
  */

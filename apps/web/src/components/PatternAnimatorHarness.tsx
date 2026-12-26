@@ -661,13 +661,13 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   )
   const [error, setError] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<Violation[]>([])
-  // Dismissible warnings (#2): the close button records the current warning
+  // Dismissible warnings: the close button records the current warning
   // signature as dismissed; the alert stays hidden until a fresh build produces
   // a different set of warnings, which no longer matches and re-shows it.
   // Reach and collision warnings are problems with the choreography; a dwell
   // held short is only how the dwell setting works (see dwellCapped below).
   const problems = useMemo(() => warnings.filter((w) => w.kind !== 'dwell-clamped'), [warnings])
-  // Video recording (#4): a MediaRecorder driven off the animator's live canvas.
+  // Video recording: a MediaRecorder driven off the animator's live canvas.
   const [recording, setRecording] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const recChunksRef = useRef<Blob[]>([])
@@ -745,7 +745,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     }
   }
 
-  // ── save / load / delete named choreographies (#4) ──
+  // ── save / load / delete named choreographies ──
   const persistSaved = (next: Record<string, EventChoreo>) => {
     setSavedPresets(next)
     try {
@@ -813,7 +813,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setJmlError(null)
   }
 
-  // JugglingLab `hands=` string for the current doc (#6), empty when no editor.
+  // JugglingLab `hands=` string for the current doc, empty when no editor.
   const jlHandsExport = useMemo(
     () => (editDoc ? serializeJlHands(choreoToJlHands(editDoc)) : ''),
     [editDoc],

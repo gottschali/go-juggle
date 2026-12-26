@@ -1,25 +1,5 @@
-import type { DueTrick, ReviewGrade, ReviewSchedule } from '../api/types'
-import { achievedColor, dangerColor, partialColor, warningColor } from '../colors'
+import type { DueTrick, ReviewSchedule } from '../api/types'
 import i18next from 'i18next'
-
-// Spaced repetition: how a schedule and its grades read as words and
-// colors, kept apart from bar.ts because a review has no bar of its own.
-
-/** A grade in one word, for the rating buttons and the history list. */
-export const gradeLabels: Record<ReviewGrade, string> = {
-  fail: 'Fail',
-  hard: 'Hard',
-  good: 'Good',
-  easy: 'Easy',
-}
-
-/** A grade's color: a miss is the one worth noticing, so it takes danger. */
-export const gradeColors: Record<ReviewGrade, string> = {
-  fail: dangerColor,
-  hard: warningColor,
-  good: partialColor,
-  easy: achievedColor,
-}
 
 /** Days between now and an ISO day, rounded to whole local days. */
 export function daysUntil(iso: string, now = Date.now()): number {

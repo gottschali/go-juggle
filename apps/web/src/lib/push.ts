@@ -1,4 +1,4 @@
-// Web push in this browser (#224): whether it can be turned on, and
+// Web push in this browser: whether it can be turned on, and
 // subscribing with the server's key. The service worker shows what
 // arrives (public/push-sw.js); the server sends it (PushService).
 

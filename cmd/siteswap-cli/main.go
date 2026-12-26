@@ -12,7 +12,7 @@ import (
 )
 
 // The annotations a command carries to say which API operations it mirrors
-// (sync_test.go holds the two to each other, #52).
+// (sync_test.go holds the two to each other).
 const (
 	// annotationAPI is the operation IDs the command mirrors, comma separated.
 	annotationAPI = "api"

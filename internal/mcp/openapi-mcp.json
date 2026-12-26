@@ -818,6 +818,37 @@
         ],
         "type": "object"
       },
+      "DirectStart": {
+        "additionalProperties": false,
+        "properties": {
+          "hands": {
+            "description": "Props held in each hand at the start: right then left, as the ladder has them: the right hand throws first, or the first of each sync pair",
+            "examples": [
+              [
+                2,
+                2
+              ]
+            ],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "notation": {
+            "description": "The pattern from the beat it starts on",
+            "examples": [
+              "3[33]3"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "hands",
+          "notation"
+        ],
+        "type": "object"
+      },
       "DiscoverBody": {
         "additionalProperties": false,
         "properties": {
@@ -1140,7 +1171,7 @@
             ]
           },
           "estimated": {
-            "description": "The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)",
+            "description": "The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate",
             "type": "boolean"
           },
           "id": {
@@ -1549,6 +1580,13 @@
             ],
             "format": "int64",
             "type": "integer"
+          },
+          "entry": {
+            "description": "For an excited solo pattern, the throws that lead into it from the ground state, at the negative beats before it, each with the prop it carries",
+            "items": {
+              "$ref": "#/components/schemas/Flight"
+            },
+            "type": "array"
           },
           "full_period": {
             "description": "Beats until every prop is back in the slot it started in",
@@ -2035,6 +2073,13 @@
             ],
             "format": "double",
             "type": "number"
+          },
+          "direct_starts": {
+            "description": "Ways to begin a solo pattern without entry throws: how many props each hand holds, and the pattern from the beat it starts on. An excited pattern's most even first; a ground state pattern has the one from its ground state",
+            "items": {
+              "$ref": "#/components/schemas/DirectStart"
+            },
+            "type": "array"
           },
           "dual": {
             "description": "For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)",

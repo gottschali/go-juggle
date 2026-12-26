@@ -58,6 +58,9 @@ type Querier interface {
 	BadgeCounts(ctx context.Context) ([]BadgeCountsRow, error)
 	BadgePopulation(ctx context.Context) (int64, error)
 	BadgeRecalculationPending(ctx context.Context, userID pgtype.UUID) (bool, error)
+	// What the badges need beyond the highlights. Props are per juggler, so a
+	// passing pattern counts towards neither flashes nor qualifiers.
+	BadgeStats(ctx context.Context, ownerID pgtype.UUID) (BadgeStatsRow, error)
 	// Moves entries to another session (the "Up next" plan, when a session
 	// ends with work left over). Which entries are unfinished is decided by
 	// the caller, not here: a trick entry's doneness comes from the
@@ -79,7 +82,7 @@ type Querier interface {
 	// Counts live source rows only. A matching list item folds into the target's.
 	CountCommunityMergeImpact(ctx context.Context, arg CountCommunityMergeImpactParams) (CountCommunityMergeImpactRow, error)
 	// How many tricks DueTricksForReview would list without a limit: the
-	// number on the app icon's badge (#104).
+	// number on the app icon's badge.
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
 	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
@@ -543,6 +546,9 @@ type Querier interface {
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	// The user's goals that ask for at least the best known elsewhere, on
+	// tricks that are the plain pattern (as in ListPatternRecordsForTrick).
+	RecordGoals(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error)
 	// A sign-in with the passkey: its sign count and backup state as the
 	// authenticator now reports them.
 	RecordPasskeyUse(ctx context.Context, arg RecordPasskeyUseParams) error
@@ -696,7 +702,7 @@ type Querier interface {
 	// about the start than about the tempo. Observations only, since a
 	// summary's time and count need not come from the same attempts.
 	TrickRunRates(ctx context.Context, arg TrickRunRatesParams) ([]TrickRunRatesRow, error)
-	// Associative rollups, per #87: best=MAX(max_value),
+	// Associative rollups: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no
 	// branching. GROUP BY guarantees at least one row per group, and attempts

@@ -1,4 +1,4 @@
--- Associative rollups, per #87: best=MAX(max_value),
+-- Associative rollups: best=MAX(max_value),
 -- mean=SUM(sum_value)/SUM(attempts).
 -- Never a stored avg -- these mix observations and summaries with no
 -- branching. GROUP BY guarantees at least one row per group, and attempts
@@ -314,3 +314,75 @@ WITH props AS (
 SELECT COALESCE(prop::text, 'unknown')::text AS prop, SUM(attempts)::bigint AS attempts,
        COALESCE(MAX(count) FILTER (WHERE metric = 'catches' AND max_value >= 2 * count), 0)::int AS qualified
 FROM props GROUP BY 1 ORDER BY 1;
+
+-- name: BadgeStats :one
+-- What the badges need beyond the highlights. Props are per juggler, so a
+-- passing pattern counts towards neither flashes nor qualifiers.
+WITH logs AS (
+    SELECT r.metric, r.max_value, r.prop, s.is_multiplex, s.is_sync,
+           CASE WHEN COALESCE(s.is_passing, false) THEN 0 ELSE COALESCE(t.num_props, s.num_props, 0) END AS props
+    FROM practice_reading r
+    JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
+    LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+    WHERE r.user_id = sqlc.arg(owner_id) AND r.deleted_at IS NULL
+      AND (r.session_id IS NULL OR EXISTS (
+          SELECT 1 FROM practice_session ps WHERE ps.id = r.session_id AND ps.deleted_at IS NULL
+      ))
+), library AS (
+    SELECT t.prop, s.is_passing
+    FROM trick_library l
+    JOIN tricks t ON t.id = l.trick_id AND t.deleted_at IS NULL
+        AND (t.owner_id = l.user_id OR t.visibility = 'public')
+    LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+    WHERE l.user_id = sqlc.arg(owner_id) AND l.archived_at IS NULL
+), props AS (
+    -- Most tricks name no prop: one logged with clubs is a club trick too.
+    SELECT prop FROM library WHERE prop IS NOT NULL
+    UNION
+    SELECT prop FROM logs WHERE prop IS NOT NULL
+), lists AS (
+    SELECT visibility FROM trick_lists candidate
+    WHERE candidate.user_id = sqlc.arg(owner_id) AND candidate.deleted_at IS NULL
+), profile AS (
+    SELECT public, picture_url, picture_media_id, links FROM user_profile up WHERE up.user_id = sqlc.arg(owner_id)
+), game AS (
+    SELECT cleared_level, hardcore_best FROM game_records gr WHERE gr.user_id = sqlc.arg(owner_id)
+)
+SELECT
+    COALESCE((SELECT MAX(props) FROM logs WHERE metric = 'catches' AND max_value >= 2 * props), 0)::int AS qualified,
+    COALESCE((SELECT MAX(props) FROM logs WHERE metric = 'catches' AND max_value >= props), 0)::int AS flashed,
+    (EXISTS (SELECT 1 FROM logs WHERE is_multiplex))::boolean AS multiplex,
+    (EXISTS (SELECT 1 FROM logs WHERE is_sync))::boolean AS sync,
+    (EXISTS (SELECT 1 FROM library WHERE is_passing))::boolean AS passing,
+    (SELECT COUNT(*) FROM library)::bigint AS library,
+    (EXISTS (SELECT 1 FROM props WHERE prop = 'balls'))::boolean AS balls,
+    (EXISTS (SELECT 1 FROM props WHERE prop = 'clubs'))::boolean AS clubs,
+    (EXISTS (SELECT 1 FROM props WHERE prop = 'rings'))::boolean AS rings,
+    (SELECT COUNT(*) FROM props)::bigint AS prop_kinds,
+    (SELECT COUNT(*) FROM practice_session pin WHERE pin.user_id = sqlc.arg(owner_id) AND pin.deleted_at IS NULL
+        AND pin.status <> 'planned' AND pin.latitude IS NOT NULL)::bigint AS map_pins,
+    (EXISTS (SELECT 1 FROM practice_session plan WHERE plan.user_id = sqlc.arg(owner_id) AND plan.deleted_at IS NULL
+        AND plan.scheduled_for IS NOT NULL))::boolean AS planned,
+    (EXISTS (SELECT 1 FROM practice_template pt WHERE pt.user_id = sqlc.arg(owner_id) AND pt.deleted_at IS NULL))::boolean AS routine,
+    (EXISTS (SELECT 1 FROM lists WHERE visibility = 'public'))::boolean AS public_list,
+    (EXISTS (SELECT 1 FROM lists WHERE visibility = 'shared'))::boolean AS shared_list,
+    (EXISTS (SELECT 1 FROM feedback f WHERE f.user_id = sqlc.arg(owner_id)))::boolean AS feedback,
+    (EXISTS (SELECT 1 FROM profile WHERE public))::boolean AS public_profile,
+    (EXISTS (SELECT 1 FROM profile WHERE picture_url <> '' OR picture_media_id IS NOT NULL))::boolean AS picture,
+    (EXISTS (SELECT 1 FROM profile WHERE cardinality(links) > 0))::boolean AS link,
+    COALESCE((SELECT cleared_level FROM game), 0)::int AS cleared_level,
+    COALESCE((SELECT hardcore_best FROM game), 0)::int AS hardcore_best;
+
+-- name: RecordGoals :many
+-- The user's goals that ask for at least the best known elsewhere, on
+-- tricks that are the plain pattern (as in ListPatternRecordsForTrick).
+SELECT g.id FROM goal g
+JOIN tricks t ON t.id = g.trick_id AND t.deleted_at IS NULL
+JOIN pattern_record r ON r.siteswap_id = t.siteswap_id AND r.metric = g.metric
+    AND r.prop = COALESCE(g.prop, t.prop, 'balls')
+WHERE g.user_id = $1 AND g.deleted_at IS NULL AND g.stat = 'best' AND g.target >= r.best
+  AND (t.name IS NULL OR EXISTS (
+      SELECT 1 FROM trick_links l
+      WHERE l.trick_id = t.id AND (l.is_public OR l.created_by = g.user_id) AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
+  ))
+GROUP BY g.id;

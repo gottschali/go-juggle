@@ -38,6 +38,7 @@ import {
   ProfilePage,
   PublicProfilePage,
   SharedAchievementPage,
+  OpenJifPage,
   ReceiveVideoPage,
   StaticPage,
 } from './pages/lazyPages'
@@ -60,8 +61,7 @@ import { ensureSession } from './lib/session'
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
-    // A write of the user's own data starts a guest first when signed out
-    // (#446); the mutation waits for it.
+    // A write of the user's own data starts a guest first when signed out.
     onMutate: async (_variables, mutation) => {
       if (mutation.meta?.startsGuest) await ensureSession(queryClient)
     },
@@ -135,6 +135,7 @@ const router = createBrowserRouter(
       children: [
         { index: true, element: <HomePage /> },
         { path: 'receive-video', element: <ReceiveVideoPage /> },
+        { path: 'open-jif', element: <OpenJifPage /> },
         { path: 'profile', element: <ProfilePage /> },
         { path: 'u/:username', element: <PublicProfilePage /> },
         { path: 'achievements/:token', element: <SharedAchievementPage /> },

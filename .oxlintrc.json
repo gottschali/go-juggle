@@ -422,7 +422,7 @@
                 "group": [
                   "d3"
                 ],
-                "message": "Import the d3 submodule you need (d3-selection, d3-force, ...), not the d3 metapackage (#220)."
+                "message": "Import the d3 submodule you need (d3-selection, d3-force, ...), not the d3 metapackage."
               },
               {
                 "group": [

@@ -9,23 +9,15 @@ import (
 	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
-// pattern is any siteswap as throws in time: the one model every notation
-// compiles to, so an analysis written against it holds for all of them.
-// It is the model of every notation but plain vanilla (multiplex, sync,
-// passing), and writes itself back out in that notation (String).
-// VanillaSiteswap keeps its own faster code, which tests check against
-// this.
-//
-// Time is counted in beats, and a throw of height h lands h beats after
-// it is made, in any notation: a sync pair (4,4) takes two beats, the
-// second empty, and an asterisk is spelled out as its mirrored half. A
-// pattern has as few hands as its notation needs: one for a vanilla or
-// multiplex siteswap, two for sync, one per juggler for async passing and
-// two per juggler for sync passing.
+// pattern represents throws on a common beat grid across notations. A sync
+// pair occupies two beats with the second empty. Expand * into its mirrored
+// half. Async patterns use one logical hand per juggler, sync patterns two.
+// Tests compare this model with the vanilla fast path.
 type pattern struct {
 	period int
 	hands  int
-	// step is how many beats apart the hands throw: 2 for sync, else 1.
+	// step is the rotation unit in grid beats: one cycle for polyrhythms,
+	// two beats for sync and one for async.
 	step int
 	// handsPer is each juggler's hands: 2 for sync, else 1.
 	handsPer int
@@ -574,24 +566,13 @@ func (p *pattern) canonical() *pattern {
 	return p.sorted().reduce().canonicalRotation()
 }
 
-// canonicalRotation returns the rotation, by whole notation beats, that
-// starts at the lowest state and prefers higher throws where states tie,
-// as VanillaSiteswap.normalizeRotation does for vanilla. A sync pattern
-// juggled with its hands swapped is the same pattern, so its mirror's
-// rotations compete too. A state ties with its mirror (compareStates), so
-// between a pattern and its mirror the throws decide, the left hand's
-// first: (6x,4)* rather than (4,6x)*, the way they are usually written.
-// Likewise a passing pattern with its jugglers named in another order is
-// the same pattern, so those compete too (ADR 0013): first the ones that
-// name the fewest catchers, so a pass goes to the next juggler where it
-// can, and when one names none, only that one named round the circle;
-// then, a state tying with its jugglers named round the circle from
-// another one, the higher throws, and then passes before selves, decide:
-// <4p3|34p> rather than <34p|4p3>, and <3p3|3p3> rather than <33p|33p>.
+// canonicalRotation chooses the lowest state across whole notation beats,
+// including sync mirrors and equivalent juggler orders (ADR 0013). Prefer
+// orders needing the fewest named catchers. Break state ties by higher
+// throws, left hand first, then passes before selves.
 //
-// A rotation's states are the pattern's own, rotated, so rotations compare
-// as their sequences of rotationKeys do, which leastRotationIndex orders
-// in linear time.
+// Rotating a pattern rotates its states, so leastRotationIndex can compare
+// rotation keys in linear time.
 func (p *pattern) canonicalRotation() *pattern {
 	variants := []*pattern{p}
 	if p.handsPer == 2 {
@@ -808,6 +789,7 @@ func (p *pattern) dump() *Siteswap {
 		}
 	}
 	normalized := p.canonical().String()
+	entry, exit := p.entryExit()
 	s := &Siteswap{
 		Flags:         p.flags(),
 		Notation:      notation,
@@ -826,11 +808,13 @@ func (p *pattern) dump() *Siteswap {
 		States:        p.multiplexStates(),
 		Normalized:    normalized,
 		IsNormalized:  p.respelled() == normalized,
+		Entry:         entry,
+		Exit:          exit,
 		Composition:   composition,
 		SiteOrbits:    p.orbitNotations(),
 		Span:          p.span(),
 		FullPeriod:    p.fullPeriod(),
-		Difficulty:    420.0, // TODO
+		Difficulty:    420.0, // Placeholder until difficulty is defined for non-vanilla patterns.
 		Multiplex:     p.multiplex(),
 		Dual:          p.dualNotation(),
 		Beats:         p.beats(),

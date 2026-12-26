@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createElement, useEffect } from 'react'
 import { claimBadgeAnnouncements, profileQueries } from '../api/profile'
-import { practiceBadges } from '../lib/practiceBadges'
 import classes from './useBadgeAnnouncements.module.css'
 import i18next from 'i18next'
 
@@ -14,9 +13,10 @@ export function useBadgeAnnouncements(userId: string | undefined) {
     if (!userId || !data?.length) return
     let canceled = false
     async function announce(pending: string[]) {
-      const [toasts, { BadgeArt }] = await Promise.all([
+      const [toasts, { BadgeArt }, { practiceBadges }] = await Promise.all([
         import('@mantine/notifications'),
         import('../pages/profile/BadgeArt'),
+        import('../lib/practiceBadges'),
       ])
       if (canceled) return
       const claimed = await claimBadgeAnnouncements(pending)
@@ -29,7 +29,7 @@ export function useBadgeAnnouncements(userId: string | undefined) {
         icon: createElement(BadgeArt, {
           index: practiceBadges.findIndex(([id]) => claimed.includes(id)),
         }),
-        classNames: { icon: classes.icon },
+        classNames: { icon: classes.icon, description: classes.names },
         message: names.join(', '),
         autoClose: 6500,
       })

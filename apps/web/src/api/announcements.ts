@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { components } from './schema'
 
-/** News the admins wrote for everyone (#225), shown in the header's notifications. */
+/** News the admins wrote for everyone, shown in the header's notifications. */
 export type Announcement = components['schemas']['AnnouncementBody']
 
 /** The announcements showing now, newest first; signed in, less the ones dismissed. */

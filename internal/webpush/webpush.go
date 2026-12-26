@@ -1,4 +1,4 @@
-// Package webpush sends Web Push messages (#224): the payload encrypted
+// Package webpush sends Web Push messages: the payload encrypted
 // for one browser (RFC 8291, aes128gcm) and the request signed with the
 // server's VAPID key (RFC 8292), so the browser's push service (Google's,
 // Mozilla's, Apple's, Microsoft's) delivers it to the service worker.

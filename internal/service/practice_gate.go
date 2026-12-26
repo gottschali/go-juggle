@@ -4,23 +4,9 @@ import (
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
-// What a plan entry asks of a session, and whether the session has
-// delivered it (#119). A bar is the four columns every
-// criterion carries -- metric, stat, comparator, target -- read against
-// one session's logs for one trick. The entry's own override if it has
-// one, the trick's practice_criterion otherwise.
-//
-// The comparator is what makes a bar one of two quite different things:
-//
-//   - gte is a target. The entry is open until the session reaches it,
-//     and ticks itself off when it does: "50 catches of 5 ball", "10
-//     minutes of 4 ball", "10 attempts at 7 ball".
-//   - lte is a limit. Nothing can be achieved, so it never ticks itself
-//     off: "at most 15 minutes of 7 ball" is a budget, satisfied for as
-//     long as it is respected and breached once it is crossed.
-//
-// Without that split a limit would read as met from zero and the entry
-// would vanish from the plan before the user had done anything.
+// A plan entry can override the trick's practice criterion for this session.
+// Reaching a gte target completes the entry. An lte limit only flags excess:
+// treating it as a target would complete the entry at zero.
 
 // SessionStats is what one session logged for one trick, metric and
 // side: the numbers a criterion_stat can read, as plain floats. It is
@@ -111,8 +97,7 @@ func MeetsCriterion(achieved, target float64, comparator dbgen.Comparator) bool 
 // either way -- at the target -- but it means opposite things: a target
 // says the warmup is over, a limit says stop.
 //
-// Timing one run rather than a session's worth of them is a stopwatch,
-// which is #130 and not this.
+// Timing one run rather than a session's worth of them is a separate stopwatch.
 func RingsAt(metric dbgen.Metric, stat dbgen.CriterionStat, alarm bool, target float64) (float64, bool) {
 	if !alarm || metric != dbgen.MetricDuration || stat != dbgen.CriterionStatTotal {
 		return 0, false

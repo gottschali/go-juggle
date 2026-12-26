@@ -23,7 +23,7 @@ type planBody struct {
 	TemplateID   ID                        `json:"templateId" nullable:"true" doc:"The template this plan was stamped from, if any"`
 	CreatedAt    Time                      `json:"createdAt"`
 	UpdatedAt    Time                      `json:"updatedAt"`
-	Constraints  *service.TrickConstraints `json:"constraints,omitempty" doc:"What the plan's suggestions keep to (#147); absent for none"`
+	Constraints  *service.TrickConstraints `json:"constraints,omitempty" doc:"What the plan's suggestions keep to; absent for none"`
 }
 
 func toPlanBody(s dbgen.PracticeSession) planBody {
@@ -114,7 +114,7 @@ type planEntryBody struct {
 	IsLimit   *bool    `json:"isLimit" doc:"The bar is a budget to stay under rather than a target"`
 	Breached  *bool    `json:"breached" doc:"A limit that has been crossed"`
 	Done      bool     `json:"done" doc:"Ticked off: by hand, skipped, or its target reached"`
-	// Pyramid is the entry's pyramid (#556), null for none.
+	// Pyramid is the entry's pyramid, null for none.
 	Pyramid *service.PyramidSettings `json:"pyramid"`
 
 	CompletedAt Time `json:"completedAt" nullable:"true"`
@@ -165,7 +165,7 @@ type newEntryBody struct {
 	Note    *string  `json:"note,omitempty"`
 	Bar     *barBody `json:"bar,omitempty" doc:"This entry's own bar; omit to use the trick's criterion"`
 	Alarm   bool     `json:"alarm,omitempty" doc:"Only a total-duration bar can ring"`
-	// Pyramid sets the entry up as a pyramid (#556): only a trick entry.
+	// Pyramid sets the entry up as a pyramid: only a trick entry.
 	Pyramid *service.PyramidSettings `json:"pyramid,omitempty"`
 }
 
@@ -457,7 +457,7 @@ func registerPlanRoutes(api huma.API, plans planService, criteria criterionServi
 		return respondEntry(ctx, user.ID, item, err)
 	})
 
-	// A trick entry practised as a pyramid (#556): set up with the expert
+	// A trick entry practised as a pyramid: set up with the expert
 	// settings it keeps (an empty body takes every default), or taken away.
 	huma.Register(api, huma.Operation{
 		OperationID: "set-plan-entry-pyramid",

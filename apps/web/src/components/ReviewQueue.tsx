@@ -118,7 +118,7 @@ function DueRow({
 }
 
 /**
- * The review queue (#84): the tricks whose schedule has come due,
+ * The review queue: the tricks whose schedule has come due,
  * soonest first. Tricks that have never been graded have no schedule to
  * be due on and appear under "Haven't practiced in a while" instead, the
  * staleness tier of the same list.

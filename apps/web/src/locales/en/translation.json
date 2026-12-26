@@ -124,6 +124,7 @@
     "dwellDwellPct": "Dwell: {{dwellPct}}%",
     "dwellHeldBeats": "Held {{beats}} of the hand's 2 beats",
     "enterValidTraceable": "Enter a valid, traceable siteswap for the current props/height.",
+    "go": "Go!",
     "metronome": "Metronome on",
     "metronomeOff": "Metronome off",
     "patternAnimate": "Pattern to animate",
@@ -2322,6 +2323,14 @@
     "openHomeScreen": "Open Go Juggle from your Home Screen.",
     "openStartMenu": "Open Go Juggle from the Windows Start menu."
   },
+  "openJif": {
+    "choose": "Choose a file",
+    "intro": "Choose a JIF file to see its siteswap.",
+    "notJif": "This is not a valid JIF file.",
+    "title": "Open a JIF file",
+    "unreadable": "Couldn’t read this file. Try choosing it again.",
+    "unsupported": "This pattern can’t be written as a siteswap Go Juggle can open."
+  },
   "profile": {
     "acrossCountEntity": "Across {{count}} {{entity}}",
     "currentProjects": "Current projects",
@@ -2495,6 +2504,7 @@
     "youreNewestVersion": "You're on the newest version."
   },
   "siteswap": {
+    "diagramCredit": "This layout is inspired by <2>siteswap-diagram</2> by oisincar. For n the maximum height and k the number of props, Go Juggle optimized its O(n!) state generation to O(n choose k), one step per state.",
     "diagramNoun": "diagram",
     "drawingDiagram": "Drawing the diagram",
     "fullPeriod": "Full period",
@@ -2603,6 +2613,7 @@
       "countCycles_one": "{{count}} cycle",
       "countCycles_other": "{{count}} cycles",
       "decomposition": "Decomposition",
+      "directStart": "Or start with <throws>{{notation}}</throws>",
       "dual": "Dual",
       "entry": "Entry",
       "excitedEntryExit": "<term>Excited</term>: enter with <throws>{{entry}}</throws>, exit with <throws>{{exit}}</throws>",
@@ -2632,6 +2643,8 @@
       "passes": "Passes",
       "passing": "Passing",
       "periodNaIze": "period {{na_ize}}",
+      "playEntry": "Show the entry {{entry}}",
+      "playStart": "Show the start of {{notation}}",
       "polyrhythm": "Polyrhythm",
       "prechac": "Prechac",
       "prechacNoLadder": "Its jugglers throw a fraction of a beat apart, which only Prechac notation writes, so it has no ladder diagram yet.",
@@ -2771,6 +2784,7 @@
       "pass": "{{catcher}}, {{way}}",
       "right": "R",
       "start": "Starts with {{right}} in the right hand, {{left}} in the left",
+      "startRightFirst": "Starts with {{right}} in the right hand, {{left}} in the left; the right hand throws first",
       "straight": "straight",
       "throw": "Throw",
       "title": "Juggler by juggler"
@@ -2892,7 +2906,6 @@
       "targetKeepsCatalog": "{{target}} keeps its catalog details and publication credit. Old links to {{source}} open the surviving trick."
     },
     "detail": {
-      "animationSettingsTodo": "To do: animation settings for the trick, such as club spins",
       "anyProp": "Anything",
       "archive": "Archive",
       "checkingLibrary": "Checking your library",

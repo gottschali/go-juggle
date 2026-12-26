@@ -65,7 +65,7 @@ func TestRefreshMovesRowsToCanonicalForm(t *testing.T) {
 	owner, other := createTestUser(t, q), createTestUser(t, q)
 	now := requiredTimestamptz(time.Now())
 
-	// legacy stores notation as it was given, as rows from before #51 are.
+	// legacy stores notation as entered, before canonicalization.
 	legacy := func(notation string) pgtype.UUID {
 		a, err := analyseSiteswap(notation)
 		require.NoError(t, err)

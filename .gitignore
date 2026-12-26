@@ -1,6 +1,3 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
 # Binaries for programs and plugins
 *.exe
 *.exe~
@@ -20,9 +17,6 @@ coverage.*
 *.coverprofile
 profile.cov
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
 # Go workspace file
 go.work
 go.work.sum
@@ -30,9 +24,16 @@ go.work.sum
 # env file
 .env
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Local editor and agent files
+/.idea/
+/.vscode/
+/.agents/skills/
+/.claude/skills/
+/.claude/worktrees/
+/.claude/settings.json
+/.claude/settings.local.json
+/.codex/skills/
+/skills-lock.json
 
 # Air live reload temp directory
 tmp/
@@ -54,9 +55,6 @@ tmp/
 
 # Local literature/reference material (papers, notes) - not source controlled
 references/
-!/.claude/skills/*/references/
-/.agents/skills/modern-web-guidance/
-/.claude/skills/modern-web-guidance
 
 # hand-path SVGs written for debugging (apps/web/src/lib/handPaths.debug.test.ts)
 /.hand-paths/

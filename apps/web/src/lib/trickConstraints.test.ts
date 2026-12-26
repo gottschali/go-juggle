@@ -93,7 +93,7 @@ describe('constraintsToFilter and filterToConstraints', () => {
 })
 
 describe('describeFilter', () => {
-  it("says #147's example in a few words", () => {
+  it('summarizes prop counts and required and excluded throws', () => {
     const f = constraintsToFilter({
       props: [3, 4, 5],
       pattern: { heights: { '4': 'must', '11': 'exclude' } },

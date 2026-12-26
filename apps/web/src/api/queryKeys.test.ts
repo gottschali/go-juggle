@@ -168,7 +168,7 @@ describe('the query key factories', () => {
   })
 
   /**
-   * The splits this refactor closed (#219): each pair used to be two cache
+   * The splits this refactor closed: each pair used to be two cache
    * entries under unrelated keys, which most call sites invalidated only one
    * of. One invalidation has to reach both now.
    */

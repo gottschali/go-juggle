@@ -11,21 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Laying a plan out as a session is actually practised: warm up on the
-// easy things, and learn a trick after the one it is built on. Two rules,
-// in order:
-//
-//   - A prerequisite comes before the trick that needs it. The relation
-//     is the one a trick's page records (a `prerequisite` reference
-//     pointing from the trick to what it needs), restricted to the tricks
-//     in this plan: a prerequisite the plan does not name says nothing
-//     about the order of the ones it does.
-//   - Otherwise the fewest props first, then by name, so the three-ball
-//     warmup comes before the five-ball work and the order is the same
-//     every time.
-//
-// Notes keep their places. They are the plan's structure ("stretch",
-// "film a run"), not something to sort around the tricks.
+// Order tricks by prerequisites within this plan, then by prop count and
+// name for a predictable warmup. Keep notes in place because they mark
+// session stages.
 
 // trickOrderKey is how two tricks with no prerequisite between them are
 // compared: props first (a trick with no prop count sorts last, since

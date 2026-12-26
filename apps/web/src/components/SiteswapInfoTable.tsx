@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Anchor,
   Box,
   Button,
@@ -9,13 +10,13 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import i18next from 'i18next'
 import type { SiteswapInfo } from '../api/types'
 import { excitedColor, groundStateColor } from '../colors'
-import { ExcitedIcon, GroundStateIcon } from '../icons'
+import { ExcitedIcon, GroundStateIcon, PlayIcon } from '../icons'
 import {
   compatiblePatternsHref,
   formatPassingInterface,
@@ -25,6 +26,7 @@ import {
 } from '../lib/passingInterface'
 import { noun } from '../lib/noun'
 import { describeFeatures, featuresOf } from '../lib/patternFeatures'
+import { StartPosition } from './HandSide'
 import { JugglerRows } from './JugglerRows'
 import { PassTable } from './PassTable'
 import { PropCountIcon } from './PropCountIcon'
@@ -122,11 +124,43 @@ function PatternLinks({ patterns }: { patterns: string[] }) {
   )
 }
 
+/** A way to start a pattern: right away, written from the beat it starts on, or with its entry throws first. */
+export interface PatternStart {
+  notation: string
+  entry?: boolean
+}
+
 /**
  * Whether the pattern starts from the base pattern, or the throws that get
- * into it and out again: what a juggler looks for first.
+ * into it and out again, or how to hold the props to start it right away:
+ * what a juggler looks for first.
  */
-function TransitionLine({ info }: { info: SiteswapInfo }) {
+function TransitionLine({
+  info,
+  onPlayStart,
+  playingStart,
+}: {
+  info: SiteswapInfo
+  playingStart?: PatternStart | null
+  onPlayStart?: (start: PatternStart) => void
+}) {
+  const { t } = useTranslation()
+  const playButton = (start: PatternStart, label: string) =>
+    onPlayStart ? (
+      <Tooltip label={label}>
+        <ActionIcon
+          variant={
+            playingStart?.notation === start.notation && playingStart.entry === start.entry
+              ? 'filled'
+              : undefined
+          }
+          onClick={() => onPlayStart(start)}
+          aria-label={label}
+        >
+          <PlayIcon size={16} />
+        </ActionIcon>
+      </Tooltip>
+    ) : null
   const throws = <Text span ff="monospace" fw={600} />
   if (!info.is_excited) {
     return (
@@ -140,25 +174,53 @@ function TransitionLine({ info }: { info: SiteswapInfo }) {
             components={{ term: <Term id="ground-state" /> }}
           />
         </Text>
+        {info.direct_starts?.map(({ notation }) => (
+          <Fragment key={notation}>
+            {playButton({ notation }, t('siteswap.info.playStart', { notation }))}
+          </Fragment>
+        ))}
       </Group>
     )
   }
   return (
-    <Group gap="xs" wrap="nowrap">
+    <Group gap="xs" wrap="nowrap" align="flex-start">
       <Box c={excitedColor} lh={0}>
         <ExcitedIcon size={20} aria-hidden />
       </Box>
-      <Text size="sm">
-        {info.entry && info.exit ? (
-          <Trans
-            i18nKey="siteswap.info.excitedEntryExit"
-            values={{ entry: info.entry, exit: info.exit }}
-            components={{ term: <Term id="excited" />, throws }}
-          />
-        ) : (
-          <Term id="excited">{i18next.t('common.excited')}</Term>
-        )}
-      </Text>
+      <Stack gap={2}>
+        <Group gap="xs" wrap="nowrap" align="flex-start">
+          <Text size="sm">
+            {info.entry && info.exit ? (
+              <Trans
+                i18nKey="siteswap.info.excitedEntryExit"
+                values={{ entry: info.entry, exit: info.exit }}
+                components={{ term: <Term id="excited" />, throws }}
+              />
+            ) : (
+              <Term id="excited">{i18next.t('common.excited')}</Term>
+            )}
+          </Text>
+          {info.entry
+            ? playButton(
+                { notation: info.notation, entry: true },
+                t('siteswap.info.playEntry', { entry: info.entry }),
+              )
+            : null}
+        </Group>
+        {info.direct_starts?.map(({ hands: [right, left], notation }) => (
+          <Group key={notation} gap="xs">
+            <Text size="sm" c="dimmed">
+              <Trans
+                i18nKey="siteswap.info.directStart"
+                values={{ notation }}
+                components={{ throws }}
+              />
+            </Text>
+            <StartPosition right={right} left={left} rightFirst={!info.flags?.Sync} />
+            {playButton({ notation }, t('siteswap.info.playStart', { notation }))}
+          </Group>
+        ))}
+      </Stack>
     </Group>
   )
 }
@@ -239,6 +301,8 @@ export function SiteswapInfoTable({
   passing = true,
   onStateClick,
   activeState,
+  onPlayStart,
+  playingStart,
 }: {
   info: SiteswapInfo
   /** The pattern as typed, when it shows as another: a Prechac pattern as its siteswap. */
@@ -249,6 +313,10 @@ export function SiteswapInfoTable({
   /** Makes the listed states clickable (the Info page points them out in its state graph). */
   onStateClick?: (state: string) => void
   activeState?: string | null
+  /** Offers to play each way to start the pattern (the Info page's animations show it). */
+  onPlayStart?: (start: PatternStart) => void
+  /** The start being played, whose button shows it. */
+  playingStart?: PatternStart | null
 }) {
   const { t } = useTranslation()
   const [moreOpen, setMoreOpen] = useState(false)
@@ -292,7 +360,9 @@ export function SiteswapInfoTable({
 
   return (
     <Stack gap="sm">
-      {fractional ? null : <TransitionLine info={info} />}
+      {fractional ? null : (
+        <TransitionLine info={info} onPlayStart={onPlayStart} playingStart={playingStart} />
+      )}
       <FactTiles info={info} />
 
       <Stack gap={4}>

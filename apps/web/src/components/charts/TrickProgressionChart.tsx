@@ -25,7 +25,7 @@ import { dateTickFormat } from './dateTicks'
 interface TrickProgressionChartProps {
   /** The trick's logs, any order; the chart groups them by day. */
   logs: PracticeLog[]
-  /** The rate that reads a timed run as catches and back (#203). */
+  /** The rate that reads a timed run as catches and back. */
   rate?: TrickRate
   /** The trick's goals: its "best" goals are drawn as lines, the open ones with the day the trend reaches them. */
   goals?: Goal[]
@@ -64,7 +64,7 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 /**
- * A trick's progress over time (#276): the best run of each day it was
+ * A trick's progress over time: the best run of each day it was
  * practised, the record those days add up to, and a dashed trend through
  * the chosen window (3 months, a year, or all of it) that runs on ahead
  * when it is rising clearly enough to predict from. The trick's "best"

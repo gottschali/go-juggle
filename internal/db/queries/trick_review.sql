@@ -61,7 +61,7 @@ LIMIT sqlc.arg(row_limit);
 
 -- name: CountDueTricksForReview :one
 -- How many tricks DueTricksForReview would list without a limit: the
--- number on the app icon's badge (#104).
+-- number on the app icon's badge.
 SELECT COUNT(*)::bigint
 FROM trick_review r
 JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL

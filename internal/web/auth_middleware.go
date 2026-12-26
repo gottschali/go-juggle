@@ -13,7 +13,10 @@ import (
 
 type ctxKey int
 
-const userCtxKey ctxKey = iota
+const (
+	userCtxKey ctxKey = iota
+	clientIPCtxKey
+)
 
 const sessionCookieName = "session"
 

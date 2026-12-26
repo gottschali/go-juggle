@@ -125,7 +125,7 @@ func registerReviewRoutes(api huma.API, reviews reviewService, tricks trickViews
 		return respond(toReviewBody(trickID, r)), nil
 	}
 
-	// The review queue (#84): tricks with a schedule that has come due.
+	// The review queue: tricks with a schedule that has come due.
 	// Tricks that have never been graded have no schedule to be due on
 	// and come from /tricks/least-recent, the staleness tier of the same
 	// list.
@@ -167,8 +167,8 @@ func registerReviewRoutes(api huma.API, reviews reviewService, tricks trickViews
 	})
 
 	// The size of the queue, without the tricks: the number on the
-	// installed app's icon (#104), which the page and the service worker
-	// (#226) both ask for.
+	// installed app's icon, which the page and the service worker
+	// both ask for.
 	huma.Register(api, huma.Operation{
 		OperationID: "count-due-reviews",
 		Method:      http.MethodGet,

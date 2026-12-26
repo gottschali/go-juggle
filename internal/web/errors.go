@@ -70,21 +70,10 @@ func serviceErrStatus(err error) error {
 	}
 }
 
-// hideServerErrorDetails replaces huma's default error constructor so that
-// server-side failures don't describe themselves to the client.
-//
-// huma's default serialises every error passed to huma.ErrorNNN(msg, errs...)
-// into the response's "errors" array. The handlers hand it the wrapped
-// service error, which for a database failure carries the schema's table,
-// column and constraint names plus the SQLSTATE code -- a free read on the
-// internals for anyone who can provoke a 500.
-//
-// 4xx details are kept: those are huma's own validation messages ("expected
-// string, got number" and the field that caused it), which the client needs
-// in order to fix the request and which say nothing about the server.
-// huma.NewError is a package-level variable, so it is replaced once per
-// process: wrapping it again on a second call would chain the wrappers and
-// log every error twice.
+// hideServerErrorDetails strips wrapped errors from 5xx responses because
+// they can expose schema names and SQLSTATE codes. Preserve 4xx validation
+// details so clients can correct requests. Install once per process:
+// wrapping huma.NewError twice would log each error twice.
 var hideErrorDetailsOnce sync.Once
 
 func hideServerErrorDetails() {

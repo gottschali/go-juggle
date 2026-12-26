@@ -3950,7 +3950,7 @@ export interface components {
             attempts: number;
             /**
              * Format: double
-             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
+             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways
              */
             durationSeconds?: number;
             /** @enum {string} */
@@ -3980,7 +3980,7 @@ export interface components {
             pyramidRow?: number;
             /**
              * Format: uuid
-             * @description The pyramid run a made rep or a top run was logged in (#556)
+             * @description The pyramid run a made rep or a top run was logged in
              */
             pyramidRunId?: string;
             /** Format: uuid */
@@ -4276,6 +4276,21 @@ export interface components {
              * @example 3
              */
             props: number;
+        };
+        DirectStart: {
+            /**
+             * @description Props held in each hand at the start: right then left, as the ladder has them: the right hand throws first, or the first of each sync pair
+             * @example [
+             *       2,
+             *       2
+             *     ]
+             */
+            hands: number[];
+            /**
+             * @description The pattern from the beat it starts on
+             * @example 3[33]3
+             */
+            notation: string;
         };
         DiscoverBody: {
             /**
@@ -4670,7 +4685,7 @@ export interface components {
             deadline: string | null;
             /** @description A custom goal's text, ticked off by hand; null for a stat goal */
             description: string | null;
-            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
+            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate */
             estimated: boolean;
             /** Format: uuid */
             id: string;
@@ -4997,6 +5012,8 @@ export interface components {
              * @example 6
              */
             beats: number;
+            /** @description For an excited solo pattern, the throws that lead into it from the ground state, at the negative beats before it, each with the prop it carries */
+            entry?: components["schemas"]["Flight"][];
             /**
              * Format: int64
              * @description Beats until every prop is back in the slot it started in
@@ -5635,7 +5652,7 @@ export interface components {
              * @example /api/v1/schemas/PlanBody.json
              */
             readonly $schema?: string;
-            /** @description What the plan's suggestions keep to (#147); absent for none */
+            /** @description What the plan's suggestions keep to; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;
@@ -5745,7 +5762,7 @@ export interface components {
             createdAt: string;
             /**
              * Format: double
-             * @description On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only
+             * @description On a catches log measured both ways: the time the run took, in seconds; null for a log that measures one thing only
              */
             durationSeconds: number | null;
             grain: string;
@@ -5770,7 +5787,7 @@ export interface components {
             pyramidRow: number | null;
             /**
              * Format: uuid
-             * @description The pyramid run the log was made in (#556), null for any other log
+             * @description The pyramid run the log was made in, null for any other log
              */
             pyramidRunId: string | null;
             /** Format: uuid */
@@ -5804,7 +5821,7 @@ export interface components {
              * @example /api/v1/schemas/PracticeSessionBody.json
              */
             readonly $schema?: string;
-            /** @description What the session's suggestions keep to (#147); absent for none */
+            /** @description What the session's suggestions keep to; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;
@@ -6592,6 +6609,8 @@ export interface components {
              * @example 3.5
              */
             difficulty?: number;
+            /** @description Ways to begin a solo pattern without entry throws: how many props each hand holds, and the pattern from the beat it starts on. An excited pattern's most even first; a ground state pattern has the one from its ground state */
+            direct_starts?: components["schemas"]["DirectStart"][];
             /**
              * @description For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)
              * @example 633
@@ -6923,7 +6942,7 @@ export interface components {
              * @example /api/v1/schemas/TemplateBody.json
              */
             readonly $schema?: string;
-            /** @description The training constraints (#147) its plans start with; absent for none */
+            /** @description The training constraints its plans start with; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;

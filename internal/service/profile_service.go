@@ -125,79 +125,6 @@ type Badge struct {
 	Population int64
 }
 
-// BadgeProgress is the current value and threshold for one achievement.
-type BadgeProgress struct {
-	ID     string  `json:"id"`
-	Value  float64 `json:"value"`
-	Target float64 `json:"target"`
-	Closed bool    `json:"closed,omitempty"`
-}
-
-var earlyAdopterCutoff = time.Date(2027, time.February, 1, 0, 0, 0, 0, time.UTC)
-
-func awardProfileBadges(ctx context.Context, q *dbgen.Queries, id pgtype.UUID) error {
-	profile, err := q.GetUserProfile(ctx, id)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	if err == nil && !profile.ShowBadges {
-		return nil
-	}
-	user, err := q.GetUserByID(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil || user.IsGuest || user.IsSystem {
-		return err
-	}
-	stats, err := profileHighlights(ctx, q, id)
-	if err != nil {
-		return err
-	}
-	progress, err := BadgeCatalog(stats, user.CreatedAt.Time)
-	if err != nil {
-		return err
-	}
-	badges := make([]string, 0, len(progress))
-	for _, badge := range progress {
-		if badge.Value >= badge.Target {
-			badges = append(badges, badge.ID)
-		}
-	}
-	if len(badges) == 0 {
-		return nil
-	}
-	return q.EarnBadges(ctx, dbgen.EarnBadgesParams{UserID: id, Badges: badges})
-}
-
-// BadgeCatalog evaluates progress with the same thresholds the worker awards.
-func BadgeCatalog(stats dbgen.AllTimeHighlightsRow, registeredAt time.Time) ([]BadgeProgress, error) {
-	longest, err := stats.LongestRun.Float64Value()
-	if err != nil {
-		return nil, err
-	}
-	early := BadgeProgress{ID: "early-adopter", Target: 1, Closed: !registeredAt.Before(earlyAdopterCutoff)}
-	if !early.Closed {
-		early.Value = 1
-	}
-	return []BadgeProgress{
-		{ID: "first-catches", Value: stats.Catches, Target: 1},
-		{ID: "hundred-catches", Value: stats.Catches, Target: 100},
-		{ID: "thousand-catches", Value: stats.Catches, Target: 1000},
-		{ID: "minute-run", Value: longest.Float64, Target: 60},
-		{ID: "hour-juggled", Value: stats.Seconds, Target: 3600},
-		{ID: "five-sessions", Value: float64(stats.Sessions), Target: 5},
-		{ID: "ten-days", Value: float64(stats.Days), Target: 10},
-		{ID: "five-props", Value: float64(stats.Qualified), Target: 5},
-		{ID: "long-pattern", Value: float64(stats.Period), Target: 7},
-		early,
-		{ID: "first-trick", Value: float64(stats.TricksCreated), Target: 1},
-		{ID: "first-list", Value: float64(stats.ListsCreated), Target: 1},
-		{ID: "first-goal", Value: float64(stats.GoalsCreated), Target: 1},
-		{ID: "first-map-pin", Value: float64(stats.HasMapPin), Target: 1},
-	}, nil
-}
-
 // PendingBadgeAnnouncements lists earned awards that still need a popup.
 func (s *ProfileService) PendingBadgeAnnouncements(ctx context.Context, user pgtype.UUID) ([]string, error) {
 	return s.q.PendingBadgeAnnouncements(ctx, user)
@@ -259,7 +186,7 @@ func (s *ProfileService) RecalculateBadges(ctx context.Context) error {
 	}
 	var failures error
 	for _, job := range jobs {
-		err := awardProfileBadges(ctx, s.q, job.UserID)
+		err := s.awardBadges(ctx, job.UserID)
 		if err == nil {
 			err = s.q.CompleteBadgeRecalculation(ctx, dbgen.CompleteBadgeRecalculationParams(job))
 		}

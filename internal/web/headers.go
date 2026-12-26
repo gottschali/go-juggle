@@ -5,23 +5,13 @@ import (
 	"strings"
 )
 
-// contentSecurityPolicy lists what the frontend loads, and from where:
-//   - script-src: the bundles, plus 'wasm-unsafe-eval' for the siteswap
-//     module the worker compiles. No inline script: the service worker is
-//     registered from registerSW.js (vite.config.ts, injectRegister).
-//   - style-src: Mantine writes its CSS variables into a <style> tag and
-//     React sets style attributes, so inline styles stay allowed.
-//   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:
-//     and blob: for generated images and downloads.
-//   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter, and
-//     storage.googleapis.com, where the video tracker's pose model comes
-//     from (once, then it is cached); blob: for the textures packed into
-//     the 3D animator's mannequin model, which three.js's GLTF loader
-//     fetches from blob URLs it makes for them.
-//   - media-src: user-linked HTTPS videos, loaded only on request.
-//   - frame-src: opt-in video players and the Ko-fi donation embed.
-//   - frame-ancestors: no one embeds the app (with X-Frame-Options for
-//     older browsers).
+// The siteswap worker needs wasm-unsafe-eval to compile the module.
+// Allow inline styles for Mantine's CSS variables and React style attributes.
+//
+// The maps use OpenStreetMap tiles and geo.admin.ch geocoding. The tracker
+// fetches its pose model from Google Storage. Three.js fetches embedded
+// mannequin textures through blob URLs. Video links and embeds load on
+// demand.
 var contentSecurityPolicy = strings.Join([]string{
 	"default-src 'self'",
 	"script-src 'self' 'wasm-unsafe-eval'",

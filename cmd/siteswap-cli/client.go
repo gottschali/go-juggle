@@ -19,7 +19,7 @@ import (
 )
 
 // The commands for an account's data (login, tricks, practice) talk to a
-// go-juggle server over its API, as the web app does (#358). The server and
+// go-juggle server over its API, as the web app does. The server and
 // the session the login made are kept in a config file.
 
 // defaultServer is the server the commands talk to unless told otherwise.
