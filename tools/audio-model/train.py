@@ -263,7 +263,8 @@ def folds(recordings: list[Recording], k: int = 3, within_session: bool = False)
     session (all the parts and videos of one day) lands in one fold, so its
     room, microphone and juggler are new to the model in the fold that tests
     it. The folds hold about the same amount of juggling, as far as a few
-    long sessions allow. `within_session` spreads the parts of a long
+    long sessions allow, and those without any (speech, room noise) are dealt
+    out in turn. `within_session` spreads the parts of a long
     recording over the folds instead, which tests new runs in a room the
     model has heard: that flatters the scores on real-room pauses."""
     groups = sorted({r.group for r in recordings})
@@ -278,8 +279,10 @@ def folds(recordings: list[Recording], k: int = 3, within_session: bool = False)
             juggling[session(r.group)] += int((r.labels == JUGGLING).sum())
     held: list[set[str]] = [set() for _ in range(k)]
     # The longest first, each to the fold with the least so far.
-    for name in sorted(juggling, key=lambda name: (-juggling[name], name)):
-        min(held, key=lambda fold: (sum(juggling[s] for s in fold), len(fold))).add(name)
+    for name in sorted((s for s in juggling if juggling[s]), key=lambda name: (-juggling[name], name)):
+        min(held, key=lambda fold: sum(juggling[s] for s in fold)).add(name)
+    for i, name in enumerate(sorted(s for s in juggling if not juggling[s])):
+        held[i % k].add(name)
     return [{g for g in groups if session(g) in fold} for fold in held]
 
 

@@ -201,7 +201,7 @@ def splice(
         at = rng.uniform(0.2, 2.0)
         while at < seconds - 0.5:
             a, b = runs[rng.integers(len(runs))]
-            length = rng.uniform(0.1, 0.45)
+            length = min(b - a, rng.uniform(0.1, 0.45))
             start = rng.uniform(a, b - length)
             piece = fade(clean[samples(start) : samples(start + length)], 0.01)
             out[samples(at) : samples(at) + len(piece)] += piece[: n - samples(at)]
