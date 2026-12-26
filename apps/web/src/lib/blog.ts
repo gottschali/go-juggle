@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { authors, posts, sources } from 'virtual:blog'
 import type { BlogPostInfo } from './blogPost'
+import { isoDate, lazyDateFormat } from './dateFormat'
 
 /*
  * The blog, as the pages see it: which posts are listed, in what order,
@@ -10,7 +11,7 @@ import type { BlogPostInfo } from './blogPost'
  */
 
 /** Today, as YYYY-MM-DD in the reader's time zone, which `published` is compared with. */
-export const today = () => new Date().toLocaleDateString('sv')
+export const today = () => isoDate(new Date())
 
 /** A draft: private, so only the dev server has it. */
 export const isDraft = (post: BlogPostInfo) => post.visibility === 'private'
@@ -117,7 +118,7 @@ export function matchesQuery(post: BlogPostInfo, query: string): boolean {
     .every((word) => text.includes(word))
 }
 
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const dayFormat = lazyDateFormat({
   day: 'numeric',
   month: 'short',
   year: 'numeric',

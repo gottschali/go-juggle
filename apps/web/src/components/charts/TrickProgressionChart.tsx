@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
 import { withColon } from '../../lib/translationText'
 import { dateTickFormat } from './dateTicks'
+import { lazyDateFormat } from '../../lib/dateFormat'
 
 interface TrickProgressionChartProps {
   /** The trick's logs, any order; the chart groups them by day. */
@@ -51,12 +52,12 @@ const estimateKey = (eta: Date, deadline: string | null | undefined) =>
 const valueLabel = (metric: Metric, value: number) =>
   `${formatMetricValue(metric, Math.round(value))}${metric === 'catches' ? ' catches' : ''}`
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
+const dateFormat = lazyDateFormat({
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 })
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const dayFormat = lazyDateFormat({
   weekday: 'short',
   day: 'numeric',
   month: 'short',

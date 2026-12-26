@@ -1,5 +1,5 @@
 import type { Plan, PlanEntry, TemplateEntry } from '../api/types'
-import { isoDate } from '../api/stats'
+import { isoDate } from './dateFormat'
 import { entryShare, isLimit } from './bar'
 
 /**

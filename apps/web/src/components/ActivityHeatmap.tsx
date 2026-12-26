@@ -1,6 +1,5 @@
 import { Group, ScrollArea, Stack, Text } from '@mantine/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { isoDate } from '../api/stats'
 import type { AchievedGoal, DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import { activityAchievementColor, activityPalette, milestoneColor } from '../colors'
@@ -9,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { listParts } from '../lib/translationText'
 import { countOf } from '../lib/noun'
+import { isoDate, lazyDateFormat } from '../lib/dateFormat'
 
 const CELL = 12
 const GAP = 3
@@ -38,15 +38,13 @@ function startOfWeek(d: Date): Date {
   return out
 }
 
-// One formatter each, made once: toLocaleDateString builds a new one on
-// every call, and the calendar formats a date per day it shows.
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const dayFormat = lazyDateFormat({
   weekday: 'short',
   month: 'short',
   day: 'numeric',
   year: 'numeric',
 })
-const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' })
+const monthFormat = lazyDateFormat({ month: 'short' })
 
 function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGoal[]): string {
   const when = dayFormat.format(date)
