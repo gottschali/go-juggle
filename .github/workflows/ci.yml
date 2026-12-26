@@ -54,6 +54,7 @@ jobs:
               - 'internal/**'
               - 'pkg/**'
               - 'tools/sqlc.*'
+              - 'tools/golangci-lint.*'
               - 'static/**'
               - go.mod
               - go.sum
@@ -90,10 +91,16 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache-key: go-lint
 
+      - name: Read the pinned linter version
+        id: lint
+        run: |
+          version=$(go list -modfile=tools/golangci-lint.mod -m -f '{{.Version}}' github.com/golangci/golangci-lint/v2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.15.0
+          version: ${{ steps.lint.outputs.version }}
 
   sqlc:
     needs: changes
