@@ -8,7 +8,7 @@ import {
   YourWaySection,
 } from './LandingSections'
 
-/** What Go Juggle offers, card by card: on the landing page, and still on a guest's home. */
+/** What Go Juggle offers, card by card: on the landing page and on a juggler's own home. */
 export function FeatureSections() {
   return (
     <Stack gap="xl">

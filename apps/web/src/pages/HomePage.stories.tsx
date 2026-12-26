@@ -28,15 +28,21 @@ export const SignedOut: Story = {
   },
 }
 
-/** A returning juggler: their practice first, then the sections as plain links. */
+/** A returning juggler: their practice first, and the landing page's sections further down. */
 export const SignedIn: Story = {
   beforeEach: ({ msw }) => {
     msw.use(signedIn)
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(
       await canvas.findByRole('heading', { name: 'Your practice' }, { timeout: 10_000 }),
     ).toBeVisible()
     await expect(canvas.queryByRole('heading', { name: 'Go Juggle' })).toBeNull()
+    await expect(canvas.queryByRole('heading', { name: 'Use it your way' })).toBeNull()
+    await userEvent.keyboard('{Tab}')
+    await expect(
+      await canvas.findByRole('heading', { name: 'Use it your way' }, { timeout: 10_000 }),
+    ).toBeVisible()
+    await expect(await canvas.findAllByRole('region', { name: 'From the blog' })).toHaveLength(1)
   },
 }

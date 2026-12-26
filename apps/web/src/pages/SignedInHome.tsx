@@ -1,10 +1,8 @@
-import { Button, Container, Group, Stack, Title } from '@mantine/core'
+import { Box, Button, Container, Group, Stack, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { apps } from '../appRegistry'
-import { FromTheBlog } from '../components/blog/FromTheBlog'
-import { CommunityLists } from '../components/landing/CommunityLists'
-import { FeatureSections } from '../components/landing/FeatureSections'
+import { LandingMore } from '../components/landing/LandingMore'
 import { TrickOfTheWeek } from '../components/landing/TrickOfTheWeek'
 import { TrySiteswap } from '../components/landing/TrySiteswap'
 import { YourPractice } from '../components/YourPractice'
@@ -16,9 +14,10 @@ const quickApps = ['tricks', 'lists', 'practice-log'].flatMap(
 
 /**
  * A signed-in juggler's start: a welcome and the apps they use most, their
- * practice, then what is new: this week's trick, the lists, the blog. A
- * guest (no name), who has only just started trying things, still sees
- * what else Go Juggle offers.
+ * practice, this week's trick and a siteswap to try. Below it is the rest of
+ * the landing page, which they no longer get: the community's lists, what else
+ * Go Juggle offers, who makes it, the blog and the feedback form. A guest has
+ * no name.
  */
 export default function SignedInHome({ name }: { name: string | null }) {
   const { t } = useTranslation()
@@ -44,11 +43,9 @@ export default function SignedInHome({ name }: { name: string | null }) {
           </Group>
         </Stack>
         <YourPractice />
-        <TrickOfTheWeek />
+        <TrickOfTheWeek loading={<Box mih={260} />} />
         <TrySiteswap />
-        <CommunityLists />
-        {name === null ? <FeatureSections /> : null}
-        <FromTheBlog />
+        <LandingMore />
       </Stack>
     </Container>
   )

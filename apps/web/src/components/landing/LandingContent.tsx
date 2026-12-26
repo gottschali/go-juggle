@@ -1,19 +1,11 @@
 import { Stack } from '@mantine/core'
 import { lazy } from 'react'
 import { WhenNear } from '../WhenNear'
+import { LandingMore } from './LandingMore'
 import { TrySiteswap } from './TrySiteswap'
 
 const TrickOfTheWeek = lazy(() =>
   import('./TrickOfTheWeek').then((m) => ({ default: m.TrickOfTheWeek })),
-)
-const CommunityLists = lazy(() =>
-  import('./CommunityLists').then((m) => ({ default: m.CommunityLists })),
-)
-const FeatureSections = lazy(() =>
-  import('./FeatureSections').then((m) => ({ default: m.FeatureSections })),
-)
-const LandingClosing = lazy(() =>
-  import('./LandingClosing').then((m) => ({ default: m.LandingClosing })),
 )
 
 /**
@@ -27,11 +19,7 @@ export default function LandingContent() {
     <Stack gap="xl">
       <TrySiteswap />
       <WhenNear height={260}>{(room) => <TrickOfTheWeek loading={room} />}</WhenNear>
-      <WhenNear height={{ base: 900, sm: 520 }}>
-        {(room) => <CommunityLists loading={room} />}
-      </WhenNear>
-      <WhenNear height="100vh">{() => <FeatureSections />}</WhenNear>
-      <WhenNear height="100vh">{() => <LandingClosing />}</WhenNear>
+      <LandingMore />
     </Stack>
   )
 }
