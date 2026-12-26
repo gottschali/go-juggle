@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 interface Record_ {
@@ -131,5 +131,29 @@ export const SortableCards: Story = {
     await userEvent.keyboard('{ArrowUp}')
     await userEvent.keyboard(' ')
     await expect(args.sortable?.onMove).toHaveBeenCalledWith(1, 0)
+  },
+}
+
+/** Paged cards: which records are shown, how many a page holds, and the pages. */
+export const PagedCards: Story = {
+  beforeEach: withStoredLayout('cards'),
+  args: {
+    records: records.slice(0, 2),
+    totalRecords: records.length,
+    recordsPerPage: 2,
+    recordsPerPageOptions: [2, 10],
+    onRecordsPerPageChange: fn(),
+    page: 1,
+    onPageChange: fn(),
+  },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText('Showing 1–2 of 4')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: '2' }))
+    await expect(args.onPageChange).toHaveBeenCalledWith(2)
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Results per page' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('option', { name: '10 / page' }))
+    await expect(args.onRecordsPerPageChange).toHaveBeenCalledWith(10)
   },
 }

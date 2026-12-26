@@ -46,7 +46,7 @@ import { PropsBallPicker } from './PropsBallPicker'
 import { ShareButton } from './ShareButton'
 import { SortOrderInput } from './SortOrderInput'
 import { GeneratorResultsTable } from './GeneratorResultsTable'
-import { GeneratorResultsPager } from './GeneratorResultsPager'
+import { TablePager } from './TablePager'
 import { PAGE_SIZES, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
 import { serializeSorters } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
@@ -508,11 +508,12 @@ export default function SiteswapGeneratorPanel() {
                 </Text>
               ) : (
                 <>
-                  <GeneratorResultsPager
+                  <TablePager
                     total={filteredSiteswaps.length}
                     page={currentPage}
                     onPageChange={(p) => void setPage(p)}
                     pageSize={pageSize}
+                    pageSizes={PAGE_SIZES}
                     onPageSizeChange={(value) => {
                       void setPageSize(value as (typeof PAGE_SIZES)[number])
                       void setPage(null)

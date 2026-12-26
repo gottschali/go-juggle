@@ -7,6 +7,12 @@ import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
 import { TrickCard } from '../../components/TrickTable'
 import { PatternPreview } from '../../components/PatternPreview'
 import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
+import {
+  DEFAULT_TABLE_PAGE_SIZE,
+  pageCountOf,
+  pageSliceOf,
+  TABLE_PAGE_SIZES,
+} from '../../lib/paging'
 import { applyDirection, compareBy } from '../../lib/tableSort'
 import type { TrickRow } from '../../lib/trickFilter'
 import type { DataTableSortStatus } from 'mantine-datatable'
@@ -29,6 +35,8 @@ export function TricksTab() {
   const tricksQuery = useQuery(trickQueries.library())
   // In the address, like the library's own table.
   const [sortStatus, setSortStatus] = useUrlState('sort')
+  const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_TABLE_PAGE_SIZE)
   if (tricksQuery.isLoading) return <Loader />
   const tricks = tricksQuery.data ?? []
   if (tricks.length === 0) {
@@ -55,17 +63,28 @@ export function TricksTab() {
       sortStatus.direction,
     ),
   )
+  const currentPage = Math.min(page, pageCountOf(sorted.length, pageSize))
   return (
     <ResponsiveDataTable<TrickRow>
-      records={sorted}
+      records={pageSliceOf(sorted, currentPage, pageSize)}
+      totalRecords={sorted.length}
+      recordsPerPage={pageSize}
+      page={currentPage}
+      onPageChange={(p) => void setPage(p)}
+      recordsPerPageOptions={TABLE_PAGE_SIZES}
+      onRecordsPerPageChange={(size) => {
+        void setPageSize(size)
+        void setPage(null)
+      }}
       idAccessor={(r) => r.trick.id}
       sortStatus={sortStatus}
-      onSortStatusChange={(status: DataTableSortStatus<TrickRow>) =>
+      onSortStatusChange={(status: DataTableSortStatus<TrickRow>) => {
         void setSortStatus({
           columnAccessor: String(status.columnAccessor),
           direction: status.direction,
         })
-      }
+        void setPage(null)
+      }}
       highlightOnHover
       verticalSpacing={4}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}

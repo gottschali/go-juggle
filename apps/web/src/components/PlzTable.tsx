@@ -149,7 +149,9 @@ function PlzEntriesTable({
       records={records}
       sortStatus={sortStatus}
       onSortStatusChange={(status) =>
-        view ? onViewChange?.({ sort: sortChange(status) }) : setOwnSort(sortChange(status))
+        view
+          ? onViewChange?.({ sort: sortChange(status), page: 1 })
+          : setOwnSort(sortChange(status))
       }
       withTableBorder={!compact}
       highlightOnHover
@@ -264,7 +266,7 @@ function SiteswapGroupsTable({
       idAccessor="siteswap"
       records={records}
       sortStatus={sortStatus}
-      onSortStatusChange={(status) => onViewChange({ sort: sortChange(status) })}
+      onSortStatusChange={(status) => onViewChange({ sort: sortChange(status), page: 1 })}
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}

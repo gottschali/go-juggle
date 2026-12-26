@@ -85,14 +85,23 @@ export default function PlzSiteswapsPanel() {
           aria-label={t('common.search')}
           leftSection={<SearchIcon size={16} />}
           value={search}
-          onChange={(event) => void setSearch(event.currentTarget.value)}
+          onChange={(event) => {
+            void setSearch(event.currentTarget.value)
+            void setPage(null)
+          }}
           w={260}
         />
         <PlzLocationFilter
           value={location}
-          onChange={setLocation}
+          onChange={(next) => {
+            setLocation(next)
+            void setPage(null)
+          }}
           radiusKm={radiusKm}
-          onRadiusChange={setRadiusKm}
+          onRadiusChange={(km) => {
+            setRadiusKm(km)
+            void setPage(null)
+          }}
         />
       </Group>
 

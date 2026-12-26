@@ -10,6 +10,7 @@ import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
 import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
+import { DEFAULT_TABLE_PAGE_SIZE, TABLE_PAGE_SIZES } from '../lib/paging'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -189,9 +190,6 @@ export interface TrickTableView {
   pageSize: number
 }
 
-const TRICK_PAGE_SIZES = [10, 25, 50, 100]
-export const DEFAULT_TRICK_PAGE_SIZE = 25
-
 /**
  * A searchable, filterable, sortable, paginated table of tricks: the trick
  * library and the trick picker's advanced search. Tags come from the
@@ -224,7 +222,7 @@ export function TrickTable({
     },
     sort: defaultSort,
     page: 1,
-    pageSize: DEFAULT_TRICK_PAGE_SIZE,
+    pageSize: DEFAULT_TABLE_PAGE_SIZE,
   })
   const { filter, sort: sortStatus, page, pageSize } = givenView ?? ownView
   const changeView = (change: Partial<TrickTableView>) => {
@@ -378,12 +376,12 @@ export function TrickTable({
         records={shown}
         fetching={fetching || (filteringPractice && matchesQuery.isPending)}
         sortStatus={sortStatus}
-        onSortStatusChange={(sort) => changeView({ sort })}
+        onSortStatusChange={(sort) => changeView({ sort, page: 1 })}
         totalRecords={filtered.length}
         recordsPerPage={pageSize}
         page={currentPage}
         onPageChange={(p) => changeView({ page: p })}
-        recordsPerPageOptions={TRICK_PAGE_SIZES}
+        recordsPerPageOptions={TABLE_PAGE_SIZES}
         onRecordsPerPageChange={(size) => {
           changeView({ pageSize: size, page: 1 })
         }}

@@ -53,7 +53,8 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickSwipeView } from './TrickSwipeView'
 import type { Trick } from '../api/types'
-import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
+import { TrickTable, type TrickTableView } from './TrickTable'
+import { DEFAULT_TABLE_PAGE_SIZE } from '../lib/paging'
 import { useUrlState } from '../lib/urlState'
 import { useMyProps } from '../hooks/useMyProps'
 import { propKinds as allPropKinds, type PropKind } from '../lib/props'
@@ -83,7 +84,7 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   const [practice, setPractice] = useState<NonNullable<TrickTableView['filter']['practice']>>({})
   const [sort, setSort] = useUrlState('sort')
   const [page, setPage] = useUrlState('page')
-  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_TRICK_PAGE_SIZE)
+  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_TABLE_PAGE_SIZE)
   const view: TrickTableView = {
     filter: { search, regex, props, propKinds, tagIds, difficulty, pattern, practice },
     sort,

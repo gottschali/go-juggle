@@ -611,6 +611,15 @@
     "nowNewFeatures": "Now and then, about new features. Your address is never shared with third parties.",
     "onlyYouCanSee": "Only you can see this {{noun}}.",
     "order": "Order",
+    "pager": {
+      "all": "All",
+      "nextPage": "Next page",
+      "noResults": "No results",
+      "previousPage": "Previous page",
+      "resultsPerPage": "Results per page",
+      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
+      "valuePage": "{{value}} / page"
+    },
     "passingInterface": "Passing interface",
     "passingInterfaceValue": "Passing interface {{passing}}",
     "pastePatterns": "Paste patterns",
@@ -1087,13 +1096,6 @@
       "no": "No",
       "passingInterface": "passing {{passing_interface}}",
       "yes": "Yes"
-    },
-    "resultsPager": {
-      "all": "All",
-      "noResults": "No results",
-      "resultsPerPage": "Results per page",
-      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
-      "valuePage": "{{value}} / page"
     },
     "saveResultsList": "Save results to a list",
     "savedSiteswapGenerator": "Saved from the Siteswap Generator.",

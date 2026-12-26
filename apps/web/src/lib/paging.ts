@@ -3,6 +3,10 @@ export const PAGE_SIZES = ['25', '50', '100', '250', 'all'] as const
 
 export const DEFAULT_PAGE_SIZE = '50'
 
+/** Rows per page of a table, unless it has reason for others. */
+export const TABLE_PAGE_SIZES = [10, 25, 50, 100]
+export const DEFAULT_TABLE_PAGE_SIZE = 25
+
 /** How many results one page holds; 0 means every result fits on page 1. */
 export const pageSizeOf = (value: string): number => (value === 'all' ? 0 : Number(value))
 

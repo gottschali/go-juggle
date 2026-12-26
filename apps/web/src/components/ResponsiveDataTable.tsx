@@ -6,7 +6,6 @@ import {
   Checkbox,
   Group,
   Loader,
-  Pagination,
   Paper,
   Select,
   SimpleGrid,
@@ -68,6 +67,7 @@ import {
 } from '../icons'
 import classes from './ResponsiveDataTable.module.css'
 import stretched from './StretchedLink.module.css'
+import { TablePager } from './TablePager'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 
@@ -95,6 +95,8 @@ interface CardModeProps<T> {
   onPageChange?: (page: number) => void
   totalRecords?: number
   recordsPerPage?: number
+  recordsPerPageOptions?: number[]
+  onRecordsPerPageChange?: (size: number) => void
   selectedRecords?: T[]
   onSelectedRecordsChange?: (records: T[]) => void
   onRowClick?: (params: { record: T; index: number; event: MouseEvent }) => void
@@ -445,6 +447,8 @@ function DataCards<T>({
   onPageChange,
   totalRecords,
   recordsPerPage,
+  recordsPerPageOptions,
+  onRecordsPerPageChange,
   selectedRecords,
   onSelectedRecordsChange,
   onRowClick,
@@ -481,8 +485,12 @@ function DataCards<T>({
   // Selection mode: on from the first long-pressed card until nothing is
   // selected, so a phone shows no checkboxes until they are wanted.
   const selecting = selectedIds.size > 0
-  const pages =
-    totalRecords !== undefined && recordsPerPage ? Math.ceil(totalRecords / recordsPerPage) : 0
+  // A pager only once there is something to page: more records than the
+  // smallest page holds.
+  const paged =
+    totalRecords !== undefined &&
+    recordsPerPage !== undefined &&
+    totalRecords > Math.min(recordsPerPage, ...(recordsPerPageOptions ?? []))
   // A title that is an element around its text (a glossary Term) still names
   // the column, and one in a tooltip (a terse "#") is named by the tooltip.
   const label = (c: DataTableColumn<T>) => {
@@ -599,10 +607,17 @@ function DataCards<T>({
         </SimpleGrid>
       )}
 
-      {page !== undefined && onPageChange && pages > 1 ? (
-        <Group justify="center">
-          <Pagination size="sm" total={pages} value={page} onChange={onPageChange} />
-        </Group>
+      {page !== undefined && onPageChange && paged ? (
+        <TablePager
+          total={totalRecords}
+          page={page}
+          onPageChange={onPageChange}
+          pageSize={String(recordsPerPage)}
+          pageSizes={recordsPerPageOptions?.map(String)}
+          onPageSizeChange={
+            onRecordsPerPageChange && ((size) => onRecordsPerPageChange(Number(size)))
+          }
+        />
       ) : null}
     </Stack>
   )

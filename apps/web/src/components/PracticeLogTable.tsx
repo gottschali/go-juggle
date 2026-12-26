@@ -27,6 +27,7 @@ import {
   EditIcon,
   RateIcon,
 } from '../icons'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { formatLogValue, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { sessionHref, trickHref } from '../lib/routes'
@@ -50,18 +51,16 @@ const logWhen = (log: PracticeLog) =>
   new Date(log.performedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 /** When the log was made: a link to its session, if it has one. */
-function LogWhen({ log, size = 'sm' }: { log: PracticeLog; size?: 'xs' | 'sm' }) {
+function LogWhen({ log }: { log: PracticeLog }) {
   const { t } = useTranslation()
   return log.sessionId ? (
     <Tooltip label={t('practice.log.openPracticeSession')}>
-      <Anchor component={Link} to={sessionHref(log.sessionId)} size={size}>
+      <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
         {logWhen(log)}
       </Anchor>
     </Tooltip>
   ) : (
-    <Text size={size} c={size === 'xs' ? 'dimmed' : undefined}>
-      {logWhen(log)}
-    </Text>
+    <Text size="sm">{logWhen(log)}</Text>
   )
 }
 
@@ -185,11 +184,14 @@ export function LogsTable({
   trickName?: (log: PracticeLog) => string
 }) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const columns: DataTableColumn<PracticeLog>[] = [
     {
       accessor: 'performedAt',
       title: t('common.when'),
-      noWrap: true,
+      noWrap: !isMobile,
+      // On a phone the date on one line and the time below it.
+      width: isMobile ? 100 : undefined,
       render: (log) => <LogWhen log={log} />,
     },
     ...(trickName
@@ -219,6 +221,8 @@ export function LogsTable({
     },
     {
       accessor: 'rate',
+      // Worked out from the two before it, so it gives way on a phone.
+      hidden: isMobile,
       title: <IconTitle label={t('practice.log.catchesPerSecond')} Icon={RateIcon} />,
       render: (log) => (
         <Text size="sm" c="dimmed">
@@ -238,33 +242,7 @@ export function LogsTable({
       records={logs}
       highlightOnHover
       verticalSpacing={4}
-      renderCard={(log) => (
-        <Stack gap={2}>
-          <Group gap="xs" justify="space-between" wrap="nowrap">
-            {trickName ? (
-              <Anchor component={Link} to={trickHref(log.trickId)} size="sm" fw={500} truncate>
-                {trickName(log)}
-              </Anchor>
-            ) : (
-              <LogWhen log={log} />
-            )}
-            <LogActions log={log} name={trickName?.(log)} />
-          </Group>
-          <Group gap="xs" justify="space-between" wrap="nowrap">
-            {trickName ? <LogWhen log={log} size="xs" /> : <span />}
-            <Group gap={6} wrap="nowrap">
-              <Text size="sm">{formatLogValue(log)}</Text>
-              {log.side ? <HandSideLabel side={log.side} /> : null}
-              {log.prop ? <PropMark prop={log.prop} /> : null}
-              {logRate(log) ? (
-                <Text size="xs" c="dimmed">
-                  {logRate(log)}/s
-                </Text>
-              ) : null}
-            </Group>
-          </Group>
-        </Stack>
-      )}
+      horizontalSpacing={isMobile ? 6 : undefined}
       columns={columns}
     />
   )
