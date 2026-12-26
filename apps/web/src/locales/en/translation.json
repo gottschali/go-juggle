@@ -3249,7 +3249,8 @@
       "cancelScan": "Stop",
       "scanProgress": "Finding runs",
       "scanFailed": "The runs could not be found",
-      "noneFound": "No juggling found: the juggler's head and the balls above it have to be in the picture.",
+      "noneFound": "No juggling found. The juggler's head has to be in the picture and the balls have to go above it. Runs under 3 s can be missing.",
+      "canBeMissing": "Runs under 3 s and patterns that stay below the head can be missing.",
       "run": "{{index}}: {{start}}, {{length}}"
     }
   }

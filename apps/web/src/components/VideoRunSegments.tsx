@@ -10,6 +10,7 @@ import type { Range } from '../lib/practice/useReplay'
 /**
  * The runs found in a video, one button each: picking one makes it the
  * clip's range. The range's handles still move its start and end after.
+ * What the finder can miss is said under them.
  */
 export function RunChips({
   runs,
@@ -31,27 +32,32 @@ export function RunChips({
     )
   }
   return (
-    <Group gap={6}>
-      {runs.map((run, i) => {
-        const picked = isRunRange(run, duration, range)
-        return (
-          <Button
-            key={run.start}
-            size="compact-xs"
-            variant={picked ? 'filled' : 'light'}
-            color={picked ? accentColor : neutralColor}
-            aria-pressed={picked}
-            onClick={() => onSelect(run)}
-          >
-            {t('video.runs.run', {
-              index: i + 1,
-              start: clock(run.start),
-              length: span(run.end - run.start),
-            })}
-          </Button>
-        )
-      })}
-    </Group>
+    <Stack gap={6}>
+      <Group gap={6}>
+        {runs.map((run, i) => {
+          const picked = isRunRange(run, duration, range)
+          return (
+            <Button
+              key={run.start}
+              size="compact-xs"
+              variant={picked ? 'filled' : 'light'}
+              color={picked ? accentColor : neutralColor}
+              aria-pressed={picked}
+              onClick={() => onSelect(run)}
+            >
+              {t('video.runs.run', {
+                index: i + 1,
+                start: clock(run.start),
+                length: span(run.end - run.start),
+              })}
+            </Button>
+          )
+        })}
+      </Group>
+      <Text size="xs" c="dimmed">
+        {t('video.runs.canBeMissing')}
+      </Text>
+    </Stack>
   )
 }
 

@@ -418,6 +418,13 @@ The rule was tuned on the clips of one run each and on 20260201_131543,
 the others. The two clips missed are of a pattern whose balls never rise
 above the head, which this cannot see.
 
+Two ways to see those from the same movement were tried on the hand-labelled
+videos and do not work. A line low enough for the two clips (one face radius
+above the nose, or two under it beside the head) also takes about 70% of the
+moments between runs for juggling, against 15% now. And the movement in the
+two clips is no more rhythmic than what happens between runs. It would take
+the balls themselves, seen on the path of a throw.
+
 ## Known gaps
 
 - **Identity swaps.** Balls that share a hand, or cross closely, can swap
