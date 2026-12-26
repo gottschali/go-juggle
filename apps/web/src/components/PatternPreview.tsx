@@ -11,7 +11,7 @@ import {
   FIGURE,
   previewQueries,
   sampleFrame,
-  sampleSpins,
+  sampleClubs,
   startAt,
   STILL_SECONDS,
 } from '../lib/patternPreview'
@@ -88,7 +88,7 @@ interface Running {
   /** The stick figure's arms, shoulder to elbow to hand, if it has one. */
   arms: SVGPolylineElement[]
   frame: Float64Array
-  spins: Float64Array
+  clubs: Float64Array
   /** When it began (ms), if it plays from the balls in the hands. */
   startedAt?: number
   /** Stand still once the start has been seen: the motion was asked for, but no loop. */
@@ -103,7 +103,7 @@ interface Running {
 
 /** Draws a preview at the page's time `now` (ms), or its still. */
 function draw(running: Running, now: number | 'still') {
-  const { model, prop, props, hands, arms, frame, spins, spin, startedAt } = running
+  const { model, prop, props, hands, arms, frame, clubs, spin, startedAt } = running
   const seconds = now === 'still' ? STILL_SECONDS : (SPEED * now) / 1000
   // a frame's time can be a little before the press that started it
   const start =
@@ -120,7 +120,7 @@ function draw(running: Running, now: number | 'still') {
   }
   running.go?.setAttribute('visibility', start && atRest(start) ? 'visible' : 'hidden')
   sampleFrame(model, seconds, frame, start)
-  if (prop === 'club') sampleSpins(model, seconds, spins, start, spin)
+  if (prop === 'club') sampleClubs(model, seconds, clubs, start, spin)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
@@ -129,10 +129,10 @@ function draw(running: Running, now: number | 'still') {
     } else if (prop === 'ring') {
       el.setAttribute('transform', `translate(${x} ${y})`)
     } else {
-      // The club's length turned from forward up (and back) by its spin, its
-      // width across that as the view shows it.
-      const [c, s] = [Math.cos(spins[i]), Math.sin(spins[i])]
-      const [ax, ay] = [DEPTH[0] * c, DEPTH[1] * c - s]
+      // The club's length the way it points, its width across that as the
+      // view shows it.
+      const [right, forward, up] = clubs.subarray(3 * i, 3 * i + 3)
+      const [ax, ay] = [right + DEPTH[0] * forward, DEPTH[1] * forward - up]
       const k = Math.hypot(ax, ay)
       const [l, w] = [CLUB_LENGTH * model.ballR, CLUB_WIDTH * model.ballR]
       const m = [ax * l, ay * l, (-ay / k) * w, (ax / k) * w].map((v) => v.toFixed(2))
@@ -260,7 +260,7 @@ export function PatternPreview({
       hands: [...svg.querySelectorAll<SVGLineElement>('line[data-hand]')],
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
-      spins: new Float64Array(model.orbits.length),
+      clubs: new Float64Array(3 * model.orbits.length),
       spin: motion?.spin ?? null,
       go: svg.querySelector('[data-go]'),
       ...(start !== undefined && {

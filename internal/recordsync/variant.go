@@ -108,6 +108,11 @@ func variantAnimation(prop, modifier string) (*apiwire.TrickAnimation, bool) {
 			return nil, false
 		}
 		a.Spin = &spin
+		// A flat front (about the front to back axis) turns the way a hand
+		// scooping outward does, so it is thrown as a reverse cascade.
+		if spin.Axis != nil && *spin.Axis == "z" && !isReverse {
+			a.Modifiers = []string{reverse}
+		}
 	}
 	return &a, true
 }
