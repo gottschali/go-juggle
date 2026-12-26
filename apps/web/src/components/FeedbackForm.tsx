@@ -10,6 +10,7 @@ import type { Trick } from '../api/types'
 import { achievedColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { uuidv7 } from '../lib/uuid'
+import { WhenNear } from './WhenNear'
 import { useTranslation } from 'react-i18next'
 import { lowercaseFirst } from '../lib/translationText'
 
@@ -134,7 +135,8 @@ export function FeedbackSection() {
       <Text c="dimmed" size="sm">
         {t('errors.somethingMissingBroken')}
       </Text>
-      <FeedbackForm />
+      {/* Its text box measures itself, which would lay out the page once more. */}
+      <WhenNear height={290}>{() => <FeedbackForm />}</WhenNear>
     </Stack>
   )
 }

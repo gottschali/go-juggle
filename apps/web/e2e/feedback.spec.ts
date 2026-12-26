@@ -7,7 +7,8 @@ test('a visitor sends feedback from the about page', async ({ page }) => {
   await page.goto('/about')
 
   const form = page.locator('#feedback')
-  await expect(form.getByRole('heading', { name: 'Send feedback' })).toBeVisible()
+  // The form itself loads once it is near.
+  await form.getByRole('heading', { name: 'Send feedback' }).scrollIntoViewIfNeeded()
   await form.getByLabel(/Your feedback/).fill('Sent by the e2e test')
   await form.getByLabel('Your email').fill('e2e@example.com')
   const sent = page.waitForResponse(
@@ -20,7 +21,7 @@ test('a visitor sends feedback from the about page', async ({ page }) => {
 
 test('the help index ends with the feedback form', async ({ page }) => {
   await page.goto('/help')
-  await expect(
-    page.locator('#feedback').getByRole('button', { name: 'Send feedback' }),
-  ).toBeVisible()
+  const form = page.locator('#feedback')
+  await form.getByRole('heading', { name: 'Send feedback' }).scrollIntoViewIfNeeded()
+  await expect(form.getByRole('button', { name: 'Send feedback' })).toBeVisible()
 })
