@@ -1,4 +1,4 @@
-import { sampleTrack } from '@gojuggle/animator-core'
+import { sampleTrack, type Spin } from '@gojuggle/animator-core'
 import { describe, expect, it } from 'vitest'
 import {
   isAnimatable,
@@ -8,6 +8,7 @@ import {
   HAND_ROOM,
   previewQueries,
   sampleFrame,
+  sampleSpins,
   vanillaInput,
   type PreviewMotion,
 } from './patternPreview'
@@ -171,6 +172,27 @@ describe('sampleFrame', () => {
     const later = new Float64Array(out.length)
     sampleFrame(model, 0.4 + model.sim.loop.len / 4, later)
     expect([...later].map((v) => v.toFixed(6))).toEqual([...out].map((v) => v.toFixed(6)))
+  })
+})
+
+describe('sampleSpins', () => {
+  // the most any club has turned at some moment of a loop, in whole turns
+  const mostTurns = (spin?: Spin) => {
+    const model = buildPreview(vanillaInput([3]))!
+    const out = new Float64Array(model.orbits.length)
+    let most = 0
+    for (let t = 0; t < 3; t += 0.01) {
+      sampleSpins(model, t, out, spin)
+      for (const angle of out) if (Math.abs(angle) > Math.abs(most)) most = angle
+    }
+    return most / (2 * Math.PI)
+  }
+
+  it('turns the clubs as the trick says, a single on a 3 by default', () => {
+    expect(mostTurns()).toBeCloseTo(1, 1)
+    expect(mostTurns({ orient: '+z', axis: 'x', turns: 2 })).toBeCloseTo(2, 1)
+    expect(mostTurns({ orient: '+z', axis: 'x', turns: 1, reverse: true })).toBeCloseTo(-1, 1)
+    expect(mostTurns({ orient: '+z' })).toBe(0)
   })
 })
 

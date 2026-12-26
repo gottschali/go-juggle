@@ -19,19 +19,30 @@ func TestEncodeAnimation(t *testing.T) {
 		assert.Nil(t, must.OK(EncodeAnimation(none))(t), "settings that set nothing are stored as NULL")
 	}
 	for name, bad := range map[string]TrickAnimation{
-		"a preset that is no key": {Preset: new("Mills Mess")},
-		"an unknown prop":         {Prop: new("chainsaw")},
-		"a tempo too fast":        {Tempo: new(9.0)},
-		"a negative dwell":        {DwellPct: new(-1.0)},
-		"no speed at all":         {Speed: new(0.0)},
-		"an unknown multiplex":    {Multiplex: new("diagonal")},
-		"a throw that is no key":  {Throws: map[string]BeatStyle{"first": {Throw: new("claw")}}},
-		"a throw in no style":     {Throws: map[string]BeatStyle{"2.1": {Throw: new("flip")}}},
-		"an unknown catch style":  {CatchStyle: new("flip")},
+		"a preset that is no key":    {Preset: new("Mills Mess")},
+		"an unknown prop":            {Prop: new("chainsaw")},
+		"a tempo too fast":           {Tempo: new(9.0)},
+		"a negative dwell":           {DwellPct: new(-1.0)},
+		"no speed at all":            {Speed: new(0.0)},
+		"an unknown multiplex":       {Multiplex: new("diagonal")},
+		"a throw that is no key":     {Throws: map[string]BeatStyle{"first": {Throw: new("claw")}}},
+		"a throw in no style":        {Throws: map[string]BeatStyle{"2.1": {Throw: new("flip")}}},
+		"an unknown catch style":     {CatchStyle: new("flip")},
+		"a spin that points nowhere": {Spin: &PropSpin{Orient: "up"}},
+		"a spin about no axis":       {Spin: &PropSpin{Orient: "+z", Axis: new("w")}},
+		"a third of a turn":          {Spin: &PropSpin{Orient: "+z", Axis: new("x"), Turns: new(0.33)}},
 	} {
 		_, err := EncodeAnimation(&bad)
 		assert.ErrorIs(t, err, ErrInvalidAnimation, name)
 	}
+}
+
+func TestEncodeAnimationSpin(t *testing.T) {
+	doubles := &TrickAnimation{Prop: new("club"), Spin: &PropSpin{Orient: "+z", Axis: new("x"), Turns: new(2.0)}}
+	raw := must.OK(EncodeAnimation(doubles))(t)
+	assert.JSONEq(t, `{"prop":"club","spin":{"orient":"+z","axis":"x","turns":2}}`, string(raw))
+	assert.Equal(t, doubles, DecodeAnimation(raw))
+	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Spin: &PropSpin{Orient: "+z"}}))(t), "a spin alone is a setting")
 }
 
 func TestEncodeAnimationMultiplex(t *testing.T) {

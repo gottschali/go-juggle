@@ -5,7 +5,9 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
+  Flex,
   Group,
   Menu,
   NumberInput,
@@ -13,7 +15,6 @@ import {
   Text,
   Textarea,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -31,8 +32,9 @@ import {
 } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { OpenPatternIn } from './OpenPatternIn'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIntersection } from '@mantine/hooks'
+import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
 import { FeedbackModal } from './FeedbackForm'
@@ -60,7 +62,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { TrickTags } from './TrickTags'
-import { WithPatternPreview } from './PatternPreview'
+import { PatternPreview } from './PatternPreview'
 import { PassingInfo, SiteswapInfoTable } from './SiteswapInfoTable'
 import { isPassingNotation } from '../lib/passingInterface'
 import { uuidv7 } from '../lib/uuid'
@@ -84,9 +86,16 @@ import { useTranslation, Trans } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import { PropSelect } from './PropPicker'
-import type { PropKind } from '../lib/props'
+import { propLabels, type PropKind } from '../lib/props'
+import { isAnimatable } from '../lib/patternPreview'
+import { spinLabel } from '../lib/spinLabel'
 import i18next from 'i18next'
 import { failedText } from '../lib/translationText'
+
+// The 3D animator is its own chunk, loaded once its section starts it.
+const AnimatorSlot = lazy(() =>
+  import('./AnimatorSlot').then((module) => ({ default: module.AnimatorSlot })),
+)
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -238,6 +247,15 @@ function TrickShareButton({ trick, listId }: { trick: Trick; listId?: string }) 
   )
 }
 
+/** The prop a trick is for and how it is thrown ("Clubs · Doubles"), or null for one that says neither. */
+function thrownText(trick: Trick): string | null {
+  const type = trickAnimatorProp(trick.animation, trick.prop)
+  const kind = trick.prop ?? (type === 'club' ? 'clubs' : type === 'ring' ? 'rings' : null)
+  const { spin } = fromTrickAnimation(trick.animation, trick.prop)
+  const parts = [kind ? propLabels[kind] : null, type && spin ? spinLabel(type, spin) : null]
+  return parts.filter(Boolean).join(' · ') || null
+}
+
 /** A trick's siteswap analysed locally (WASM), or nothing for a trick without one. */
 function useTrickSiteswapInfo(trick: Trick) {
   return useQuery({
@@ -246,7 +264,74 @@ function useTrickSiteswapInfo(trick: Trick) {
   })
 }
 
-function TrickHeader({
+/** How many props the trick is juggled with, before its name; nothing while unknown. */
+function TrickPropCount({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
+  const { data: info } = useTrickSiteswapInfo(trick)
+  // The trick's own prop count wins; else the pattern's.
+  const props = trick.props ?? (info?.valid ? info.props : undefined)
+  if (props == null) return null
+  return (
+    <Tooltip label={t('common.countProps', { count: props })}>
+      <Group
+        gap={4}
+        wrap="nowrap"
+        c="dimmed"
+        role="img"
+        aria-label={t('common.countProps', { count: props })}
+      >
+        <PropCountIcon count={props} size={20} />
+        <Text fw={700} size="lg" c="inherit">
+          {props}
+        </Text>
+      </Group>
+    </Tooltip>
+  )
+}
+
+/** The trick's name, a community one's with the globe. */
+function TrickTitle({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {trickLabel(trick)}
+      {trick.community && (
+        <>
+          {'\u00a0'}
+          <Tooltip label={t('tricks.community')} events={{ hover: true, focus: true, touch: true }}>
+            <PublicIcon size={16} role="img" aria-label={t('tricks.community')} tabIndex={0} />
+          </Tooltip>
+        </>
+      )}
+    </>
+  )
+}
+
+/** The trick's siteswap after its name, leading to its info page. */
+function TrickSiteswapBadge({ siteswap }: { siteswap: string }) {
+  const { t } = useTranslation()
+  return (
+    <Tooltip label={t('tricks.detail.openSiteswapInfo')}>
+      <Badge
+        component={Link}
+        to={siteswapHref(siteswap)}
+        size="lg"
+        variant="outline"
+        // a long one wraps within the badge rather than push the name out
+        maw={{ base: '40vw', sm: 320 }}
+        h="auto"
+        mih={26}
+        style={{ textTransform: 'none', cursor: 'pointer' }}
+        styles={{ label: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }}
+      >
+        {siteswap}
+      </Badge>
+    </Tooltip>
+  )
+}
+
+/** What the trick is, under its name: how it is thrown, the user's tags, where it is from, its description. */
+function TrickSummary({
   trick,
   loggedIn,
   listId,
@@ -259,59 +344,16 @@ function TrickHeader({
   const shared = !trick.community && !trick.owned
   const sourceList = useQuery({ ...listQueries.detail(listId ?? ''), enabled: shared && !!listId })
   const tagsQuery = useQuery({ ...tagQueries.forTrick(trick.id), enabled: loggedIn })
-  const infoQuery = useTrickSiteswapInfo(trick)
-  // The trick's own prop count wins; else the pattern's.
-  const props = trick.props ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
+  const thrown = thrownText(trick)
 
   return (
-    <Stack gap={4}>
-      <Group gap="xs" align="center">
-        {props != null ? (
-          <Tooltip label={t('common.countProps', { count: props })}>
-            <Group
-              gap={4}
-              wrap="nowrap"
-              c="dimmed"
-              role="img"
-              aria-label={t('common.countProps', { count: props })}
-            >
-              <PropCountIcon count={props} size={20} />
-              <Text fw={700} size="lg" c="inherit">
-                {props}
-              </Text>
-            </Group>
-          </Tooltip>
-        ) : null}
-        <Title order={3} style={{ overflowWrap: 'anywhere' }}>
-          {trickLabel(trick)}
-          {trick.community && (
-            <>
-              {'\u00a0'}
-              <Tooltip
-                label={t('tricks.community')}
-                events={{ hover: true, focus: true, touch: true }}
-              >
-                <PublicIcon size={16} role="img" aria-label={t('tricks.community')} tabIndex={0} />
-              </Tooltip>
-            </>
-          )}
-        </Title>
-        {trick.siteswap ? (
-          <Tooltip label={t('tricks.detail.openSiteswapInfo')}>
-            <Badge
-              component={Link}
-              to={siteswapHref(trick.siteswap)}
-              size="lg"
-              variant="outline"
-              style={{ textTransform: 'none', cursor: 'pointer' }}
-            >
-              {trick.siteswap}
-            </Badge>
-          </Tooltip>
-        ) : null}
-        {/* The user's own tags, right after what the trick is. */}
-        {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
-      </Group>
+    <>
+      {thrown ? (
+        <Text size="sm" c="dimmed">
+          {thrown}
+        </Text>
+      ) : null}
+      {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       {shared && sourceList.data ? (
         <Text size="sm" c="dimmed">
           {t('common.from')}{' '}
@@ -329,7 +371,7 @@ function TrickHeader({
           {trick.description}
         </Text>
       ) : null}
-    </Stack>
+    </>
   )
 }
 
@@ -348,7 +390,15 @@ function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
     <Stack gap={4}>
       <Group justify="space-between">
         <SectionTitle>{t('common.siteswap')}</SectionTitle>
-        <OpenPatternIn pattern={trick.siteswap} recordsUrl={recordsUrl} />
+        <OpenPatternIn
+          pattern={trick.siteswap}
+          recordsUrl={recordsUrl}
+          animatorHref={patternAnimatorHref(
+            trick.siteswap,
+            fromTrickAnimation(trick.animation, trick.prop),
+            trick.id,
+          )}
+        />
       </Group>
       {info.valid ? (
         <SiteswapInfoTable info={info} passing={!isPassingNotation(info)} />
@@ -358,6 +408,40 @@ function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
         </Text>
       )}
     </Stack>
+  )
+}
+
+/** The trick in the 3D animator, thrown as its own animation says, as the Siteswap Info page shows a pattern. */
+function TrickAnimation({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
+  const info = useTrickSiteswapInfo(trick).data
+  // The section's own, slower, playback speed unless the trick sets one.
+  const { speed: _, ...animation } = fromTrickAnimation(trick.animation, trick.prop)
+  const settings = trick.animation?.speed
+    ? { ...animation, speed: trick.animation.speed }
+    : animation
+  // Starting the 3D scene holds up the page, so it waits until it is scrolled
+  // to and the rest of the page has loaded.
+  const { ref, entry } = useIntersection<HTMLDivElement>()
+  const loading = useIsFetching() > 0
+  const [started, setStarted] = useState(false)
+  if (entry?.isIntersecting && !loading && !started) setStarted(true)
+  if (!trick.siteswap || !info || !isAnimatable(info)) return null
+  return (
+    // About its height, so the page doesn't jump when it loads.
+    <Box ref={ref} mih={420}>
+      {started ? (
+        <Suspense fallback={null}>
+          <AnimatorSlot
+            key={trick.updatedAt}
+            pattern={trick.siteswap}
+            initial={settings}
+            trick={trick.id}
+            title={<SectionTitle>{t('common.animate')}</SectionTitle>}
+          />
+        </Suspense>
+      ) : null}
+    </Box>
   )
 }
 
@@ -567,6 +651,11 @@ export function TrickDetail({
       model={trickModel}
       query={trickQuery}
       onDeleted={onDeleted}
+      icon={(trick) => (editing ? null : <TrickPropCount trick={trick} />)}
+      title={editing ? undefined : (trick) => <TrickTitle trick={trick} />}
+      badges={(trick) =>
+        trick.siteswap && !editing ? <TrickSiteswapBadge siteswap={trick.siteswap} /> : null
+      }
       actions={(trick) => (
         <>
           <TrickShareButton trick={trick} listId={listId} />
@@ -695,20 +784,29 @@ export function TrickDetail({
           {editing ? (
             <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
           ) : (
-            // The pattern animated at the top of the page: the light 2D
-            // preview the cards use, not the full animator.
-            <WithPatternPreview
-              pattern={trick.siteswap}
-              motion={fromTrickAnimation(trick.animation, trick.prop)}
-              prop={trickAnimatorProp(trick.animation, trick.prop)}
-              figure
-              size={144}
-            >
-              <TrickHeader trick={trick} loggedIn={showPersonal} listId={listId} />
-            </WithPatternPreview>
+            // On a phone the figure stays beside short text and wraps below
+            // what needs the width, a description or a video.
+            <Flex wrap={{ base: 'wrap', sm: 'nowrap' }} align="flex-start" gap="sm">
+              <Stack gap="md" flex={{ base: '1 1 auto', sm: 1 }} miw={0}>
+                <TrickSummary trick={trick} loggedIn={showPersonal} listId={listId} />
+                <TrickLinks trick={trick} editing={false} listId={listId} />
+              </Stack>
+              {trick.siteswap ? (
+                // the light 2D preview the cards use, not the full animator
+                <Box mx="auto">
+                  <PatternPreview
+                    pattern={trick.siteswap}
+                    motion={fromTrickAnimation(trick.animation, trick.prop)}
+                    prop={trickAnimatorProp(trick.animation, trick.prop)}
+                    figure
+                    size={144}
+                  />
+                </Box>
+              ) : null}
+            </Flex>
           )}
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
-          <TrickLinks trick={trick} editing={editing} listId={listId} />
+          {editing ? <TrickLinks trick={trick} editing listId={listId} /> : null}
           <TrickReferences trick={trick} editing={editing} listId={listId} />
           <TrickPassing trick={trick} />
           {canPractice ? <SamePatternTricks trick={trick} /> : null}
@@ -720,6 +818,7 @@ export function TrickDetail({
             </>
           ) : null}
           <TrickSiteswap trick={trick} listId={listId} />
+          {editing ? null : <TrickAnimation trick={trick} />}
           {editing ? null : <TrickOwnerCredit trick={trick} />}
           <FeedbackModal
             opened={reporting}

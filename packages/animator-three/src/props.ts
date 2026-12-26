@@ -2,13 +2,15 @@ import * as THREE from 'three'
 import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
-  autoSpinTurns,
+  PROP_SPINS,
   segmentU,
+  spinTurns,
   type FlightSeg,
   type Segment,
+  type Spin,
+  type SpinAxis,
   type Vec3,
 } from '@gojuggle/animator-core'
-import type { Spin, SpinAxis } from './types'
 
 /**
  * One kind of prop the renderer draws. A new prop is one entry in PROPS:
@@ -264,33 +266,19 @@ const KINDS = {
   ball: { geometry: () => new THREE.SphereGeometry(4.2, 20, 14) },
   ring: {
     geometry: ringGeometry,
-    spins: {
-      basic: { orient: '+x' },
-      pancake: { orient: '+y', axis: 'x' },
-      helicopter: { orient: '+x', axis: 'y' },
-      flat: { orient: '+y' },
-      flatFront: { orient: '+z' },
-      outsidePancake: { orient: '+y', axis: 'z' },
-    },
+    spins: PROP_SPINS.ring,
     balance: [0, RING_GRIP, 0],
     lookAlikes: [new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)],
     hold: 'side',
   },
   club: {
     geometry: () => clubGeometry(),
-    spins: {
-      normal: { orient: '+z', axis: 'x' },
-      flat: { orient: '+z' },
-      helicopter: { orient: '+x', axis: 'y' },
-      flatFront: { orient: '+x', axis: 'z' },
-      dip: { orient: '-x', axis: 'z' },
-      overhead: { orient: '-z', axis: 'x' },
-    },
+    spins: PROP_SPINS.club,
     balance: [0, 0, clubBalance() - CLUB_GRIP],
     hold: 'grip',
     followThrough: true,
   },
-  teapot: { geometry: teapotGeometry, spins: { tumble: { orient: '+y', axis: 'x' } } },
+  teapot: { geometry: teapotGeometry, spins: PROP_SPINS.teapot },
 } satisfies Record<string, PropKind>
 
 /** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
@@ -324,13 +312,6 @@ function turnAxis(axis: SpinAxis, hand: number): THREE.Vector3 {
   const o = outward(hand)
   if (axis === 'x') return END_OVER_END.clone()
   return axis === 'y' ? o.cross(FRONT) : o.cross(UP)
-}
-
-/** A throw's turns: none below a 2; 'auto' a single on a 3 and a double on a 5. */
-export function spinTurns(spin: Spin, height: number): number {
-  if (!spin.axis || height < 2) return 0
-  const turns = spin.turns ?? 'auto'
-  return turns === 'auto' ? autoSpinTurns(height) : turns
 }
 
 /** One hand's release pose and the scene axis its spins turn around. */

@@ -14,12 +14,12 @@ import {
   useComputedColorScheme,
   VisuallyHidden,
 } from '@mantine/core'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, propIcons, SettingsIcon } from '../icons'
 import { propLabels, type PropKind } from '../lib/props'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { Layers, PropStyle, PropType } from '@gojuggle/animator-three'
+import type { Layers, PropStyle, PropType, Spin } from '@gojuggle/animator-three'
 import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { resumeAudio } from '../lib/beatAudio'
@@ -29,6 +29,7 @@ import {
   AVATAR_URL,
   patternAnimatorHref,
   presetsFor,
+  throwStylesOf,
   withPreset,
   type AnimatorSettings,
 } from '../lib/animatorSettings'
@@ -40,9 +41,9 @@ import { useTranslation } from 'react-i18next'
 import { useMotionGate } from '../hooks/useMotionGate'
 import { noun } from '../lib/noun'
 
-// The embed shows the whole scene; layers and the camera are the full
-// animator's to change.
-const LAYERS: Layers = { props: true, hands: true, traces: true, body: true }
+// The juggler and the props, without the orbits' lines, as the full animator
+// starts; layers and the camera are its to change.
+const LAYERS: Layers = { props: true, hands: true, traces: false, body: true }
 const STAGE_HEIGHT = 340
 
 /** The props the animator draws, as the log form's prop picker shows them. */
@@ -67,8 +68,9 @@ const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
   }
 })
 
-const propStyle = (type: PropType): PropStyle => ({
+const propStyle = (type: PropType, spin: Spin | null): PropStyle => ({
   type,
+  spins: spin ? { [type]: spin } : undefined,
   colors: animatorPropColors,
   overrides: {},
 })
@@ -76,8 +78,12 @@ const propStyle = (type: PropType): PropStyle => ({
 interface AnimatorSlotProps {
   /** Normalized siteswap notation to animate. */
   pattern: string
-  /** Settings to start from instead of the embed's defaults, e.g. a post's clubs. */
+  /** Settings to start from instead of the embed's defaults, e.g. a post's clubs, or a trick's animation. */
   initial?: Partial<AnimatorSettings>
+  /** The id of the trick animated, for the full animator to save back to. */
+  trick?: string
+  /** The section's title, where the page's own differ from the info page's. */
+  title?: ReactNode
   /**
    * For a document: no "Animate" heading and no feedback link, only the
    * stage and its controls.
@@ -119,11 +125,13 @@ function AnimatorSettingsMenu({
           <Select
             size="xs"
             label={t('animator.slot.handMovement')}
-            value={settings.preset}
+            // a movement of the trick's own is played in place of a preset's
+            value={settings.choreo ? null : settings.preset}
+            placeholder={t('animator.slot.ownMovement')}
             data={presets}
             allowDeselect={false}
             comboboxProps={{ withinPortal: false }}
-            onChange={(v) => v && onChange(withPreset(settings, v))}
+            onChange={(v) => v && onChange({ ...withPreset(settings, v), choreo: null })}
           />
           <Stack gap={2}>
             <Text size="xs">
@@ -168,14 +176,14 @@ function AnimatorSettingsMenu({
 }
 
 /**
- * The info page's animation of a pattern, also a blog post's ```animator
- * fence (MarkdownEmbed): our animator (in beta), with its
+ * The info page's animation of a pattern, also a trick page's (as the trick
+ * is thrown, `initial`) and a blog post's ```animator fence (MarkdownEmbed): our animator (in beta), with its
  * settings in the embed (props up front, the rest behind a gear) and a link
  * to the full Pattern Animator with them, as the state graph beside it links
  * to the graph app. Other sites' animators are in the page's "Open in" menu
  * (OpenPatternIn).
  */
-export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
+export function AnimatorSlot({ pattern, initial, trick, title, bare = false }: AnimatorSlotProps) {
   const { t } = useTranslation()
   // With reduced motion it waits for the play button.
   const { reduced } = useMotionGate()
@@ -188,7 +196,11 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
     speed: SLOT_SPEED,
     ...initial,
   })
-  const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
+  const prop = useMemo(
+    () => propStyle(settings.prop, settings.spin),
+    [settings.prop, settings.spin],
+  )
+  const styles = useMemo(() => throwStylesOf(settings), [settings])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
   // A preset written for another pattern does not fit this one: back to the
@@ -200,14 +212,21 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
   return (
     <Stack gap="xs">
       <Group justify="space-between" align="center" gap="xs">
-        {bare ? <span /> : <Title order={5}>{t('common.animate')}</Title>}
+        {bare ? <span /> : (title ?? <Title order={5}>{t('common.animate')}</Title>)}
         {error ? null : (
           <Group gap="xs">
             <SegmentedControl
               size="xs"
               aria-label={noun('prop', 2, 'title')}
               value={settings.prop}
-              onChange={(v) => setSettings((s) => ({ ...s, prop: v as PropType }))}
+              onChange={(v) =>
+                setSettings((s) => ({
+                  ...s,
+                  prop: v as PropType,
+                  // the spin is that of the prop it came with
+                  spin: v === initial?.prop ? (initial.spin ?? null) : null,
+                }))
+              }
               data={PROP_OPTIONS}
             />
             <AnimatorSettingsMenu pattern={pattern} settings={settings} onChange={setSettings} />
@@ -222,7 +241,10 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             figureUrl={AVATAR_URL}
             pattern={pattern}
             preset={preset}
+            choreo={settings.choreo ?? undefined}
             modifiers={settings.modifiers}
+            rules={settings.rules}
+            styles={styles}
             dwellPct={settings.dwellPct}
             tempo={settings.tempo}
             speed={settings.speed}
@@ -245,7 +267,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
               <Tooltip label={t('animator.slot.openPatternAnimator')}>
                 <ActionIcon
                   component={Link}
-                  to={patternAnimatorHref(pattern, { ...settings, preset })}
+                  to={patternAnimatorHref(pattern, { ...settings, preset }, trick)}
                   color={neutralColor}
                   size="sm"
                   aria-label={t('animator.slot.openPatternAnimator')}

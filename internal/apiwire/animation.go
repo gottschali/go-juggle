@@ -14,11 +14,12 @@ package apiwire
 // is shaped like a key, not that it is one: the app reads an unknown one as
 // its default.
 type TrickAnimation struct {
-	Preset   *string  `json:"preset,omitempty" pattern:"^[a-z0-9]{1,32}$" doc:"Key of the animator's hand movement preset, e.g. millsmess"`
-	DwellPct *float64 `json:"dwellPct,omitempty" minimum:"0" maximum:"100" doc:"How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)"`
-	Tempo    *float64 `json:"tempo,omitempty" minimum:"2" maximum:"6" doc:"Juggling pace in beats per second"`
-	Speed    *float64 `json:"speed,omitempty" minimum:"0.1" maximum:"2" doc:"Playback speed, independent of the pace"`
-	Prop     *string  `json:"prop,omitempty" enum:"ball,ring,club,teapot" doc:"The props' shape"`
+	Preset   *string   `json:"preset,omitempty" pattern:"^[a-z0-9]{1,32}$" doc:"Key of the animator's hand movement preset, e.g. millsmess"`
+	DwellPct *float64  `json:"dwellPct,omitempty" minimum:"0" maximum:"100" doc:"How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)"`
+	Tempo    *float64  `json:"tempo,omitempty" minimum:"2" maximum:"6" doc:"Juggling pace in beats per second"`
+	Speed    *float64  `json:"speed,omitempty" minimum:"0.1" maximum:"2" doc:"Playback speed, independent of the pace"`
+	Prop     *string   `json:"prop,omitempty" enum:"ball,ring,club,teapot" doc:"The props' shape"`
+	Spin     *PropSpin `json:"spin,omitempty" doc:"How the prop turns in the air: singles, flats, pancakes; left out for its usual spin"`
 	// How every throw is made: Multiplex is how the props a hand throws
 	// together sit in it, ThrowStyle and CatchStyle how a hand throws and
 	// catches. Throws is what differs for a throw, by key: the beat in the
@@ -37,6 +38,15 @@ type TrickAnimation struct {
 	Choreo *Choreo `json:"choreo,omitempty" doc:"The trick's own hand movement, in place of the preset's"`
 	// Rules refine the rest, for chosen events (service/choreo_rules.go).
 	Rules []ChoreoRule `json:"rules,omitempty" maxItems:"64" doc:"Rules of the choreography model applied after the movement, modifiers and styles: a crossunder on every 4x, a slam on one beat (doc/adr/0015)"`
+}
+
+// PropSpin is how a prop leaves the hand and turns (animator-core's Spin),
+// in the throwing hand's frame: x out to its side, y up, z forward.
+type PropSpin struct {
+	Orient  string   `json:"orient" enum:"+x,-x,+y,-y,+z,-z" doc:"Where the prop's axis points at release: a club's body, the face of a ring"`
+	Axis    *string  `json:"axis,omitempty" enum:"x,y,z" doc:"What it turns about; left out for a flat (no spin)"`
+	Reverse *bool    `json:"reverse,omitempty" doc:"Turns the other way"`
+	Turns   *float64 `json:"turns,omitempty" minimum:"0.5" maximum:"6" multipleOf:"0.5" doc:"Turns in the air, a double 2; left out to follow the throw's height"`
 }
 
 // Choreo is a hand movement of a trick's own: for each hand a loop of

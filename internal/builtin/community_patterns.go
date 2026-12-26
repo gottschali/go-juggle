@@ -133,6 +133,9 @@ func plainPatternNames() (map[string]map[string]bool, error) {
 		return nil, fmt.Errorf("parse Juggling Records: %w", err)
 	}
 	for _, e := range records {
+		if e.Variant != "" {
+			continue // Cascade in doubles is not the plain 3
+		}
 		add(e.Siteswap, e.Name)
 	}
 	return names, nil

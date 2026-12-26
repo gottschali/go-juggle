@@ -56,6 +56,35 @@ export const CommunityHeading: Story = {
   },
 }
 
+/** A club trick thrown its own way says how, and opens in the animator thrown like that. */
+export const ThrownInDoubles: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/{id}', ({ response }) =>
+        response(200).json({
+          ...communityTrick,
+          name: 'Cascade in doubles',
+          prop: 'clubs',
+          animation: { spin: { orient: '+z', axis: 'x', turns: 2 } },
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByText('Clubs · Doubles')).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open in' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const animator = await body.findByRole('menuitem', { name: 'Pattern Animator' })
+    const href = new URL(animator.getAttribute('href')!, 'http://localhost')
+    await expect(href.searchParams.get('prop')).toBe('club')
+    await expect(JSON.parse(href.searchParams.get('spin')!)).toEqual({
+      orient: '+z',
+      axis: 'x',
+      turns: 2,
+    })
+  },
+}
+
 /** A registered user can report a community trick using their account's email. */
 export const ReportCommunityTrick: Story = {
   beforeEach: ({ msw }) => {

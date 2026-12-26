@@ -310,11 +310,15 @@ func (p *patternPlanner) plan(parsed parsedPatternLine) PatternResult {
 }
 
 // uniqueCommunityTrick requires exactly one match. A supplied name
-// narrows candidates without changing the community trick.
+// narrows candidates without changing the community trick. Without one, a
+// trick of one prop (5 in doubles) does not stand for the pattern.
 func uniqueCommunityTrick(tricks []dbgen.Trick, name string) *dbgen.Trick {
 	var match *dbgen.Trick
 	for i := range tricks {
 		trick := &tricks[i]
+		if name == "" && trick.Prop.Valid {
+			continue
+		}
 		if name != "" && (!trick.Name.Valid || !strings.EqualFold(trick.Name.String, name)) {
 			continue
 		}

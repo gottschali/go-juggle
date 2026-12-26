@@ -1,6 +1,7 @@
 import {
   dwellBeatsToPct,
   parseAnchor,
+  readSpin,
   type Anchor,
   DEFAULT_THROW_STYLE,
   HAND_STYLES,
@@ -11,6 +12,7 @@ import {
   type HandStyle,
   type MultiplexStyle,
   type Rule,
+  type Spin,
   type Vec3,
   type ThrowStyle,
   type ThrowStyles,
@@ -54,6 +56,8 @@ export interface AnimatorSettings {
   /** Playback speed, independent of the pace. */
   speed: number
   prop: PropType
+  /** How `prop` turns in the air (singles, flats, pancakes); null for its default (PROPS). */
+  spin: Spin | null
   /** How every throw is made, unless `throwStyles` says otherwise: its multiplex layout, throw and catch. */
   style: ThrowStyle
   /** Per throw (animator-core's throwKey), what differs from `style`. */
@@ -220,6 +224,15 @@ const readRules = (raw: string | null) => {
   }
 }
 
+/** The prop's spin in a URL, as JSON. */
+const readSpinParam = (raw: string | null) => {
+  try {
+    return raw ? readSpin(JSON.parse(raw)) : null
+  } catch {
+    return null
+  }
+}
+
 /** A hand movement in a URL, as JSON. */
 const readChoreo = (raw: string | null) => {
   try {
@@ -250,6 +263,7 @@ export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings 
     tempo: paramNumber(params.get('tempo'), ANIMATOR_RANGES.tempo, d.tempo),
     speed: paramNumber(params.get('speed'), ANIMATOR_RANGES.speed, d.speed),
     prop: isPropType(prop) ? prop : d.prop,
+    spin: readSpinParam(params.get('spin')),
     style: {
       multiplex: isMultiplexStyle(multiplex) ? multiplex : d.style.multiplex,
       throw: isHandStyle(throwStyle) ? throwStyle : d.style.throw,
@@ -278,6 +292,7 @@ export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettin
   sync('tempo', String(Math.round(s.tempo * 10) / 10), String(d.tempo))
   sync('speed', String(Math.round(s.speed * 100) / 100), String(d.speed))
   sync('prop', s.prop, d.prop)
+  sync('spin', s.spin ? JSON.stringify(s.spin) : '', '')
   sync('multiplex', s.style.multiplex, d.style.multiplex)
   sync('throw', s.style.throw, d.style.throw)
   sync('catch', s.style.catch, d.style.catch)
@@ -427,6 +442,7 @@ export function fromTrickAnimation(
     tempo: stored?.tempo ?? base.tempo,
     speed: stored?.speed ?? base.speed,
     prop: stored?.prop ?? base.prop,
+    spin: readSpin(stored?.spin),
     style: {
       multiplex: stored?.multiplex ?? base.style.multiplex,
       throw: stored?.throwStyle ?? base.style.throw,
@@ -455,6 +471,9 @@ export function toTrickAnimation(
   if (Math.round(s.speed * 100) !== Math.round(base.speed * 100))
     out.speed = Math.round(s.speed * 100) / 100
   if (s.prop !== base.prop) out.prop = s.prop
+  const spin = readSpin(s.spin)
+  // the wire leaves 'auto' turns out, as readSpin does
+  if (spin) out.spin = spin as NonNullable<TrickAnimation['spin']>
   if (s.style.multiplex !== base.style.multiplex) out.multiplex = s.style.multiplex
   if (s.style.throw !== base.style.throw) out.throwStyle = s.style.throw
   if (s.style.catch !== base.style.catch) out.catchStyle = s.style.catch

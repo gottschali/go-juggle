@@ -1,4 +1,4 @@
-import type { PropType } from '@gojuggle/animator-three'
+import type { PropType, Spin } from '@gojuggle/animator-three'
 import { Box, Flex } from '@mantine/core'
 import { useIntersection } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -85,11 +85,13 @@ interface Running {
   arms: SVGPolylineElement[]
   frame: Float64Array
   spins: Float64Array
+  /** How the clubs turn, null for the default. */
+  spin: Spin | null
 }
 
-function draw({ model, prop, props, hands, arms, frame, spins }: Running, seconds: number) {
+function draw({ model, prop, props, hands, arms, frame, spins, spin }: Running, seconds: number) {
   sampleFrame(model, seconds, frame)
-  if (prop === 'club') sampleSpins(model, seconds, spins)
+  if (prop === 'club') sampleSpins(model, seconds, spins, spin)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
@@ -205,6 +207,7 @@ export function PatternPreview({
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
       spins: new Float64Array(model.orbits.length),
+      spin: motion?.spin ?? null,
     }
     draw(r, playing ? (SPEED * performance.now()) / 1000 : STILL_SECONDS)
     if (!playing || !visible) return
@@ -213,7 +216,7 @@ export function PatternPreview({
     return () => {
       running.delete(r)
     }
-  }, [model, prop, figure, visible, playing])
+  }, [model, prop, figure, visible, playing, motion?.spin])
 
   // Nothing to draw: give the space back rather than hold it empty.
   if (model === null) return null
@@ -294,17 +297,9 @@ export function PatternPreview({
  */
 export function WithPatternPreview({
   pattern,
-  motion,
-  prop,
-  figure,
-  size = 112,
   children,
 }: {
   pattern: string | null
-  motion?: PreviewMotion
-  prop?: PropType
-  figure?: boolean
-  size?: number
   children: ReactNode
 }) {
   if (!pattern) return children
@@ -314,7 +309,7 @@ export function WithPatternPreview({
       align={{ base: 'center', sm: 'flex-start' }}
       gap="sm"
     >
-      <PatternPreview pattern={pattern} motion={motion} prop={prop} figure={figure} size={size} />
+      <PatternPreview pattern={pattern} size={112} />
       <Box w="100%" miw={0} style={{ flex: 1 }}>
         {children}
       </Box>

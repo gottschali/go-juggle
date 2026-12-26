@@ -122,8 +122,13 @@ later.
   clubs with clubs; the records shown on a trick page are those of the prop
   it shows, balls for a trick shown with none. `recordsync -prop clubs`
   (or rings) reads the site's club or ring list into the same seed file,
-  balls first. Only ball entries make the catalog's tricks: a club entry's
-  siteswap is the same trick, so it only brings its records.
+  balls first. A plain club or ring entry's siteswap is the ball entry's
+  trick, so it only brings its records. One thrown its own way ("3 club
+  cascade in doubles", which is how the site splits nearly all club
+  patterns) is a trick of its own, as ADR 0011 section 8 has it: its prop,
+  its spin in the stored animation, and a `variation` of the plain trick.
+  Its records are not kept: `pattern_record` knows a siteswap and a prop,
+  not a spin (amended 2026-12-26).
 - Importers (#123) map their prop onto `prop_kind`: a prop column, else
   the word after the count in the trick's name ("3 club cascade"). Rows
   that differ only by that word are one trick, named without it.

@@ -485,3 +485,6 @@ export { HandPalmIcon as NormalHandStyleIcon } from '@phosphor-icons/react/dist/
 export { HandGrabbingIcon as ClawHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
 export { PenguinIcon as PenguinHandStyleIcon } from './components/PenguinIcon'
 export { HandArrowUpIcon as InvertedHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandArrowUp'
+export { SlidersHorizontalIcon as MotionControlsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
+export { CaretDownIcon as HideToolbarIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
+export { CaretUpIcon as ShowToolbarIcon } from '@phosphor-icons/react/dist/icons/CaretUp'

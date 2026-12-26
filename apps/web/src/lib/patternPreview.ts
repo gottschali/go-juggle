@@ -1,5 +1,4 @@
 import {
-  autoSpinTurns,
   BODY,
   buildSim,
   COLLISION_DIST_CM,
@@ -10,9 +9,11 @@ import {
   segmentAt,
   segmentU,
   simInputFromLadder,
+  spinTurns,
   type Preset,
   type Sim,
   type SimInput,
+  type Spin,
 } from '@gojuggle/animator-core'
 import { PRESETS, specFor } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
@@ -32,7 +33,9 @@ import { ANIMATOR_DEFAULTS, motionSettingsOf, type AnimatorSettings } from './an
 export type PreviewMotion = Pick<
   AnimatorSettings,
   'preset' | 'modifiers' | 'choreo' | 'style' | 'throwStyles' | 'rules' | 'dwellPct' | 'tempo'
->
+> &
+  // drawn, not built: only the clubs' turns read it
+  Partial<Pick<AnimatorSettings, 'spin'>>
 
 const DEFAULT_MOTION: PreviewMotion = ANIMATOR_DEFAULTS
 
@@ -318,15 +321,24 @@ export function sampleFrame(model: PreviewModel, seconds: number, out: Float64Ar
 /**
  * Writes each ball's turn at `seconds` into `out` (one number a ball, in
  * radians): how far a club thrown end over end has turned from pointing
- * forward, as the animator turns it by default (a 3 a single, a 5 a double),
- * and none while it is held.
+ * forward, as `spin` or the animator's default turns it (a 3 a single, a 5 a
+ * double), and none while it is held. Only an end over end spin shows in
+ * the flat view: a flat, or a spin about another axis, stays level.
  */
-export function sampleSpins(model: PreviewModel, seconds: number, out: Float64Array) {
+export function sampleSpins(
+  model: PreviewModel,
+  seconds: number,
+  out: Float64Array,
+  spin: Spin | null = null,
+) {
+  const { orient, axis, reverse, turns }: Spin = spin ?? { orient: '+z', axis: 'x' }
+  const endOverEnd: Spin = { orient, axis: axis === 'x' ? axis : undefined, turns }
+  const way = 2 * Math.PI * (reverse ? -1 : 1)
   const tB = loopBeat(model, seconds)
   model.sim.ballSegs.forEach((segs, i) => {
     const seg = segmentAt(segs, tB)
     out[i] =
-      seg?.kind === 'flight' ? 2 * Math.PI * autoSpinTurns(seg.height) * segmentU(seg, tB) : 0
+      seg?.kind === 'flight' ? way * spinTurns(endOverEnd, seg.height) * segmentU(seg, tB) : 0
   })
 }
 

@@ -37,8 +37,13 @@ const FRAME: CameraFrame = { body: true }
 export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; pattern: string }) {
   const settings = useMemo(() => fromTrickAnimation(trick.animation, trick.prop), [trick])
   const prop = useMemo(
-    () => ({ type: settings.prop, colors: animatorPropColors, overrides: {} }),
-    [settings.prop],
+    () => ({
+      type: settings.prop,
+      spins: settings.spin ? { [settings.prop]: settings.spin } : undefined,
+      colors: animatorPropColors,
+      overrides: {},
+    }),
+    [settings.prop, settings.spin],
   )
   const styles = useMemo(() => throwStylesOf(settings), [settings])
   const { t } = useTranslation()

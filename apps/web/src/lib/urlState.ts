@@ -425,6 +425,7 @@ const animatorChoreoParams = {
   catch: parseAsString.withDefault(''),
   throws: parseAsString.withDefault(''),
   rules: parseAsString.withDefault(''),
+  spin: parseAsString.withDefault(''),
 }
 
 export function useAnimatorChoreoUrl() {

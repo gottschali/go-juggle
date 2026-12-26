@@ -2,16 +2,20 @@ import { Button, Menu, Stack, Text } from '@mantine/core'
 import { useClipboard } from '@mantine/hooks'
 import { Link } from 'react-router-dom'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
-import { patternApps, patternHref } from '../appRegistry'
+import { appAt, patternApps, patternHref } from '../appRegistry'
 import { CopyIcon, DoneIcon, DropdownIcon, OpenInIcon } from '../icons'
 import {
   ALL_FEATURES,
   describeFeatures,
   featuresOf,
   unsupportedFeatures,
+  type PatternFeature,
 } from '../lib/patternFeatures'
 import { PATTERN_SITES } from '../lib/patternSites'
 import { useTranslation } from 'react-i18next'
+
+/** What the Pattern Animator draws: one juggler, whatever the notation (isAnimatable). */
+const ANIMATOR_SUPPORTS: PatternFeature[] = ['sync', 'multiplex']
 
 interface OpenPatternInProps {
   pattern: string
@@ -19,6 +23,8 @@ interface OpenPatternInProps {
   without?: string
   /** The pattern's own page on Juggling Records, opened in place of a search there. */
   recordsUrl?: string
+  /** The Pattern Animator opened as a trick is thrown, to offer it too. */
+  animatorHref?: string
   /**
    * Open at this point of the page, with no button, until `onClose`: a right
    * click on a pattern's link. Left out, the menu hangs from an "Open in" button.
@@ -35,7 +41,13 @@ interface OpenPatternInProps {
  * it stands in for the browser's own menu and so also copies the pattern (a
  * long press on a phone opens it rather than selecting the text).
  */
-export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternInProps) {
+export function OpenPatternIn({
+  pattern,
+  without,
+  recordsUrl,
+  animatorHref,
+  at,
+}: OpenPatternInProps) {
   const { t } = useTranslation()
   // The analysis is cached, so a pattern shown with its info costs nothing.
   const { info } = useDetectedSiteswap(pattern, 0)
@@ -43,6 +55,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
   const jugglers = info?.jugglers ?? 1
   const close = at?.onClose
   const clipboard = useClipboard({ timeout: 1500 })
+  const animator = animatorHref ? appAt('/apps/pattern-animator') : undefined
 
   // One element per entry, blocked or not: swapping a focused item for another
   // when the analysis arrives would drop the focus and close the menu.
@@ -80,6 +93,15 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
             />
           )
         })}
+      {animator && animatorHref ? (
+        <Entry
+          blocked={unsupportedFeatures(needed, ANIMATOR_SUPPORTS)}
+          onNavigate={close}
+          item={{ component: Link, to: animatorHref }}
+          icon={<animator.Icon size={16} />}
+          name={animator.navLabel ?? animator.label}
+        />
+      ) : null}
       <Menu.Divider />
       <Menu.Label>{t('siteswap.openPatternIn.elsewhere')}</Menu.Label>
       {PATTERN_SITES.map((site) => (

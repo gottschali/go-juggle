@@ -22,6 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalStorage } from '@mantine/hooks'
 import { ClipComparePanel } from './ClipCompare'
 import type { Clip, ClipControls } from '../hooks/useClipCompare'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { EventTimelinePanel, type Remark } from './EventTimelinePanel'
 import { pixelsOf, type GifFrames } from '../lib/clipFrames'
@@ -93,6 +94,9 @@ import {
   SideViewIcon,
   FullscreenIcon,
   JugglersViewIcon,
+  HideToolbarIcon,
+  ShowToolbarIcon,
+  MotionControlsIcon,
   LayersIcon,
   MetronomeIcon,
   PauseIcon,
@@ -121,6 +125,7 @@ import {
 } from '@gojuggle/animator-react'
 import { docOf, MODIFIERS, PRESETS, specFor, type MotionSettings } from '@gojuggle/animator-presets'
 import {
+  readSpin,
   choreoSlotOf,
   dwellBeatsToPct,
   withSlotTimes,
@@ -397,6 +402,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
   const [isFullscreen, setIsFullscreen] = useState(false)
+  // A phone has no room for it all: the sliders open on demand, the toolbar
+  // can be put away, and the panels too wide for it are left out.
+  const mobile = useIsMobile()
+  const [slidersOpen, setSlidersOpen] = useState(false)
+  const [toolbarOpen, setToolbarOpen] = useState(true)
 
   useEffect(() => {
     const onFullscreenChange = () =>
@@ -495,17 +505,28 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setTempo(s.tempo)
     setStyle(s.style)
     setThrowStyles(s.throwStyles)
+    setPropType(s.prop)
+    setSpins(s.spin ? { [s.prop]: s.spin } : {})
   }
   const changeDwell = (v: number) => {
     resetCamView()
     setDwellPct(v)
   }
   // Prop appearance. The global default shape is URL-persisted (a small
-  // shareable enum); spin styles and per-prop overrides stay in-memory. The
+  // shareable enum), and so is that shape's spin, which a trick saves too; the
+  // other shapes' spins and the per-prop overrides stay in-memory. The
   // per-prop rows are driven by `propInfos`, which the animator reports for
   // the current pattern (so we show exactly one row per prop).
   const [propType, setPropType] = useUrlState('animatorProp')
-  const [spins, setSpins] = useState<Partial<Record<PropType, Spin>>>({})
+  const [spins, setSpins] = useState<Partial<Record<PropType, Spin>>>(() =>
+    initial.spin ? { [propType]: initial.spin } : {},
+  )
+  // The shape's own spin as the settings keep it: null for its default.
+  const pickedSpin = spins[propType]
+  const spinSetting = useMemo(() => {
+    const spin = readSpin(pickedSpin)
+    return JSON.stringify(spin) === JSON.stringify(readSpin(defaultSpin(propType))) ? null : spin
+  }, [pickedSpin, propType])
   // A prop's own shape and color, and a spin for each shape it is given: one
   // set for it as a ring is not a club's.
   const [propOverrides, setPropOverrides] = useState<Record<number, PropSettings>>({})
@@ -740,6 +761,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       setEditDoc(null)
     } else {
       setEditDoc(baseEditDoc())
+      setEditorCollapsed(mobile) // it would cover the points
       setModifiers([])
       setMovementFrom((from) => from ?? 'edited')
     }
@@ -830,6 +852,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       tempo,
       speed,
       prop: propType,
+      spin: spinSetting,
       style,
       throwStyles,
       rules,
@@ -843,6 +866,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       tempo,
       speed,
       propType,
+      spinSetting,
       style,
       throwStyles,
       rules,
@@ -860,19 +884,22 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       catch: params.get('catch'),
       throws: params.get('throws'),
       rules: params.get('rules'),
+      spin: params.get('spin'),
     })
   }, [settings, setExtraParams])
 
   // The expert panels, one step away on the transport bar: the events on a
   // timeline under the stage, and a clip beside it on one clock.
-  const [timelineOn, setTimelineOn] = useLocalStorage({
+  const [timelineSaved, setTimelineOn] = useLocalStorage({
     key: 'animator-timeline',
     defaultValue: false,
   })
-  const [compareOn, setCompareOn] = useLocalStorage({
+  const [compareSaved, setCompareOn] = useLocalStorage({
     key: 'animator-compare',
     defaultValue: false,
   })
+  const timelineOn = timelineSaved && !mobile
+  const compareOn = compareSaved && !mobile
   const [clip, setClip] = useState<Clip | null>(null)
   const clipRef = useRef<ClipControls>(null)
   const [clipPlaying, setClipPlaying] = useState(false)
@@ -1083,7 +1110,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     if (auto?.pattern) {
       // Start the trick with its own timing and without the previous trick's
       // moves or per-throw styles. Keep the viewer's props and playback speed.
-      loadTrick(auto.pattern, fromTrickAnimation({ preset: key }))
+      loadTrick(auto.pattern, {
+        ...fromTrickAnimation({ preset: key }),
+        prop: propType,
+        spin: spinSetting,
+      })
       return
     }
     resetCamView()
@@ -1250,6 +1281,74 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     // the handlers read state through setters and keys.current
   }, [setSpeed])
 
+  const layersMenu = (
+    <Popover width={280} position="bottom-end">
+      <Tooltip label={t('common.layersView')}>
+        <Popover.Target>
+          <ActionIcon
+            size="lg"
+            variant="default"
+            aria-label={t('animator.harness.layersViewSettings')}
+          >
+            <LayersIcon size={18} />
+          </ActionIcon>
+        </Popover.Target>
+      </Tooltip>
+      <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
+        <Stack gap="sm">
+          <Title order={5}>{t('common.layersView')}</Title>
+
+          {activePreset.note ? (
+            <Text size="xs" c="dimmed" lh={1.4}>
+              {activePreset.note}
+            </Text>
+          ) : null}
+
+          <Stack gap={6}>
+            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+              {t('animator.harness.layers')}
+            </Text>
+            <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
+              <Group gap={6}>
+                <Chip value="props" size="xs">
+                  {noun('prop', 2, 'title')}
+                </Chip>
+                <Chip value="hands" size="xs">
+                  {noun('hand', 2, 'title')}
+                </Chip>
+                <Chip value="traces" size="xs">
+                  {t('animator.harness.traces')}
+                </Chip>
+                <Chip value="body" size="xs">
+                  {t('animator.harness.body')}
+                </Chip>
+              </Group>
+            </Chip.Group>
+            <Switch
+              size="xs"
+              label={t('animator.harness.debugOverlay')}
+              checked={debug}
+              onChange={(e) => setDebug(e.currentTarget.checked)}
+            />
+            <Button
+              size="xs"
+              variant="subtle"
+              onClick={() => animatorRef.current?.clearTraces()}
+              style={{ alignSelf: 'flex-start' }}
+            >
+              {t('animator.harness.clearTraces')}
+            </Button>
+          </Stack>
+
+          <Divider />
+          <Text size="xs" c="dimmed" lh={1.5}>
+            {t('animator.harness.dragOrbitShift')}
+          </Text>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+
   return (
     // dvh, not vh: on a phone 100vh counts the space behind the browser's
     // address bar, so the canvas would run past the bottom of the screen.
@@ -1267,7 +1366,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
         {trickQuery.data ? <TrickAnimationBar trick={trickQuery.data} settings={settings} /> : null}
         <Paper shadow="md" radius="md" p="xs">
           <Group gap="md" wrap="wrap" align="flex-end">
-            <Stack gap={4}>
+            <Stack gap={4} w={{ base: '100%', sm: 'auto' }}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                 {t('common.siteswapPattern')}
               </Text>
@@ -1280,15 +1379,28 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     label: undefined,
                     'aria-label': t('common.siteswapPattern'),
                     size: 'xs',
-                    w: 180,
+                    w: { base: '100%', sm: 180 },
+                    miw: 0,
                     onKeyDown: (e) => {
                       if (e.key === 'Enter') applyPattern(ssText)
                     },
                   }}
                 />
-                <Button size="xs" onClick={() => applyPattern(ssText)}>
+                <Button size="xs" flex="none" onClick={() => applyPattern(ssText)}>
                   {t('animator.harness.apply')}
                 </Button>
+                <Tooltip label={t('animator.harness.motionControls')}>
+                  <ActionIcon
+                    size="lg"
+                    hiddenFrom="sm"
+                    variant={slidersOpen ? 'filled' : 'default'}
+                    aria-label={t('animator.harness.motionControls')}
+                    aria-expanded={slidersOpen}
+                    onClick={() => setSlidersOpen((open) => !open)}
+                  >
+                    <MotionControlsIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
               </Group>
             </Stack>
 
@@ -1299,7 +1411,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                 applyPattern(v)
               }}
             >
-              <Group gap={6}>
+              <Group gap={6} visibleFrom="sm">
                 {QUICK_PATTERNS.map((p) => (
                   <Chip key={p} value={p} size="xs">
                     {p}
@@ -1346,9 +1458,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               </Menu>
             </Group>
 
-            <Divider orientation="vertical" />
+            <Divider orientation="vertical" visibleFrom="sm" />
 
-            <Stack gap={4}>
+            <Stack gap={4} w={{ base: '100%', sm: 'auto' }}>
               <Group gap={4} wrap="nowrap">
                 <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                   {t('animator.harness.choreography')}
@@ -1392,7 +1504,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                 <Select
                   aria-label={t('animator.harness.choreography')}
                   size="xs"
-                  w={240}
+                  w={{ base: 'auto', sm: 240 }}
+                  flex={{ base: '1 1 160px', sm: 'none' }}
                   // the movement's source reads as the value, not as an empty field's hint
                   styles={
                     ownMovement
@@ -1537,114 +1650,55 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   throwStyles={throwStyles}
                   onThrowStylesChange={setThrowStyles}
                 />
+                {mobile ? layersMenu : null}
               </Group>
             </Stack>
 
-            <Divider orientation="vertical" />
+            {mobile && !slidersOpen ? null : (
+              <>
+                <Divider orientation="vertical" visibleFrom="sm" />
 
-            <Stack gap={2} miw={130}>
-              <Tooltip label={TEMPO_HINT} multiline w={260}>
-                <Group gap={4} wrap="nowrap">
-                  <MetronomeIcon size={13} />
-                  <Text size="xs" c="dimmed">
-                    {t('animator.tempoBeatsS', { tempo: tempo.toFixed(1) })}
-                  </Text>
-                  <HintIcon size={12} />
-                </Group>
-              </Tooltip>
-              <TempoSlider value={tempo} onChange={setTempo} />
-            </Stack>
-
-            <Stack gap={2} miw={190}>
-              <Tooltip label={SPEED_HINT} multiline w={260}>
-                <Group gap={4} wrap="nowrap">
-                  <SpeedIcon size={13} />
-                  <Text size="xs" c="dimmed">
-                    {t('animator.harness.speedX', { speed: speed.toFixed(2) })}
-                  </Text>
-                  <HintIcon size={12} />
-                </Group>
-              </Tooltip>
-              <SpeedSlider value={speed} onChange={setSpeed} />
-            </Stack>
-
-            <Stack gap={2} miw={190}>
-              <Group gap={4} wrap="nowrap">
-                <DwellIcon size={13} />
-                <Tooltip label={DWELL_CAPPED_NOTE} multiline w={260} disabled={!dwellCapped}>
-                  <Text size="xs" c="dimmed">
-                    {t('animator.dwellDwellPct', { dwellPct: dwellPct.toFixed(0) })}
-                    {dwellCapped ? ' · capped' : ''}
-                  </Text>
-                </Tooltip>
-              </Group>
-              <DwellSlider value={dwellPct} onChange={changeDwell} />
-            </Stack>
-            <Popover width={280} position="bottom-end">
-              <Tooltip label={t('common.layersView')}>
-                <Popover.Target>
-                  <ActionIcon
-                    size="lg"
-                    variant="default"
-                    aria-label={t('animator.harness.layersViewSettings')}
-                  >
-                    <LayersIcon size={18} />
-                  </ActionIcon>
-                </Popover.Target>
-              </Tooltip>
-              <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
-                <Stack gap="sm">
-                  <Title order={5}>{t('common.layersView')}</Title>
-
-                  {activePreset.note ? (
-                    <Text size="xs" c="dimmed" lh={1.4}>
-                      {activePreset.note}
-                    </Text>
-                  ) : null}
-
-                  <Stack gap={6}>
-                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                      {t('animator.harness.layers')}
-                    </Text>
-                    <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
-                      <Group gap={6}>
-                        <Chip value="props" size="xs">
-                          {noun('prop', 2, 'title')}
-                        </Chip>
-                        <Chip value="hands" size="xs">
-                          {noun('hand', 2, 'title')}
-                        </Chip>
-                        <Chip value="traces" size="xs">
-                          {t('animator.harness.traces')}
-                        </Chip>
-                        <Chip value="body" size="xs">
-                          {t('animator.harness.body')}
-                        </Chip>
-                      </Group>
-                    </Chip.Group>
-                    <Switch
-                      size="xs"
-                      label={t('animator.harness.debugOverlay')}
-                      checked={debug}
-                      onChange={(e) => setDebug(e.currentTarget.checked)}
-                    />
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      onClick={() => animatorRef.current?.clearTraces()}
-                      style={{ alignSelf: 'flex-start' }}
-                    >
-                      {t('animator.harness.clearTraces')}
-                    </Button>
-                  </Stack>
-
-                  <Divider />
-                  <Text size="xs" c="dimmed" lh={1.5}>
-                    {t('animator.harness.dragOrbitShift')}
-                  </Text>
+                <Stack gap={2} miw={130}>
+                  <Tooltip label={TEMPO_HINT} multiline w={260}>
+                    <Group gap={4} wrap="nowrap">
+                      <MetronomeIcon size={13} />
+                      <Text size="xs" c="dimmed">
+                        {t('animator.tempoBeatsS', { tempo: tempo.toFixed(1) })}
+                      </Text>
+                      <HintIcon size={12} />
+                    </Group>
+                  </Tooltip>
+                  <TempoSlider value={tempo} onChange={setTempo} />
                 </Stack>
-              </Popover.Dropdown>
-            </Popover>
+
+                <Stack gap={2} miw={190}>
+                  <Tooltip label={SPEED_HINT} multiline w={260}>
+                    <Group gap={4} wrap="nowrap">
+                      <SpeedIcon size={13} />
+                      <Text size="xs" c="dimmed">
+                        {t('animator.harness.speedX', { speed: speed.toFixed(2) })}
+                      </Text>
+                      <HintIcon size={12} />
+                    </Group>
+                  </Tooltip>
+                  <SpeedSlider value={speed} onChange={setSpeed} />
+                </Stack>
+
+                <Stack gap={2} miw={190}>
+                  <Group gap={4} wrap="nowrap">
+                    <DwellIcon size={13} />
+                    <Tooltip label={DWELL_CAPPED_NOTE} multiline w={260} disabled={!dwellCapped}>
+                      <Text size="xs" c="dimmed">
+                        {t('animator.dwellDwellPct', { dwellPct: dwellPct.toFixed(0) })}
+                        {dwellCapped ? ' · capped' : ''}
+                      </Text>
+                    </Tooltip>
+                  </Group>
+                  <DwellSlider value={dwellPct} onChange={changeDwell} />
+                </Stack>
+              </>
+            )}
+            {mobile ? null : layersMenu}
           </Group>
         </Paper>
 
@@ -1869,6 +1923,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     </ActionIcon>
                   </Tooltip>
                 </Group>
+                <Text size="xs" hiddenFrom="sm">
+                  {t('animator.harness.editingOnMobile')}
+                </Text>
                 {editorCollapsed ? null : (
                   <>
                     {eventFocus ? (
@@ -2077,255 +2134,287 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             </Stack>
           </Modal>
 
-          <Paper
-            shadow="md"
-            radius="xl"
-            p={4}
-            style={{
-              position: 'absolute',
-              bottom: 16,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 10,
-            }}
-          >
-            {/* one line: the view and sound on the left, the transport in the middle, keeping on the right */}
-            <Group gap={4} wrap="nowrap">
-              <ShortcutHint shortcut="M" label={metronome ? 'Metronome off' : 'Metronome on'}>
-                <ActionIcon
-                  size="lg"
-                  variant={metronome ? 'filled' : 'subtle'}
-                  aria-label={t('common.metronome')}
-                  aria-pressed={metronome}
-                  onClick={toggleMetronome}
-                >
-                  <MetronomeIcon size={18} />
-                </ActionIcon>
-              </ShortcutHint>
-              <ShortcutHint
-                shortcut="O"
-                label={
-                  layers.traces
-                    ? t('animator.harness.hideOrbits')
-                    : t('animator.harness.showOrbits')
-                }
+          {mobile && !toolbarOpen && !recording ? (
+            <Tooltip label={t('animator.harness.showToolbar')}>
+              <ActionIcon
+                size="lg"
+                variant="default"
+                aria-label={t('animator.harness.showToolbar')}
+                onClick={() => setToolbarOpen(true)}
+                style={{ position: 'absolute', bottom: 16, right: 12, zIndex: 10 }}
               >
-                <ActionIcon
-                  size="lg"
-                  variant={layers.traces ? 'filled' : 'subtle'}
-                  aria-label={
+                <ShowToolbarIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+          ) : (
+            <Paper
+              shadow="md"
+              radius="xl"
+              p={4}
+              style={{
+                position: 'absolute',
+                bottom: 16,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 10,
+              }}
+            >
+              {/* one line: the view and sound on the left, the transport in the middle, keeping on the right */}
+              <Group gap={mobile ? 0 : 4} wrap="nowrap">
+                <ShortcutHint shortcut="M" label={metronome ? 'Metronome off' : 'Metronome on'}>
+                  <ActionIcon
+                    size="lg"
+                    variant={metronome ? 'filled' : 'subtle'}
+                    aria-label={t('common.metronome')}
+                    aria-pressed={metronome}
+                    onClick={toggleMetronome}
+                  >
+                    <MetronomeIcon size={18} />
+                  </ActionIcon>
+                </ShortcutHint>
+                <ShortcutHint
+                  shortcut="O"
+                  label={
                     layers.traces
                       ? t('animator.harness.hideOrbits')
                       : t('animator.harness.showOrbits')
                   }
-                  aria-pressed={layers.traces}
-                  onClick={toggleOrbits}
                 >
-                  <TrailsIcon size={18} />
-                </ActionIcon>
-              </ShortcutHint>
-              {(() => {
-                const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
-                const next = CAM_VIEWS[(CAM_VIEWS.indexOf(cur) + 1) % CAM_VIEWS.length]
-                const CamIcon = cur.Icon
-                return (
-                  <ShortcutHint
-                    shortcut="V"
-                    label={`Camera: ${cur.label}. Click for ${next.label.toLowerCase()}`}
+                  <ActionIcon
+                    size="lg"
+                    variant={layers.traces ? 'filled' : 'subtle'}
+                    aria-label={
+                      layers.traces
+                        ? t('animator.harness.hideOrbits')
+                        : t('animator.harness.showOrbits')
+                    }
+                    aria-pressed={layers.traces}
+                    onClick={toggleOrbits}
                   >
-                    <ActionIcon
-                      size="lg"
-                      aria-label={`Camera: ${cur.label}. Click for the next view.`}
-                      onClick={cycleCamView}
+                    <TrailsIcon size={18} />
+                  </ActionIcon>
+                </ShortcutHint>
+                {(() => {
+                  const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
+                  const next = CAM_VIEWS[(CAM_VIEWS.indexOf(cur) + 1) % CAM_VIEWS.length]
+                  const CamIcon = cur.Icon
+                  return (
+                    <ShortcutHint
+                      shortcut="V"
+                      label={`Camera: ${cur.label}. Click for ${next.label.toLowerCase()}`}
                     >
-                      {/* what the camera sees, a camera in the corner */}
-                      <CamIcon size={20} />
-                    </ActionIcon>
-                  </ShortcutHint>
-                )
-              })()}
-              <Tooltip label={timelineOn ? 'Hide the timeline' : 'The events on a timeline'}>
-                <ActionIcon
-                  size="lg"
-                  variant={timelineOn ? 'filled' : 'subtle'}
-                  aria-label="Timeline"
-                  aria-pressed={timelineOn}
-                  onClick={() => setTimelineOn((on) => !on)}
-                >
-                  <TimelineIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label={compareOn ? 'Hide the clip' : 'Compare with a clip'}>
-                <ActionIcon
-                  size="lg"
-                  variant={compareOn ? 'filled' : 'subtle'}
-                  aria-label="Compare with a clip"
-                  aria-pressed={compareOn}
-                  onClick={() => setCompareOn((on) => !on)}
-                >
-                  <CompareClipIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-              {!error && problems.length > 0 ? (
-                // the choreography's warnings over the stage, on demand, so they never move it
-                <Popover position="top" width={360} withinPortal={false}>
-                  <Tooltip
-                    label={t('animator.harness.choreographyWarningsWarningSummary', {
-                      warningSummary,
-                    })}
-                  >
-                    <Popover.Target>
                       <ActionIcon
                         size="lg"
-                        color={warningColor}
-                        aria-label={t('animator.harness.choreographyWarningsWarningSummary', {
-                          warningSummary,
-                        })}
+                        aria-label={`Camera: ${cur.label}. Click for the next view.`}
+                        onClick={cycleCamView}
                       >
-                        <WarningIcon size={18} />
+                        {/* what the camera sees, a camera in the corner */}
+                        <CamIcon size={20} />
                       </ActionIcon>
-                    </Popover.Target>
-                  </Tooltip>
-                  <Popover.Dropdown>
-                    <Stack gap={6}>
-                      <Text size="sm" fw={600}>
-                        {t('animator.harness.choreographyWarningsWarningSummary', {
-                          warningSummary,
-                        })}
-                      </Text>
-                      <Stack gap={8}>
-                        {[...new Set(problems.map((w) => w.kind))].map((kind) => {
-                          const info = WARNING_INFO[kind]
-                          const details = problems.filter((w) => w.kind === kind)
-                          return (
-                            <Stack key={kind} gap={2}>
-                              <Text size="xs" fw={600}>
-                                {info?.label ?? kind} · {details.length}
-                              </Text>
-                              {info ? (
-                                <Text size="xs" c="dimmed" lh={1.4}>
-                                  {info.explain}
-                                </Text>
-                              ) : null}
-                            </Stack>
-                          )
-                        })}
-                        <Text size="xs" c="dimmed" fs="italic">
-                          {t('animator.harness.markerScenePoints')}
+                    </ShortcutHint>
+                  )
+                })()}
+                {mobile ? null : (
+                  <>
+                    <Tooltip label={timelineOn ? 'Hide the timeline' : 'The events on a timeline'}>
+                      <ActionIcon
+                        size="lg"
+                        variant={timelineOn ? 'filled' : 'subtle'}
+                        aria-label="Timeline"
+                        aria-pressed={timelineOn}
+                        onClick={() => setTimelineOn((on) => !on)}
+                      >
+                        <TimelineIcon size={18} />
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label={compareOn ? 'Hide the clip' : 'Compare with a clip'}>
+                      <ActionIcon
+                        size="lg"
+                        variant={compareOn ? 'filled' : 'subtle'}
+                        aria-label="Compare with a clip"
+                        aria-pressed={compareOn}
+                        onClick={() => setCompareOn((on) => !on)}
+                      >
+                        <CompareClipIcon size={18} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </>
+                )}
+                {!error && problems.length > 0 ? (
+                  // the choreography's warnings over the stage, on demand, so they never move it
+                  <Popover position="top" width={360} withinPortal={false}>
+                    <Tooltip
+                      label={t('animator.harness.choreographyWarningsWarningSummary', {
+                        warningSummary,
+                      })}
+                    >
+                      <Popover.Target>
+                        <ActionIcon
+                          size="lg"
+                          color={warningColor}
+                          aria-label={t('animator.harness.choreographyWarningsWarningSummary', {
+                            warningSummary,
+                          })}
+                        >
+                          <WarningIcon size={18} />
+                        </ActionIcon>
+                      </Popover.Target>
+                    </Tooltip>
+                    <Popover.Dropdown>
+                      <Stack gap={6}>
+                        <Text size="sm" fw={600}>
+                          {t('animator.harness.choreographyWarningsWarningSummary', {
+                            warningSummary,
+                          })}
                         </Text>
+                        <Stack gap={8}>
+                          {[...new Set(problems.map((w) => w.kind))].map((kind) => {
+                            const info = WARNING_INFO[kind]
+                            const details = problems.filter((w) => w.kind === kind)
+                            return (
+                              <Stack key={kind} gap={2}>
+                                <Text size="xs" fw={600}>
+                                  {info?.label ?? kind} · {details.length}
+                                </Text>
+                                {info ? (
+                                  <Text size="xs" c="dimmed" lh={1.4}>
+                                    {info.explain}
+                                  </Text>
+                                ) : null}
+                              </Stack>
+                            )
+                          })}
+                          <Text size="xs" c="dimmed" fs="italic">
+                            {t('animator.harness.markerScenePoints')}
+                          </Text>
+                        </Stack>
                       </Stack>
-                    </Stack>
-                  </Popover.Dropdown>
-                </Popover>
-              ) : null}
-              <Divider orientation="vertical" />
-              <Group gap={0} wrap="nowrap">
-                <ShortcutHint shortcut="," label="Back one frame">
-                  <ActionIcon
-                    size="sm"
-                    aria-label={t('animator.harness.stepBackFrame')}
-                    onClick={() => stepAnyFrame(-1)}
-                  >
-                    <FrameBackIcon size={14} />
-                  </ActionIcon>
-                </ShortcutHint>
-                <ShortcutHint shortcut="J" label="Back one beat">
-                  <ActionIcon
-                    size="lg"
-                    aria-label={t('animator.harness.stepBackBeat')}
-                    onClick={() => stepBeat(-1)}
-                  >
-                    <BeatBackIcon size={18} />
-                  </ActionIcon>
-                </ShortcutHint>
-              </Group>
-              <ShortcutHint
-                shortcut={['Space', 'K']}
-                label={isPlaying ? t('common.pause') : t('common.play')}
-              >
-                <ActionIcon
-                  size="lg"
-                  variant="filled"
-                  aria-label={isPlaying ? t('common.pause') : t('common.play')}
-                  onClick={togglePlay}
+                    </Popover.Dropdown>
+                  </Popover>
+                ) : null}
+                <Divider orientation="vertical" />
+                <Group gap={0} wrap="nowrap">
+                  <ShortcutHint shortcut="," label="Back one frame">
+                    <ActionIcon
+                      size="sm"
+                      visibleFrom="sm"
+                      aria-label={t('animator.harness.stepBackFrame')}
+                      onClick={() => stepAnyFrame(-1)}
+                    >
+                      <FrameBackIcon size={14} />
+                    </ActionIcon>
+                  </ShortcutHint>
+                  <ShortcutHint shortcut="J" label="Back one beat">
+                    <ActionIcon
+                      size="lg"
+                      aria-label={t('animator.harness.stepBackBeat')}
+                      onClick={() => stepBeat(-1)}
+                    >
+                      <BeatBackIcon size={18} />
+                    </ActionIcon>
+                  </ShortcutHint>
+                </Group>
+                <ShortcutHint
+                  shortcut={['Space', 'K']}
+                  label={isPlaying ? t('common.pause') : t('common.play')}
                 >
-                  {isPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
-                </ActionIcon>
-              </ShortcutHint>
-              <Group gap={0} wrap="nowrap">
-                <ShortcutHint shortcut="L" label="Forward one beat">
-                  <ActionIcon
-                    size="lg"
-                    aria-label={t('animator.harness.stepForwardBeat')}
-                    onClick={() => stepBeat(1)}
-                  >
-                    <BeatForwardIcon size={18} />
-                  </ActionIcon>
-                </ShortcutHint>
-                <ShortcutHint shortcut="." label="Forward one frame">
-                  <ActionIcon
-                    size="sm"
-                    aria-label={t('animator.harness.stepForwardFrame')}
-                    onClick={() => stepAnyFrame(1)}
-                  >
-                    <FrameForwardIcon size={14} />
-                  </ActionIcon>
-                </ShortcutHint>
-              </Group>
-              <Divider orientation="vertical" />
-              {/* recording starts from the menu; while it runs, its stop stays in sight */}
-              {recording ? (
-                <ShortcutHint shortcut="R" label="Stop recording, download the video">
                   <ActionIcon
                     size="lg"
                     variant="filled"
-                    color={recordingColor}
-                    aria-label={t('common.stopRecording')}
-                    onClick={stopRecording}
+                    aria-label={isPlaying ? t('common.pause') : t('common.play')}
+                    onClick={togglePlay}
                   >
-                    <StopIcon size={18} />
+                    {isPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
                   </ActionIcon>
                 </ShortcutHint>
-              ) : null}
-              <ShortcutHint
-                shortcut="F"
-                label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
-              >
-                <ActionIcon
-                  size="lg"
-                  aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
-                  onClick={toggleFullscreen}
-                >
-                  {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
-                </ActionIcon>
-              </ShortcutHint>
-              {/* in the stage, not a portal, so it shows in full screen too */}
-              <Menu position="top-end" withinPortal={false}>
-                {/* below, clear of the menu that opens above */}
-                <Tooltip label={t('common.moreActions')} position="bottom">
-                  <Menu.Target>
-                    <ActionIcon size="lg" aria-label={t('common.moreActions')}>
-                      <MoreIcon size={18} />
+                <Group gap={0} wrap="nowrap">
+                  <ShortcutHint shortcut="L" label="Forward one beat">
+                    <ActionIcon
+                      size="lg"
+                      aria-label={t('animator.harness.stepForwardBeat')}
+                      onClick={() => stepBeat(1)}
+                    >
+                      <BeatForwardIcon size={18} />
                     </ActionIcon>
-                  </Menu.Target>
-                </Tooltip>
-                <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<RecordIcon size={16} />}
-                    rightSection={
-                      <Text size="xs" c="dimmed">
-                        R
-                      </Text>
-                    }
-                    disabled={recording}
-                    onClick={startRecording}
+                  </ShortcutHint>
+                  <ShortcutHint shortcut="." label="Forward one frame">
+                    <ActionIcon
+                      size="sm"
+                      visibleFrom="sm"
+                      aria-label={t('animator.harness.stepForwardFrame')}
+                      onClick={() => stepAnyFrame(1)}
+                    >
+                      <FrameForwardIcon size={14} />
+                    </ActionIcon>
+                  </ShortcutHint>
+                </Group>
+                <Divider orientation="vertical" />
+                {/* recording starts from the menu; while it runs, its stop stays in sight */}
+                {recording ? (
+                  <ShortcutHint shortcut="R" label="Stop recording, download the video">
+                    <ActionIcon
+                      size="lg"
+                      variant="filled"
+                      color={recordingColor}
+                      aria-label={t('common.stopRecording')}
+                      onClick={stopRecording}
+                    >
+                      <StopIcon size={18} />
+                    </ActionIcon>
+                  </ShortcutHint>
+                ) : null}
+                <ShortcutHint
+                  shortcut="F"
+                  label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
+                >
+                  <ActionIcon
+                    size="lg"
+                    aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
+                    onClick={toggleFullscreen}
                   >
-                    {t('animator.harness.recordVideo')}
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            </Group>
-          </Paper>
+                    {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
+                  </ActionIcon>
+                </ShortcutHint>
+                {/* in the stage, not a portal, so it shows in full screen too */}
+                <Menu position="top-end" withinPortal={false}>
+                  {/* below, clear of the menu that opens above */}
+                  <Tooltip label={t('common.moreActions')} position="bottom">
+                    <Menu.Target>
+                      <ActionIcon size="lg" aria-label={t('common.moreActions')}>
+                        <MoreIcon size={18} />
+                      </ActionIcon>
+                    </Menu.Target>
+                  </Tooltip>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<RecordIcon size={16} />}
+                      rightSection={
+                        <Text size="xs" c="dimmed">
+                          R
+                        </Text>
+                      }
+                      disabled={recording}
+                      onClick={startRecording}
+                    >
+                      {t('animator.harness.recordVideo')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+                {recording ? null : (
+                  <Tooltip label={t('animator.harness.hideToolbar')}>
+                    <ActionIcon
+                      size="lg"
+                      hiddenFrom="sm"
+                      aria-label={t('animator.harness.hideToolbar')}
+                      onClick={() => setToolbarOpen(false)}
+                    >
+                      <HideToolbarIcon size={18} />
+                    </ActionIcon>
+                  </Tooltip>
+                )}
+              </Group>
+            </Paper>
+          )}
         </div>
         {compareOn ? (
           <Paper

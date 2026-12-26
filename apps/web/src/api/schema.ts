@@ -5960,6 +5960,25 @@ export interface components {
             /** Format: int32 */
             qualified: number;
         };
+        PropSpin: {
+            /**
+             * @description What it turns about; left out for a flat (no spin)
+             * @enum {string}
+             */
+            axis?: "x" | "y" | "z";
+            /**
+             * @description Where the prop's axis points at release: a club's body, the face of a ring
+             * @enum {string}
+             */
+            orient: "+x" | "-x" | "+y" | "-y" | "+z" | "-z";
+            /** @description Turns the other way */
+            reverse?: boolean;
+            /**
+             * Format: double
+             * @description Turns in the air, a double 2; left out to follow the throw's height
+             */
+            turns?: number;
+        };
         PublicProfileBody: {
             /**
              * Format: uri
@@ -7007,6 +7026,8 @@ export interface components {
              * @description Playback speed, independent of the pace
              */
             speed?: number;
+            /** @description How the prop turns in the air: singles, flats, pancakes; left out for its usual spin */
+            spin?: components["schemas"]["PropSpin"];
             /**
              * Format: double
              * @description Juggling pace in beats per second

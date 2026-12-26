@@ -47,10 +47,12 @@ type Pattern struct {
 	rows []Record // the whole table, for the group's ladder
 }
 
-// Group is every plain (modifier-free) site pattern that canonicalises to
-// the same siteswap, so duplicate rotations count as one.
+// Group is every site pattern that canonicalises to the same siteswap, so
+// duplicate rotations count as one: the plain ones, or those of one variant
+// the animator shows (variant.go).
 type Group struct {
-	Prop      string `json:"prop,omitempty"` // empty for balls
+	Prop      string `json:"prop,omitempty"`    // empty for balls
+	Variant   string `json:"variant,omitempty"` // "in doubles", empty for plain
 	Props     int    `json:"props"`
 	Canonical string `json:"canonical"`
 	Jugglers  int    `json:"jugglers"` // distinct across members
@@ -102,6 +104,9 @@ func SplitName(name string) (props int, notation, modifier string) {
 	return props, "", rest
 }
 
+// reverse is the word for a pattern thrown over the top.
+const reverse = "reverse"
+
 // named maps the site's pattern names to siteswaps; a name that is a way of
 // throwing (slams, shoulder throws) or a trick has no single siteswap and is
 // left unparsed. Reverse variants share the siteswap and keep the word as
@@ -110,7 +115,7 @@ var named = []struct {
 	name, modifier string
 	notation       func(n int) string
 }{
-	{"reverse cascade", "reverse", height},
+	{"reverse cascade", reverse, height},
 	{"async fountain", "", height},
 	{"sync fountain", "", func(n int) string { return "(" + height(n) + "," + height(n) + ")" }},
 	{"cascade", "", height},
@@ -194,25 +199,31 @@ func Build(e ListEntry, pg Page) Pattern {
 	return p
 }
 
-// Groups merges plain patterns by canonical form.
+// Groups merges patterns by canonical form and variant.
 func Groups(ps []Pattern) []Group {
 	type key struct {
-		prop  string
-		props int
-		c     string
+		prop    string
+		props   int
+		c       string
+		variant string
 	}
 	idx := map[key]*Group{}
 	ids := map[key]map[string]bool{}
 	rows := map[key][]Record{}
 	var order []key
 	for _, p := range ps {
-		if p.Canonical == "" || p.Modifier != "" {
+		if p.Canonical == "" {
 			continue
 		}
-		k := key{p.Prop, p.Props, p.Canonical}
+		if p.Modifier != "" {
+			if _, ok := variantAnimation(p.Prop, p.Modifier); !ok {
+				continue
+			}
+		}
+		k := key{p.Prop, p.Props, p.Canonical, p.Modifier}
 		g := idx[k]
 		if g == nil {
-			g = &Group{Prop: p.Prop, Props: p.Props, Canonical: p.Canonical}
+			g = &Group{Prop: p.Prop, Variant: p.Modifier, Props: p.Props, Canonical: p.Canonical}
 			idx[k], ids[k] = g, map[string]bool{}
 			order = append(order, k)
 		}
@@ -241,7 +252,10 @@ func Groups(ps []Pattern) []Group {
 		if out[i].Jugglers != out[j].Jugglers {
 			return out[i].Jugglers > out[j].Jugglers
 		}
-		return out[i].Canonical < out[j].Canonical
+		if out[i].Canonical != out[j].Canonical {
+			return out[i].Canonical < out[j].Canonical
+		}
+		return out[i].Variant < out[j].Variant
 	})
 	return out
 }

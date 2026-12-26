@@ -204,6 +204,10 @@
       "sideView": "Side view (from the juggler's right)",
       "frontView": "Front view",
       "hideOrbits": "Hide orbits",
+      "hideToolbar": "Hide the toolbar",
+      "showToolbar": "Show the toolbar",
+      "motionControls": "Tempo, speed and dwell",
+      "editingOnMobile": "Editing works better on a larger screen.",
       "hotPotatoShort": "Hot potato (short dwell)",
       "invalidPattern": "Invalid pattern",
       "jLHands": "JL hands",
@@ -277,7 +281,16 @@
       "turnsHint": "Auto follows the throw height: a 3 is a single, a 5 a double.",
       "typeSpinDetails": "{{type}}: how it points and turns"
     },
+    "spin": {
+      "doubles": "Doubles",
+      "quads": "Quads",
+      "reverse": "Reverse {{spin}}",
+      "singles": "Singles",
+      "triples": "Triples",
+      "turnsSpins": "{{turns}} spins"
+    },
     "slot": {
+      "ownMovement": "The trick's own",
       "animationSettings": "Animation settings",
       "cantDraw": "The animator can't draw this pattern yet. Try it in another animator from the Open in menu above.",
       "handMovement": "Hand movement",

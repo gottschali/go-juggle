@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/gottschali/go-juggle/internal/builtin"
@@ -39,6 +40,9 @@ func importRecords(ctx context.Context, args []string) error {
 	if err := json.Unmarshal(builtin.JugglingRecordsSeed(), &entries); err != nil {
 		return fmt.Errorf("seed data: %w", err)
 	}
+	// Records are kept per siteswap and prop, so a variant's (a cascade in
+	// doubles) would stand for the plain siteswap's.
+	entries = slices.DeleteFunc(entries, func(e recordsync.SeedEntry) bool { return e.Variant != "" })
 	if *limit > 0 && len(entries) > *limit {
 		entries = entries[:*limit]
 	}
