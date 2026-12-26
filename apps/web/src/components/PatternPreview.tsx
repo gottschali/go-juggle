@@ -7,14 +7,12 @@ import { useMotionGate } from '../hooks/useMotionGate'
 import { orbitColor } from '../lib/orbitColors'
 import {
   FIGURE,
-  HAND_HALF_WIDTH,
   previewQueries,
   sampleFrame,
   sampleSpins,
   STILL_SECONDS,
-  type PreviewModel,
-  type PreviewMotion,
 } from '../lib/patternPreview'
+import { HAND_HALF_WIDTH, type PreviewModel, type PreviewMotion } from '../lib/previewModel'
 
 // Previews play at this share of the pattern's tempo, as slow as the 3D
 // animator's default speed or slower, so the eye can follow a ball.

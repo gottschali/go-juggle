@@ -1,18 +1,22 @@
 import { sampleTrack } from '@gojuggle/animator-core'
-import { describe, expect, it } from 'vitest'
-import {
-  isAnimatable,
-  buildPreview,
-  fetchPreview,
-  HAND_HALF_WIDTH,
-  HAND_ROOM,
-  previewQueries,
-  sampleFrame,
-  vanillaInput,
-  type PreviewMotion,
-} from './patternPreview'
+import { describe, expect, it, vi } from 'vitest'
+import { answerBuild, buildPreview, vanillaInput, type BuildRequest } from './buildPreview'
+import { fetchPreview, isAnimatable, previewQueries, sampleFrame } from './patternPreview'
+import { HAND_HALF_WIDTH, HAND_ROOM, type PreviewMotion } from './previewModel'
 import { ANIMATOR_DEFAULTS } from './animatorSettings'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
+
+// Node has no Worker: this one answers in place, its replies copied as a real
+// one's are, which fails for anything but plain data.
+vi.stubGlobal(
+  'Worker',
+  class {
+    onmessage?: (event: { data: unknown }) => void
+    postMessage(request: BuildRequest) {
+      queueMicrotask(() => this.onmessage?.({ data: structuredClone(answerBuild(request)) }))
+    }
+  },
+)
 
 const frameOf = (pattern: number[], seconds: number) => {
   const model = buildPreview(vanillaInput(pattern))!

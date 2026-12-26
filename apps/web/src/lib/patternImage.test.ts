@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { patternImageSize, patternImageSvg } from './patternImage'
-import { buildPreview, orbitPaths, vanillaInput } from './patternPreview'
+import { buildPreview, vanillaInput } from './buildPreview'
+import { orbitPaths } from './patternPreview'
 
 const model = (heights: number[]) => buildPreview(vanillaInput(heights))!
 

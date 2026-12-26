@@ -3,7 +3,7 @@ import type { MotionSettings } from '@gojuggle/animator-presets'
 import { describe, expect, it } from 'vitest'
 import { previewMotion } from './libraryTiles'
 import { moveThumb, type ThumbRun } from './moveThumb'
-import { vanillaInput } from './patternPreview'
+import { vanillaInput } from './buildPreview'
 
 const tempo = 4
 const sim = (heights: number[], motion: MotionSettings = {}) =>
