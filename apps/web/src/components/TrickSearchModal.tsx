@@ -55,6 +55,7 @@ function TrickSearch({
     pageSize: DEFAULT_TABLE_PAGE_SIZE,
   })
   const [catalogPage, setCatalogPage] = useState(1)
+  const [catalogPageSize, setCatalogPageSize] = useState(DEFAULT_TABLE_PAGE_SIZE)
   const [catalogSort, setCatalogSort] = useState<SortStatus>()
   const { search, props, difficulty } = library.filter
   const changeLibrary = (change: Partial<TrickTableView>) => {
@@ -66,9 +67,11 @@ function TrickSearch({
     props,
     difficulty,
     page,
+    pageSize,
     sort,
   }: Partial<CommunityCatalogFilters>) => {
     if (sort) setCatalogSort(sort)
+    if (pageSize) setCatalogPageSize(pageSize)
     if (q !== undefined || props !== undefined || difficulty !== undefined) {
       setLibrary((current) => ({
         ...current,
@@ -120,6 +123,7 @@ function TrickSearch({
                 props,
                 difficulty,
                 page: catalogPage,
+                pageSize: catalogPageSize,
                 sort: catalogSort,
               }}
               onChange={changeCatalog}

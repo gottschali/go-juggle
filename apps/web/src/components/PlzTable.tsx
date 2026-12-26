@@ -3,6 +3,7 @@ import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import type { SortStatus } from '../lib/urlState'
 import { groupBySiteswap, PLZ_DEFAULT_SORT, type PlzEntry, type PlzViewMode } from '../lib/plzData'
+import { DEFAULT_TABLE_PAGE_SIZE, pageCountOf, pageSliceOf, TABLE_PAGE_SIZES } from '../lib/paging'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import type { ChallengeStatus } from '../lib/siteswapChallenge'
 import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
@@ -35,14 +36,6 @@ export interface PlzTableView {
 
 // Sorting by status puts the done ones first, then the partly done.
 const statusRank: Record<ChallengeStatus, number> = { done: 0, partial: 1, open: 2 }
-
-const PAGE_SIZES = [25, 50, 100, 300]
-/** Rows per page until one is chosen; rendering all 290 rows at once makes sorting sluggish. */
-export const DEFAULT_PLZ_PAGE_SIZE = 50
-
-/** The page shown: filters can shrink the list below it, so clamp instead of resetting. */
-const clampPage = (page: number, totalRecords: number, pageSize: number) =>
-  Math.min(page, Math.max(1, Math.ceil(totalRecords / pageSize)))
 
 const sortChange = <T,>(status: DataTableSortStatus<T>): SortStatus => ({
   columnAccessor: String(status.columnAccessor),
@@ -114,8 +107,9 @@ function PlzEntriesTable({
   const compact = !view
   const [ownSort, setOwnSort] = useState<SortStatus>(PLZ_DEFAULT_SORT.plz)
   const sortStatus = view?.sort ?? ownSort
-  const pageSize = view?.pageSize ?? DEFAULT_PLZ_PAGE_SIZE
-  const page = clampPage(view?.page ?? 1, entries.length, pageSize)
+  const pageSize = view?.pageSize ?? DEFAULT_TABLE_PAGE_SIZE
+  // Filters can shrink the list below the page, so clamp instead of resetting.
+  const page = Math.min(view?.page ?? 1, pageCountOf(entries.length, pageSize))
 
   const sorted = useMemo(() => {
     const keys: Record<string, (e: PlzEntry) => string | number | boolean> = {
@@ -129,7 +123,7 @@ function PlzEntriesTable({
     const key = keys[sortStatus.columnAccessor] ?? keys.plz
     return entries.toSorted((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
-  const records = compact ? sorted : sorted.slice((page - 1) * pageSize, page * pageSize)
+  const records = compact ? sorted : pageSliceOf(sorted, page, pageSize)
   const paginationProps = compact
     ? {}
     : {
@@ -137,7 +131,7 @@ function PlzEntriesTable({
         recordsPerPage: pageSize,
         page,
         onPageChange: (p: number) => onViewChange?.({ page: p }),
-        recordsPerPageOptions: PAGE_SIZES,
+        recordsPerPageOptions: TABLE_PAGE_SIZES,
         onRecordsPerPageChange: (size: number) => onViewChange?.({ pageSize: size, page: 1 }),
       }
 
@@ -154,7 +148,6 @@ function PlzEntriesTable({
           : setOwnSort(sortChange(status))
       }
       withTableBorder={!compact}
-      highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
       noRecordsText={t('plz.noMatchingPostal')}
       {...paginationProps}
@@ -256,8 +249,8 @@ function SiteswapGroupsTable({
     return rows.sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
   const { pageSize } = view
-  const page = clampPage(view.page, sorted.length, pageSize)
-  const records = sorted.slice((page - 1) * pageSize, page * pageSize)
+  const page = Math.min(view.page, pageCountOf(sorted.length, pageSize))
+  const records = pageSliceOf(sorted, page, pageSize)
 
   return (
     <ResponsiveDataTable<SiteswapGroupRow>
@@ -267,15 +260,13 @@ function SiteswapGroupsTable({
       records={records}
       sortStatus={sortStatus}
       onSortStatusChange={(status) => onViewChange({ sort: sortChange(status), page: 1 })}
-      withTableBorder
-      highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
       noRecordsText={t('common.noMatchingSiteswaps')}
       totalRecords={sorted.length}
       recordsPerPage={pageSize}
       page={page}
       onPageChange={(p) => onViewChange({ page: p })}
-      recordsPerPageOptions={PAGE_SIZES}
+      recordsPerPageOptions={TABLE_PAGE_SIZES}
       onRecordsPerPageChange={(size) => onViewChange({ pageSize: size, page: 1 })}
       columns={[
         {

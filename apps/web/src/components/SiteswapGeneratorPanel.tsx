@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Box,
   Button,
   Group,
   Paper,
@@ -10,21 +11,13 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import {
-  CopyIcon,
-  DoneIcon,
-  FilterIcon,
-  ListViewIcon,
-  PrintIcon,
-  RandomIcon,
-  SaveToListIcon,
-  TableViewIcon,
-} from '../icons'
+import { CopyIcon, DoneIcon, FilterIcon, PrintIcon, RandomIcon, SaveToListIcon } from '../icons'
 import type { FormEvent } from 'react'
 import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { lastGeneratorRun, useGeneratorStream } from '../hooks/useGeneratorStream'
+import { useTableLayout } from '../hooks/useTableLayout'
 import { useNumberDraft } from '../hooks/useNumberDraft'
 import { useUrlState } from '../lib/urlState'
 import { throwToChar } from '../lib/siteswapNotation'
@@ -46,8 +39,9 @@ import { PropsBallPicker } from './PropsBallPicker'
 import { ShareButton } from './ShareButton'
 import { SortOrderInput } from './SortOrderInput'
 import { GeneratorResultsTable } from './GeneratorResultsTable'
+import { LayoutToggle } from './ResponsiveDataTable'
 import { TablePager } from './TablePager'
-import { PAGE_SIZES, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
+import { PAGE_SIZES, pageCountOf, pageSliceOf } from '../lib/paging'
 import { serializeSorters } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -113,7 +107,8 @@ export default function SiteswapGeneratorPanel() {
   const [sorters, setSorters] = useUrlState('generatorSorters')
   const [search, setSearch] = useUrlState('search')
   const [regexMode, setRegexMode] = useUrlState('regex')
-  const [viewMode, setViewMode] = useUrlState('generatorView')
+  // The compact list stands in for cards: many patterns at once.
+  const [layout, setLayout] = useTableLayout()
   const [page, setPage] = useUrlState('page')
   const [pageSize, setPageSize] = useUrlState('generatorPageSize')
   const [tableSort, setTableSort] = useUrlState('sort', RESULTS_SORT)
@@ -211,11 +206,11 @@ export default function SiteswapGeneratorPanel() {
 
   // Narrowing the list (a text filter, a smaller page size) can leave `page`
   // past the end of it, so the page actually shown is derived, not stored.
-  const pageCount = pageCountOf(filteredSiteswaps.length, pageSizeOf(pageSize))
+  const pageCount = pageCountOf(filteredSiteswaps.length, pageSize)
   const currentPage = Math.min(page, pageCount)
 
   const visibleSiteswaps = useMemo(
-    () => pageSliceOf(filteredSiteswaps, currentPage, pageSizeOf(pageSize)),
+    () => pageSliceOf(filteredSiteswaps, currentPage, pageSize),
     [filteredSiteswaps, currentPage, pageSize],
   )
 
@@ -407,42 +402,24 @@ export default function SiteswapGeneratorPanel() {
         {status !== 'idle' && (status !== 'error' || siteswaps.length > 0) ? (
           <Paper radius="md" p="sm" className={classes.results}>
             <Stack gap="xs">
-              <Group justify="space-between" align="center" wrap="nowrap">
+              <Group justify="space-between" align="center" gap="xs">
                 <Text size="sm" c="dimmed">
                   {running && !submittedParams?.random
                     ? t('generator.countLabelFar', { countLabel })
                     : countLabel}
                 </Text>
                 {siteswaps.length > 0 ? (
-                  <Group gap="xs" wrap="nowrap">
-                    <Tooltip
-                      label={
-                        viewMode === 'list' ? t('generator.tableView') : t('generator.listView')
-                      }
-                    >
-                      <ActionIcon
-                        className={classes.printButton}
-                        aria-label={
-                          viewMode === 'list'
-                            ? t('generator.switchTableView')
-                            : t('generator.switchListView')
-                        }
-                        onClick={() => void setViewMode(viewMode === 'list' ? 'table' : 'list')}
-                      >
-                        {viewMode === 'list' ? (
-                          <TableViewIcon size={32} />
-                        ) : (
-                          <ListViewIcon size={32} />
-                        )}
-                      </ActionIcon>
-                    </Tooltip>
+                  <Group gap="xs" wrap="nowrap" ml="auto">
+                    <Box className={classes.printButton}>
+                      <LayoutToggle layout={layout} onChange={setLayout} listForCards />
+                    </Box>
                     <Tooltip label={copied ? t('common.copied') : t('generator.copyResults')}>
                       <ActionIcon
                         className={classes.printButton}
                         aria-label={t('generator.copyResults')}
                         onClick={handleCopy}
                       >
-                        {copied ? <DoneIcon size={32} /> : <CopyIcon size={32} />}
+                        {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label={t('generator.printResults')}>
@@ -451,10 +428,10 @@ export default function SiteswapGeneratorPanel() {
                         aria-label={t('generator.printResults')}
                         onClick={() => window.print()}
                       >
-                        <PrintIcon size={32} />
+                        <PrintIcon size={16} />
                       </ActionIcon>
                     </Tooltip>
-                    <ShareButton content={shareResults} className={classes.printButton} />
+                    <ShareButton size={16} content={shareResults} className={classes.printButton} />
                     {meQuery.data ? (
                       <Tooltip label={t('common.saveToList')}>
                         <ActionIcon
@@ -463,7 +440,7 @@ export default function SiteswapGeneratorPanel() {
                           onClick={() => setSavingToList(true)}
                           disabled={filteredSiteswaps.length === 0}
                         >
-                          <SaveToListIcon size={32} />
+                          <SaveToListIcon size={16} />
                         </ActionIcon>
                       </Tooltip>
                     ) : null}
@@ -508,22 +485,11 @@ export default function SiteswapGeneratorPanel() {
                 </Text>
               ) : (
                 <>
-                  <TablePager
-                    total={filteredSiteswaps.length}
-                    page={currentPage}
-                    onPageChange={(p) => void setPage(p)}
-                    pageSize={pageSize}
-                    pageSizes={PAGE_SIZES}
-                    onPageSizeChange={(value) => {
-                      void setPageSize(value as (typeof PAGE_SIZES)[number])
-                      void setPage(null)
-                    }}
-                  />
-                  {viewMode === 'table' ? (
+                  {layout === 'table' ? (
                     <GeneratorResultsTable
                       siteswaps={filteredSiteswaps}
                       page={currentPage}
-                      pageSize={pageSizeOf(pageSize)}
+                      pageSize={pageSize}
                       sort={tableSort}
                       onSortChange={(sort) => {
                         void setTableSort(sort)
@@ -537,6 +503,17 @@ export default function SiteswapGeneratorPanel() {
                       </Stack>
                     </ScrollArea.Autosize>
                   )}
+                  <TablePager
+                    total={filteredSiteswaps.length}
+                    page={currentPage}
+                    onPageChange={(p) => void setPage(p)}
+                    pageSize={pageSize}
+                    pageSizes={PAGE_SIZES}
+                    onPageSizeChange={(value) => {
+                      void setPageSize(value)
+                      void setPage(null)
+                    }}
+                  />
                 </>
               )}
             </Stack>

@@ -9,7 +9,7 @@ import { PlzLocationFilter, type LocationFilterValue } from './PlzLocationFilter
 import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import { PLZ_CHALLENGE, plzChallengeEntry } from '../lib/plzChallenge'
 import { ChallengeBar } from './SiteswapChallenge'
-import { DEFAULT_PLZ_PAGE_SIZE, PlzTable, type PlzTableView, type PlzViewMode } from './PlzTable'
+import { PlzTable, type PlzTableView, type PlzViewMode } from './PlzTable'
 import { useUrlState } from '../lib/urlState'
 import { dangerColor } from '../colors'
 import { useTranslation, Trans } from 'react-i18next'
@@ -25,7 +25,7 @@ export default function PlzSiteswapsPanel() {
   const [viewMode, setViewMode] = useUrlState('plzView')
   const [sort, setSort] = useUrlState('sort', PLZ_DEFAULT_SORT[viewMode])
   const [page, setPage] = useUrlState('page')
-  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_PLZ_PAGE_SIZE)
+  const [pageSize, setPageSize] = useUrlState('pageSize')
   const changeTableView = (change: Partial<PlzTableView>) => {
     if (change.sort) void setSort(change.sort)
     if (change.page !== undefined) void setPage(change.page)

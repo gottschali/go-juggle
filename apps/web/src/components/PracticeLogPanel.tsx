@@ -50,7 +50,7 @@ import {
   practicedSeconds,
   startedOverADayAgo,
 } from '../lib/practiceSession'
-import { pageCountOf, pageSliceOf, TABLE_PAGE_SIZES } from '../lib/paging'
+import { pageCountOf, pageSliceOf, SERVER_PAGE_SIZES, serverPageSize } from '../lib/paging'
 import { useUrlState } from '../lib/urlState'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
@@ -252,7 +252,8 @@ function SessionList() {
     return pin ? `${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}` : undefined
   }
   const [page, setPage] = useUrlState('page')
-  const [pageSize, setPageSize] = useUrlState('pageSize')
+  const [chosenSize, setPageSize] = useUrlState('pageSize')
+  const pageSize = serverPageSize(chosenSize)
   const sessions = sessionsQuery.data ?? []
   const currentPage = Math.min(page, pageCountOf(sessions.length, pageSize))
   const running = useActiveSession()
@@ -364,12 +365,11 @@ function SessionList() {
           recordsPerPage={pageSize}
           page={currentPage}
           onPageChange={(p) => void setPage(p)}
-          recordsPerPageOptions={TABLE_PAGE_SIZES}
+          recordsPerPageOptions={SERVER_PAGE_SIZES}
           onRecordsPerPageChange={(size) => {
             void setPageSize(size)
             void setPage(null)
           }}
-          verticalSpacing="xs"
           columns={[
             {
               accessor: 'startedAt',

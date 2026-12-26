@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 import { http, nothingYet, practiceLogs, signedIn } from '../../.storybook/msw-handlers'
 import { PracticeLogTable } from './PracticeLogTable'
 
 const meta = {
   component: PracticeLogTable,
   tags: ['ai-generated'],
+  args: { page: 1, pageSize: 25, onPageChange: fn(), onPageSizeChange: fn() },
 } satisfies Meta<typeof PracticeLogTable>
 
 export default meta
@@ -37,29 +38,34 @@ export const Empty: Story = {
   },
 }
 
-/** Open the next page when several practice logs have the same timestamp. */
-export const OlderLogs: Story = {
+/** More logs than a page holds: the last page, with the pager to go back. */
+export const LastPage: Story = {
+  args: { page: 3 },
   beforeEach: ({ msw }) => {
-    const logs = Array.from({ length: 101 }, (_, i) => ({
+    const logs = Array.from({ length: 51 }, (_, i) => ({
       ...practiceLogs[0],
-      id: `01960000-0000-7000-8000-${String(101 - i).padStart(12, '0')}`,
+      id: `01960000-0000-7000-8000-${String(51 - i).padStart(12, '0')}`,
     }))
     msw.use(
+      http.get('/stats/summary', ({ response }) =>
+        response(200).json({
+          sessionsWithLogs: 12,
+          totalAttempts: 340,
+          totalLogs: logs.length,
+          tricksPracticed: 7,
+        }),
+      ),
       http.get('/practice-logs', ({ request, response }) => {
         const params = new URL(request.url).searchParams
-        const before = params.get('before')
-        const beforeId = params.get('beforeId')
-        return response(200).json(
-          before
-            ? logs.filter((log) => beforeId && log.performedAt === before && log.id < beforeId)
-            : logs,
-        )
+        const offset = Number(params.get('offset'))
+        return response(200).json(logs.slice(offset, offset + Number(params.get('limit'))))
       }),
     )
   },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Show older logs' }))
-    await expect(await canvas.findByRole('button', { name: 'Show newer logs' })).toBeVisible()
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(await canvas.findByText('Showing 51–51 of 51')).toBeVisible()
     await expect(canvas.getAllByRole('button', { name: /More actions for/ })).toHaveLength(1)
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous page' }))
+    await expect(args.onPageChange).toHaveBeenCalledWith(2)
   },
 }

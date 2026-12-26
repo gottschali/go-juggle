@@ -706,12 +706,13 @@ type UpdateLogParams struct {
 // ListByUser lists a page of owner's logs, newest first, that come
 // after the log performed at before with id beforeID in that order. The
 // next page passes the last log's time and id, as logs can share a time;
-// an invalid beforeID takes every log performed before the time.
-func (s *PracticeLogService) ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error) {
+// an invalid beforeID takes every log performed before the time. offset
+// skips that many logs from there.
+func (s *PracticeLogService) ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit, offset int32) ([]dbgen.PracticeLog, error) {
 	// The nil UUID sorts before every other, so no log at the time is taken.
 	beforeID.Valid = true
 	list, err := s.q.ListLogsByUser(ctx, dbgen.ListLogsByUserParams{
-		UserID: owner, Before: requiredTimestamptz(before), BeforeID: beforeID, RowLimit: limit,
+		UserID: owner, Before: requiredTimestamptz(before), BeforeID: beforeID, RowLimit: limit, RowOffset: offset,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("practice log: list by user: %w", err)

@@ -1,5 +1,6 @@
 import { Group, Pagination, Select, Text } from '@mantine/core'
-import { pageCountOf, pageSizeOf } from '../lib/paging'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { ALL_ROWS, pageCountOf } from '../lib/paging'
 import { useTranslation } from 'react-i18next'
 
 interface TablePagerProps {
@@ -7,16 +8,17 @@ interface TablePagerProps {
   /** From 1. */
   page: number
   onPageChange: (page: number) => void
-  /** Rows per page, as held in the select: a number, or "all". */
-  pageSize: string
+  /** Rows per page; ALL_ROWS puts them on one. */
+  pageSize: number
   /** The sizes to choose from; without them the size is fixed. */
-  pageSizes?: readonly string[]
-  onPageSizeChange?: (pageSize: string) => void
+  pageSizes?: readonly number[]
+  onPageSizeChange?: (pageSize: number) => void
 }
 
 /**
- * Which records are shown, how many a page holds, and the pages: for records
- * drawn without mantine-datatable's own footer, as cards or as a list.
+ * Which records are shown, how many a page holds, and the pages, below any
+ * paged records: ResponsiveDataTable's in both layouts, or a list or grid of
+ * its own. Nothing while they all fit on the smallest page.
  */
 export function TablePager({
   total,
@@ -27,31 +29,29 @@ export function TablePager({
   onPageSizeChange,
 }: TablePagerProps) {
   const { t } = useTranslation()
-  const size = pageSizeOf(pageSize)
-  const pageCount = pageCountOf(total, size)
-  const first = size <= 0 ? 1 : (page - 1) * size + 1
-  const last = size <= 0 ? total : Math.min(page * size, total)
+  const isMobile = useIsMobile()
+  // Everything fits on the smallest page: there is nothing to choose.
+  const smallest = Math.min(...[pageSize, ...(pageSizes ?? [])].filter((n) => n !== ALL_ROWS))
+  if (total <= smallest) return null
+  const pageCount = pageCountOf(total, pageSize)
+  const first = pageSize === ALL_ROWS ? 1 : (page - 1) * pageSize + 1
+  const last = pageSize === ALL_ROWS ? total : Math.min(page * pageSize, total)
 
   return (
     <Group justify="space-between" gap="xs" wrap="wrap">
       <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {total === 0
-          ? t('common.pager.noResults')
-          : t('common.pager.showingFirstLast', {
-              first,
-              last,
-              total,
-            })}
+        {t('common.pager.showingFirstLast', { first, last, total })}
       </Text>
       {pageSizes && onPageSizeChange ? (
         <Select
           aria-label={t('common.pager.resultsPerPage')}
           data={pageSizes.map((value) => ({
-            value,
-            label: value === 'all' ? t('common.pager.all') : t('common.pager.valuePage', { value }),
+            value: String(value),
+            label:
+              value === ALL_ROWS ? t('common.pager.all') : t('common.pager.valuePage', { value }),
           }))}
-          value={pageSize}
-          onChange={(value) => value && onPageSizeChange(value)}
+          value={String(pageSize)}
+          onChange={(value) => value && onPageSizeChange(Number(value))}
           size="xs"
           w={110}
           allowDeselect={false}
@@ -64,7 +64,8 @@ export function TablePager({
           value={page}
           onChange={onPageChange}
           size="sm"
-          siblings={1}
+          // Many pages fit one line on a phone.
+          siblings={isMobile ? 0 : 1}
           getControlProps={(control) => ({
             'aria-label':
               control === 'previous'

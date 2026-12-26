@@ -1,4 +1,4 @@
-import { Group, Stack, Text } from '@mantine/core'
+import { Text } from '@mantine/core'
 import type { SortStatus } from '../lib/urlState'
 import {
   useDataTableColumns,
@@ -7,19 +7,15 @@ import {
 } from 'mantine-datatable'
 import { useMemo } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
-import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
+import { formatPassingInterface } from '../lib/passingInterface'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
-import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
-import { yesColor } from '../colors'
-import { StatusMark } from './StatusMark'
+import { YesNo } from './YesNo'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
-import { MAX_DIFFICULTY } from '../lib/trickFilter'
-import { lowercaseFirst } from '../lib/translationText'
 import { noun } from '../lib/noun'
 
 interface GeneratorResultsTableProps {
@@ -32,66 +28,6 @@ interface GeneratorResultsTableProps {
   sort: SortStatus
   /** Called when the sort changes, which also invalidates the current page. */
   onSortChange: (sort: SortStatus) => void
-}
-
-function YesNo({ value }: { value?: boolean }) {
-  const { t } = useTranslation()
-  return value ? (
-    <StatusMark color={yesColor}>{t('generator.results.yes')}</StatusMark>
-  ) : (
-    <StatusMark>{t('generator.results.no')}</StatusMark>
-  )
-}
-
-/** One generated siteswap as a card, for the phone layout of the table. */
-function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
-  const { t } = useTranslation()
-  const facts = [
-    s.props != null ? t('common.countProps', { count: s.props }) : null,
-    s.period != null ? lowercaseFirst(t('common.periodValue', { period: s.period })) : null,
-    s.max_height != null ? t('generator.results.maxHeight', { max_height: s.max_height }) : null,
-    s.multiplex && s.multiplex > 1
-      ? t('generator.results.multiplex', { multiplex: s.multiplex })
-      : null,
-    looksLikePassing(s)
-      ? t('generator.results.passingInterface', {
-          passing_interface: formatPassingInterface(s.passing_interface ?? ''),
-        })
-      : null,
-  ].filter(Boolean)
-  const traits = [
-    s.is_prime ? 'Prime' : null,
-    s.is_excited ? 'Excited' : null,
-    s.is_single_orbit ? 'Single orbit' : null,
-  ].filter((t): t is string => t !== null)
-  return (
-    <Stack gap={4}>
-      <Group gap="xs" justify="space-between" wrap="nowrap">
-        <SiteswapLink pattern={s.notation} />
-        {typeof s.difficulty === 'number' ? (
-          <Text size="xs" c="dimmed">
-            {t('common.difficultyNM', {
-              n: s.difficulty.toFixed(2),
-              m: MAX_DIFFICULTY,
-            })}
-          </Text>
-        ) : null}
-      </Group>
-      {s.entry || s.exit ? (
-        <Text size="xs" c="dimmed">
-          {[s.entry, s.exit].filter(Boolean).join(' … ')}
-        </Text>
-      ) : null}
-      <Text size="xs" c="dimmed">
-        {facts.join(' · ')}
-      </Text>
-      {traits.length > 0 ? (
-        <Text size="xs" fw={500} c={yesColor}>
-          {traits.join(' · ')}
-        </Text>
-      ) : null}
-    </Stack>
-  )
 }
 
 /**
@@ -134,16 +70,12 @@ export function GeneratorResultsTable({
 
   return (
     <ResponsiveDataTable<GeneratedSiteswap>
-      renderCard={(s) => <SiteswapCard s={s} />}
-      renderCardAside={(s) => <PatternPreview pattern={s.notation} />}
       idAccessor="notation"
       records={records}
       sortStatus={sortStatus}
       onSortStatusChange={(status: DataTableSortStatus<GeneratedSiteswap>) =>
         onSortChange({ columnAccessor: String(status.columnAccessor), direction: status.direction })
       }
-      withTableBorder
-      highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
       noRecordsText={t('common.noMatchingSiteswaps')}
       storeColumnsKey={COLUMNS_KEY}

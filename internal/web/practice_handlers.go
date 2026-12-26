@@ -142,7 +142,7 @@ type practiceLogs interface {
 	Create(ctx context.Context, owner pgtype.UUID, p service.CreateLogParams) (dbgen.PracticeLog, error)
 	ListBySession(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PracticeLog, error)
 	ListByTrick(ctx context.Context, owner, trickID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error)
-	ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error)
+	ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit, offset int32) ([]dbgen.PracticeLog, error)
 	ListSessionless(ctx context.Context, owner pgtype.UUID, after, before time.Time, limit int32) ([]dbgen.PracticeLog, error)
 	Update(ctx context.Context, owner, id pgtype.UUID, p service.UpdateLogParams) (dbgen.PracticeLog, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
@@ -160,11 +160,13 @@ func logsBefore(before time.Time) time.Time {
 
 // listLogsInput pages through all of a user's logs, newest first. A page
 // starts where the last one ended: before is the last log's performedAt,
-// and beforeId its id, for the logs performed at that same time.
+// and beforeId its id, for the logs performed at that same time. Or offset
+// skips to a page by its number.
 type listLogsInput struct {
 	Before   time.Time `query:"before" doc:"Only logs performed before this time"`
 	BeforeID ID        `query:"beforeId" doc:"With before: the last log on the previous page, so the logs performed at before that sort after it come next"`
 	Limit    int32     `query:"limit" default:"50" minimum:"1" maximum:"500"`
+	Offset   int32     `query:"offset" default:"0" minimum:"0" doc:"How many logs to skip, to open a page by its number"`
 }
 
 func (in *listLogsInput) Resolve(ctx huma.Context) []error {
@@ -440,7 +442,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		Summary:     "Page through the user's logs, newest first",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *listLogsInput) (*output[[]practiceLogBody], error) {
-		return respondLogs(logs.ListByUser(ctx, currentUser(ctx).ID, logsBefore(input.Before), input.BeforeID.UUID(), input.Limit))
+		return respondLogs(logs.ListByUser(ctx, currentUser(ctx).ID, logsBefore(input.Before), input.BeforeID.UUID(), input.Limit, input.Offset))
 	})
 
 	huma.Register(api, huma.Operation{

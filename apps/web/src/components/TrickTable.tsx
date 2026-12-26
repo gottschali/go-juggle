@@ -385,9 +385,6 @@ export function TrickTable({
         onRecordsPerPageChange={(size) => {
           changeView({ pageSize: size, page: 1 })
         }}
-        withTableBorder
-        highlightOnHover
-        verticalSpacing="xs"
         minHeight={filtered.length === 0 ? 150 : undefined}
         noRecordsText={noRecordsText}
         emptyState={

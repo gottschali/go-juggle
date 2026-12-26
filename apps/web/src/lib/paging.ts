@@ -1,14 +1,23 @@
-/** "All" is a real choice for a page size, so it is held as a string. */
-export const PAGE_SIZES = ['25', '50', '100', '250', 'all'] as const
+/** The page size that puts every row on one page: "All". */
+export const ALL_ROWS = 0
 
-export const DEFAULT_PAGE_SIZE = '50'
+/** Results per page of the generator, whose lists run long. */
+export const PAGE_SIZES = [25, 50, 100, 250, ALL_ROWS]
+export const DEFAULT_PAGE_SIZE = 50
 
 /** Rows per page of a table, unless it has reason for others. */
-export const TABLE_PAGE_SIZES = [10, 25, 50, 100]
+export const TABLE_PAGE_SIZES = [10, 25, 50, 100, ALL_ROWS]
 export const DEFAULT_TABLE_PAGE_SIZE = 25
 
-/** How many results one page holds; 0 means every result fits on page 1. */
-export const pageSizeOf = (value: string): number => (value === 'all' ? 0 : Number(value))
+/**
+ * Rows per page of a table that reads from the server page by page, or for
+ * each row it shows. No "All": it could be any number of rows or requests.
+ */
+export const SERVER_PAGE_SIZES = [10, 25, 50, 100]
+
+/** The size to ask the server for: the URL's can be one it does not offer. */
+export const serverPageSize = (size: number): number =>
+  SERVER_PAGE_SIZES.includes(size) ? size : DEFAULT_TABLE_PAGE_SIZE
 
 export function pageCountOf(total: number, pageSize: number): number {
   if (pageSize <= 0) return 1

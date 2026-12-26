@@ -68,7 +68,7 @@ const domains = {
     practiceQueries.sessions(),
     practiceQueries.sessionLogs(ID),
     practiceQueries.allLogs(),
-    practiceQueries.logFeed(50),
+    practiceQueries.logPage(1, 50),
     practiceQueries.logsBefore('2026-10-20T00:00:00Z', 50),
   ],
   profile: [

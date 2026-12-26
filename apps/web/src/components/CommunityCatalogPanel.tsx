@@ -5,7 +5,6 @@ import { useState } from 'react'
 import {
   addCommunityTrick,
   communityDefaultSort,
-  communityPageSize,
   defaultCommunityFilters,
   trickLabel,
   trickQueries,
@@ -27,6 +26,7 @@ import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
 import { trickColumns } from './trickColumns'
 import { useTranslation } from 'react-i18next'
+import { SERVER_PAGE_SIZES } from '../lib/paging'
 import { failedText } from '../lib/translationText'
 
 /**
@@ -207,10 +207,9 @@ export function CommunityCatalogPanel({
           page={filters.page}
           onPageChange={(page) => onChange({ page })}
           totalRecords={catalog.data?.total ?? 0}
-          recordsPerPage={communityPageSize}
-          withTableBorder
-          highlightOnHover
-          verticalSpacing="xs"
+          recordsPerPage={filters.pageSize}
+          recordsPerPageOptions={SERVER_PAGE_SIZES}
+          onRecordsPerPageChange={(pageSize) => onChange({ pageSize })}
           columns={[
             ...trickColumns<CommunityCatalogItem>(!selection),
             // Sorts the cards and the table, shown in neither: how many use a trick stays private.

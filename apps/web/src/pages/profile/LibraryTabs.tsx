@@ -85,8 +85,6 @@ export function TricksTab() {
         })
         void setPage(null)
       }}
-      highlightOnHover
-      verticalSpacing={4}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
       renderCardAside={({ trick }) =>
         trick.siteswap ? (

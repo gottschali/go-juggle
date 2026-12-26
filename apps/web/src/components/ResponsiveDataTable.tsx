@@ -61,6 +61,7 @@ import {
   CardsViewIcon,
   DragHandleIcon,
   GraphViewIcon,
+  ListViewIcon,
   SortAscendingIcon,
   SortDescendingIcon,
   TableViewIcon,
@@ -91,16 +92,20 @@ interface CardModeProps<T> {
   emptyState?: ReactNode
   sortStatus?: DataTableSortStatus<T>
   onSortStatusChange?: (status: DataTableSortStatus<T>) => void
+  selectedRecords?: T[]
+  onSelectedRecordsChange?: (records: T[]) => void
+  onRowClick?: (params: { record: T; index: number; event: MouseEvent }) => void
+  rowExpansion?: RowExpansion<T>
+}
+
+/** The DataTable props TablePager takes over, in either layout. */
+interface PagingProps {
   page?: number
   onPageChange?: (page: number) => void
   totalRecords?: number
   recordsPerPage?: number
   recordsPerPageOptions?: number[]
   onRecordsPerPageChange?: (size: number) => void
-  selectedRecords?: T[]
-  onSelectedRecordsChange?: (records: T[]) => void
-  onRowClick?: (params: { record: T; index: number; event: MouseEvent }) => void
-  rowExpansion?: RowExpansion<T>
 }
 
 /** Drag to reorder: what ResponsiveDataTable needs to offer it. */
@@ -148,7 +153,9 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
  * the sortable columns become a sort menu, row checkboxes a long press and
  * a checkbox per card, an expandable row a "Show more" toggle (or the
  * content itself, when it is always expanded). `sortable` adds drag to
- * reorder in both layouts. Everything else is the DataTable's, unchanged.
+ * reorder in both layouts. The app's tables look alike: bordered, `xs` row
+ * spacing, highlighted on hover, and TablePager below in place of
+ * mantine-datatable's footer. Everything else is the DataTable's, unchanged.
  */
 export function ResponsiveDataTable<T>({
   renderCard,
@@ -156,8 +163,23 @@ export function ResponsiveDataTable<T>({
   sortable,
   externalToolbar,
   highlighted,
-  ...props
+  ...given
 }: ResponsiveDataTableProps<T>) {
+  const {
+    page,
+    onPageChange,
+    totalRecords,
+    recordsPerPage,
+    recordsPerPageOptions,
+    onRecordsPerPageChange,
+    ...rest
+  } = given as unknown as PagingProps & Record<string, unknown>
+  const props = {
+    withTableBorder: true,
+    verticalSpacing: 'xs',
+    highlightOnHover: true,
+    ...rest,
+  } as DataTableProps<T>
   const { t } = useTranslation()
   const [layout, setLayout] = useTableLayout()
   const cards = renderCard !== undefined && layout === 'cards'
@@ -224,7 +246,29 @@ export function ResponsiveDataTable<T>({
       )}
     </Stack>
   )
-  if (!sortable) return content
+  const pager =
+    page !== undefined &&
+    onPageChange &&
+    totalRecords !== undefined &&
+    recordsPerPage !== undefined ? (
+      <TablePager
+        total={totalRecords}
+        page={page}
+        onPageChange={onPageChange}
+        pageSize={recordsPerPage}
+        pageSizes={recordsPerPageOptions}
+        onPageSizeChange={onRecordsPerPageChange}
+      />
+    ) : null
+  if (!sortable)
+    return pager ? (
+      <Stack gap="xs">
+        {content}
+        {pager}
+      </Stack>
+    ) : (
+      content
+    )
   return (
     <SortableArea
       ids={records.map((r) => String(getRecordId(r, idAccessor)))}
@@ -240,18 +284,21 @@ export function ResponsiveDataTable<T>({
 /**
  * The Cards / Table switch, for every table on the device. With `onShowGraph`
  * a Graph option joins them; `graphShown` says the graph is what is on
- * screen, so neither Cards nor Table is pressed.
+ * screen, so neither Cards nor Table is pressed. `listForCards` names the
+ * first option a list, where a compact list stands in for the cards.
  */
 export function LayoutToggle({
   layout,
   onChange,
   onShowGraph,
   graphShown = false,
+  listForCards = false,
 }: {
   layout: TableLayout
   onChange: (layout: TableLayout) => void
   onShowGraph?: () => void
   graphShown?: boolean
+  listForCards?: boolean
 }) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
@@ -272,7 +319,9 @@ export function LayoutToggle({
     button(!graphShown && layout === value, label, icon, () => onChange(value))
   return (
     <ActionIcon.Group role="group" aria-label={t('common.layout')}>
-      {option('cards', t('common.showCards'), <CardsViewIcon size={16} />)}
+      {listForCards
+        ? option('cards', t('common.showList'), <ListViewIcon size={16} />)
+        : option('cards', t('common.showCards'), <CardsViewIcon size={16} />)}
       {option('table', t('common.showTable'), <TableViewIcon size={16} />)}
       {onShowGraph
         ? button(graphShown, t('common.showLearningPath'), <GraphViewIcon size={16} />, onShowGraph)
@@ -443,12 +492,6 @@ function DataCards<T>({
   emptyState,
   sortStatus,
   onSortStatusChange,
-  page,
-  onPageChange,
-  totalRecords,
-  recordsPerPage,
-  recordsPerPageOptions,
-  onRecordsPerPageChange,
   selectedRecords,
   onSelectedRecordsChange,
   onRowClick,
@@ -485,12 +528,6 @@ function DataCards<T>({
   // Selection mode: on from the first long-pressed card until nothing is
   // selected, so a phone shows no checkboxes until they are wanted.
   const selecting = selectedIds.size > 0
-  // A pager only once there is something to page: more records than the
-  // smallest page holds.
-  const paged =
-    totalRecords !== undefined &&
-    recordsPerPage !== undefined &&
-    totalRecords > Math.min(recordsPerPage, ...(recordsPerPageOptions ?? []))
   // A title that is an element around its text (a glossary Term) still names
   // the column, and one in a tooltip (a terse "#") is named by the tooltip.
   const label = (c: DataTableColumn<T>) => {
@@ -606,19 +643,6 @@ function DataCards<T>({
           )}
         </SimpleGrid>
       )}
-
-      {page !== undefined && onPageChange && paged ? (
-        <TablePager
-          total={totalRecords}
-          page={page}
-          onPageChange={onPageChange}
-          pageSize={String(recordsPerPage)}
-          pageSizes={recordsPerPageOptions?.map(String)}
-          onPageSizeChange={
-            onRecordsPerPageChange && ((size) => onRecordsPerPageChange(Number(size)))
-          }
-        />
-      ) : null}
     </Stack>
   )
 }

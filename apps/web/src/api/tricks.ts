@@ -1,4 +1,5 @@
 import { HTTPError } from 'ky'
+import { DEFAULT_TABLE_PAGE_SIZE } from '../lib/paging'
 import type { SortStatus } from '../lib/urlState'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
@@ -62,6 +63,7 @@ export interface CommunityCatalogFilters {
   props: number[]
   difficulty: [number, number]
   page: number
+  pageSize: number
   /** By a table column (name, siteswap, props, difficulty) or popularity; most popular first without it. */
   sort?: SortStatus
 }
@@ -74,13 +76,11 @@ export const defaultCommunityFilters: CommunityCatalogFilters = {
   props: [],
   difficulty: emptyTrickFilter.difficulty,
   page: 1,
+  pageSize: DEFAULT_TABLE_PAGE_SIZE,
 }
 
-export const communityPageSize = 24
-
 const fetchCommunityCatalog = (
-  { q, props, difficulty, page, sort = communityDefaultSort }: CommunityCatalogFilters,
-  pageSize: number,
+  { q, props, difficulty, page, pageSize, sort = communityDefaultSort }: CommunityCatalogFilters,
   signal: AbortSignal,
 ): Promise<CommunityCatalog> =>
   apiClient
@@ -314,10 +314,10 @@ export const trickQueries = {
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
   library: () =>
     queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
-  community: (filters: CommunityCatalogFilters, pageSize = communityPageSize) =>
+  community: (filters: CommunityCatalogFilters) =>
     queryOptions({
-      queryKey: [...key, 'community', filters, pageSize],
-      queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
+      queryKey: [...key, 'community', filters],
+      queryFn: ({ signal }) => fetchCommunityCatalog(filters, signal),
     }),
   weekly: () =>
     queryOptions({

@@ -54,7 +54,7 @@ import { TrickBatchActions } from './TrickBatchActions'
 import { TrickSwipeView } from './TrickSwipeView'
 import type { Trick } from '../api/types'
 import { TrickTable, type TrickTableView } from './TrickTable'
-import { DEFAULT_TABLE_PAGE_SIZE } from '../lib/paging'
+import { DEFAULT_TABLE_PAGE_SIZE, serverPageSize } from '../lib/paging'
 import { useUrlState } from '../lib/urlState'
 import { useMyProps } from '../hooks/useMyProps'
 import { propKinds as allPropKinds, type PropKind } from '../lib/props'
@@ -381,6 +381,7 @@ function TrickLibraryTabs() {
   const [tab, setTab] = useUrlState('trickLibraryTab')
   const [q, setSearch] = useUrlState('search')
   const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize')
   const [props, setProps] = useUrlState('trickProps')
   const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
   const [sort, setSort] = useUrlState('communitySort')
@@ -410,12 +411,14 @@ function TrickLibraryTabs() {
       <Tabs.Panel value="community" pt="md">
         <CommunityCatalogPanel
           help={<HelpLink topic="tricks" label={t('tricks.library.communityTricks')} />}
-          filters={{ q, page, props, difficulty, sort }}
+          // The library's tab, whose size is kept, can show all.
+          filters={{ q, page, pageSize: serverPageSize(pageSize), props, difficulty, sort }}
           onChange={(change) => {
             if (change.q !== undefined) void setSearch(change.q)
             if (change.sort !== undefined) void setSort(change.sort)
             if (change.props !== undefined) void setProps(change.props)
             if (change.difficulty !== undefined) void setDifficulty(change.difficulty)
+            if (change.pageSize !== undefined) void setPageSize(change.pageSize)
             void setPage(change.page ?? null)
           }}
         />

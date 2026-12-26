@@ -10677,6 +10677,8 @@ export interface operations {
                 /** @description With before: the last log on the previous page, so the logs performed at before that sort after it come next */
                 beforeId?: string;
                 limit?: number;
+                /** @description How many logs to skip, to open a page by its number */
+                offset?: number;
             };
             header?: never;
             path?: never;
