@@ -15,10 +15,16 @@ a[target='_blank']::after,
 a[href^='http://']::after,
 a[href^='https://']::after,
 .external-link-indicator::after {
-  content: '↗';
+  /* Drawn, not the character for it: few fonts have that one, and looking
+     for it in all of them keeps a phone busy for longer than all other text. */
+  content: '';
   display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
   margin-left: 0.3em;
-  font-size: 0.85em;
+  background: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M1 9 9 1M3 1h6v6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
   opacity: 0.7;
 }
 
