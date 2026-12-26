@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
 )
 
 func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
@@ -65,6 +67,9 @@ func TestRun(t *testing.T) {
 	}
 	assert.Equal(t, 1, milestones, "%d milestones and %d achieved goals, want 1 each", milestones, achieved)
 	assert.Equal(t, 1, achieved, "%d milestones and %d achieved goals, want 1 each", milestones, achieved)
+
+	_, err = service.NewTrickService(q, pool).WeeklyTrick(ctx, dev.ID, time.Now())
+	require.NoError(t, err, "a trick of the week from the first day")
 
 	require.NoError(t, Run(ctx, pool.Config().ConnString()), "Run (second time)")
 	for table, n := range counts() {
