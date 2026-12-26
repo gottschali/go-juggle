@@ -277,12 +277,15 @@ export function PracticeLogTable() {
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
-  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
+  const tricks = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, s.trick]))
   const [page, setPage] = useState(0)
   const pages = logsQuery.data?.pages ?? []
   const currentPage = Math.min(page, Math.max(0, pages.length - 1))
   const logs = pages[currentPage]?.slice(0, PAGE_SIZE) ?? []
-  const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
+  const nameOf = (l: PracticeLog) => {
+    const trick = tricks.get(l.trickId)
+    return trick ? trickLabel(trick, l.prop) : 'Trick'
+  }
   const hasOlder = currentPage < pages.length - 1 || logsQuery.hasNextPage
   const older = async () => {
     if (currentPage < pages.length - 1) {

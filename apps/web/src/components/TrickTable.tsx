@@ -114,13 +114,13 @@ export function TrickCard({
             truncate
             className={stretched.link}
           >
-            {trickLabel(trick)}
+            {trickLabel(trick, listProp)}
           </Anchor>
         ) : picked ? (
           <PickedName trick={trick} truncate />
         ) : (
           <Text size="sm" fw={500} truncate>
-            {trickLabel(trick)}
+            {trickLabel(trick, listProp)}
           </Text>
         )}
         {trick.siteswap ? (

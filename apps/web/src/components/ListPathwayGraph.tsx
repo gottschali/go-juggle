@@ -47,8 +47,8 @@ const statusText: Record<PathwayStatus, string> = {
 /** Where a path leaves a choice, the easier trick first. */
 const difficulty = (e: ListEntry) => e.trick?.difficulty
 
-function nodeLabel(e: ListEntry) {
-  if (e.trick) return trickLabel(e.trick)
+function nodeLabel(e: ListEntry, listProp?: PropKind) {
+  if (e.trick) return trickLabel(e.trick, listProp)
   const note = e.note ?? ''
   return note.length > 48 ? `${note.slice(0, 48)}...` : note
 }
@@ -184,7 +184,7 @@ export function ListPathwayGraph({
   }
   const label = (id: string) => {
     const e = byId.get(id)
-    return e ? nodeLabel(e) : t('graph.pathwayGraph.item')
+    return e ? nodeLabel(e, listProp) : t('graph.pathwayGraph.item')
   }
   const drawn = (list: PathwayEdge[]) =>
     list.filter((e) => layout.place.has(e.from) && layout.place.has(e.to))
@@ -216,7 +216,7 @@ export function ListPathwayGraph({
             searchable
             aria-label={t('graph.pathwayGraph.centrePath')}
             allowDeselect={false}
-            data={entries.map((e) => ({ value: e.id, label: nodeLabel(e) }))}
+            data={entries.map((e) => ({ value: e.id, label: nodeLabel(e, listProp) }))}
             value={center}
             onChange={(id) => id && setChosen(id)}
           />
@@ -357,7 +357,7 @@ export function ListPathwayGraph({
                     top={y + NODE_H - 24}
                     style={{ zIndex: 1 }}
                     aria-label={t('graph.pathwayGraph.nodeLabel', {
-                      nodeLabel: nodeLabel(entry),
+                      nodeLabel: nodeLabel(entry, listProp),
                     })}
                     checked={tick.ticked.has(entry.id)}
                     onChange={(e) => {
@@ -382,7 +382,7 @@ export function ListPathwayGraph({
               <Group gap={4} wrap="nowrap" align="flex-start">
                 {entry.trick ? null : <ListNoteIcon size={14} aria-hidden />}
                 <Text size="sm" fw={500} lineClamp={2} style={{ flex: 1 }}>
-                  {nodeLabel(entry)}
+                  {nodeLabel(entry, listProp)}
                 </Text>
                 {state === 'done' ? (
                   <DoneIcon

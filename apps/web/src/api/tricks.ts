@@ -1,6 +1,7 @@
 import { HTTPError } from 'ky'
 import type { SortStatus } from '../lib/urlState'
 import { queryOptions } from '@tanstack/react-query'
+import type { PropKind } from '../lib/props'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { difficultyNarrows, emptyTrickFilter } from '../lib/trickFilter'
 import { apiClient } from './client'
@@ -265,9 +266,23 @@ export const saveTrickNote = async (
 export const fetchListsContaining = async (trickId: string): Promise<string[]> =>
   apiClient.get(`tricks/${trickId}/lists`).json<string[]>()
 
-/** A trick's display name: its name, else its siteswap. */
-export const trickLabel = (trick: Pick<Trick, 'name' | 'siteswap'>): string =>
-  trick.name ?? trick.siteswap ?? '(unnamed)'
+const SHOWN_WITH: Partial<Record<PropKind, string>> = { clubs: 'Club', rings: 'Ring' }
+
+/**
+ * A trick's display name: its name, else its siteswap. The built-in names
+ * count balls ("Five Ball Cascade") though the trick is done with anything
+ * (doc/adr/0014), so with clubs, its own prop or the one it is shown with, a
+ * community trick reads "Five Club Cascade". A user's own name stays as typed.
+ */
+export const trickLabel = (
+  trick: Pick<Trick, 'name' | 'siteswap'> & Partial<Pick<Trick, 'community' | 'prop'>>,
+  shownWith?: PropKind | null,
+): string => {
+  const prop = trick.prop ?? shownWith
+  const word = trick.community && prop ? SHOWN_WITH[prop] : undefined
+  const name = word ? trick.name?.replace(/(?<=^[A-Z][a-z]+ )Ball\b/, word) : trick.name
+  return name ?? trick.siteswap ?? '(unnamed)'
+}
 
 /**
  * A new trick's fields from just a typed name: a name that is itself a

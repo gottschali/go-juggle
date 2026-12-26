@@ -250,7 +250,7 @@ export function TrickReferences({
                       variant="transparent"
                       color={neutralColor}
                       aria-label={t('tricks.references.removeTrickLabel', {
-                        trickLabel: trickLabel(r.trick),
+                        trickLabel: trickLabel(r.trick, trick.prop),
                       })}
                       onClick={() => remove.mutate(r)}
                     >
@@ -261,12 +261,16 @@ export function TrickReferences({
               >
                 <Anchor
                   component={Link}
-                  to={trickHref(r.trick.id, r.trick.community ? undefined : listId)}
+                  to={trickHref(
+                    r.trick.id,
+                    r.trick.community ? undefined : listId,
+                    r.trick.prop ? undefined : trick.prop,
+                  )}
                   size="xs"
                   inherit
                   c="inherit"
                 >
-                  {trickLabel(r.trick)}
+                  {trickLabel(r.trick, trick.prop)}
                 </Anchor>
               </Badge>
             ))}
@@ -311,8 +315,14 @@ export function SamePatternTricks({ trick }: { trick: Trick }) {
         {others.map((t) => (
           <Badge key={t.id} tt="none">
             {/* The badge's own text colour: the link colour on the badge's fails contrast. */}
-            <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit c="inherit">
-              {trickLabel(t)}
+            <Anchor
+              component={Link}
+              to={trickHref(t.id, undefined, t.prop ? undefined : trick.prop)}
+              size="xs"
+              inherit
+              c="inherit"
+            >
+              {trickLabel(t, trick.prop)}
             </Anchor>
           </Badge>
         ))}

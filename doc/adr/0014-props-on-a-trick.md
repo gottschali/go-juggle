@@ -142,7 +142,8 @@ later.
 nothing about the tricks themselves: a plain 441 stays one trick, done with
 anything, on the ball list and on the club list. Opened from a list for
 clubs it is shown and logged with clubs; a trick that names its own prop
-keeps it (added 2026-12-26).
+keeps it (added 2026-12-26). The built-in names that count balls ("Five Ball
+Cascade") are shown with that prop too: "Five Club Cascade".
 
 ## Open
 

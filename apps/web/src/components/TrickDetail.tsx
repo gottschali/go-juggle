@@ -76,6 +76,7 @@ import { accountName, GO_JUGGLE_USERNAME } from '../lib/accounts'
 import {
   fromTrickAnimation,
   patternAnimatorHref,
+  animatorPropKind,
   shownWith,
   trickAnimatorProp,
 } from '../lib/animatorSettings'
@@ -255,7 +256,7 @@ function TrickShareButton({ trick, listId }: { trick: Trick; listId?: string }) 
 /** The prop a trick is for and how it is thrown ("Clubs · Doubles"), or null for one that says neither. */
 function thrownText(trick: Trick): string | null {
   const type = trickAnimatorProp(trick.animation, trick.prop)
-  const kind = trick.prop ?? (type === 'club' ? 'clubs' : type === 'ring' ? 'rings' : null)
+  const kind = trick.prop ?? animatorPropKind(type)
   const { spin } = fromTrickAnimation(trick.animation, trick.prop)
   const parts = [kind ? propLabels[kind] : null, type && spin ? spinLabel(type, spin) : null]
   return parts.filter(Boolean).join(' · ') || null
@@ -660,7 +661,7 @@ export function TrickDetail({
       query={trickQuery}
       onDeleted={onDeleted}
       icon={(trick) => (editing ? null : <TrickPropCount trick={trick} />)}
-      title={editing ? undefined : (trick) => <TrickTitle trick={trick} />}
+      title={editing ? undefined : (trick) => <TrickTitle trick={shownWith(trick, listProp)} />}
       badges={(trick) =>
         trick.siteswap && !editing ? <TrickSiteswapBadge siteswap={trick.siteswap} /> : null
       }
@@ -669,7 +670,7 @@ export function TrickDetail({
           <TrickShareButton trick={trick} listId={listId} />
           {editing ? null : canPractice ? (
             <>
-              <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
+              <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick, listProp)} />
               {membershipPending && trick.community ? (
                 <Button size="xs" loading aria-label={t('tricks.detail.checkingLibrary')}>
                   {t('common.add')}
@@ -819,9 +820,9 @@ export function TrickDetail({
           )}
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
           {editing ? <TrickLinks trick={trick} editing listId={listId} /> : null}
-          <TrickReferences trick={trick} editing={editing} listId={listId} />
+          <TrickReferences trick={shownWith(trick, listProp)} editing={editing} listId={listId} />
           <TrickPassing trick={trick} />
-          {canPractice ? <SamePatternTricks trick={trick} /> : null}
+          {canPractice ? <SamePatternTricks trick={shownWith(trick, listProp)} /> : null}
           {showPersonal ? (
             <>
               <TrickNoteSection trickId={trick.id} />

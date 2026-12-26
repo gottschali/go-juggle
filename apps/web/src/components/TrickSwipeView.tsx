@@ -184,11 +184,11 @@ function TrickSwipeCard({
             inherit
             c="inherit"
           >
-            {trickLabel(trick)}
+            {trickLabel(trick, listProp)}
           </Anchor>
         </Title>
         <Group gap="xs">
-          {trick.siteswap && trick.siteswap !== trickLabel(trick) ? (
+          {trick.siteswap && trick.siteswap !== trickLabel(trick, listProp) ? (
             <Badge variant="outline" size="lg" tt="none">
               {trick.siteswap}
             </Badge>
@@ -367,7 +367,7 @@ export function TrickSwipeView({
       ? `translate(${drag.dx}px, ${Math.min(drag.dy, 0)}px) rotate(${drag.dx / 24}deg)`
       : undefined
   const saved = entry ? saver.inLibrary(entry.trick) : false
-  const name = entry ? trickLabel(entry.trick) : ''
+  const name = entry ? trickLabel(entry.trick, listProp) : ''
   const { lastSaved } = saver
 
   return (
@@ -404,7 +404,7 @@ export function TrickSwipeView({
           {lastSaved ? (
             <>
               {lastSaved.trick.community ? t('common.added') : t('common.copied')}{' '}
-              {trickLabel(lastSaved.trick)}
+              {trickLabel(lastSaved.trick, listProp)}
               {' · '}
               <Anchor
                 component={Link}

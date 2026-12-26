@@ -105,6 +105,7 @@ import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 import { TrickPreview } from './TrickPreview'
 import { shownWith } from '../lib/animatorSettings'
+import type { PropKind } from '../lib/props'
 import { useTranslation } from 'react-i18next'
 import { matchesLabelOrSiteswap, matchesSearch } from '../lib/search'
 import { FilterSearch } from './filters/FilterSearch'
@@ -123,8 +124,8 @@ const entryDifficulty = (e: ListEntry) => e.trick?.difficulty
 /** How many entries a list needs before it offers a search. */
 const SEARCH_FROM = 10
 
-function entryLabel(e: ListEntry) {
-  if (e.trick) return trickLabel(e.trick)
+function entryLabel(e: ListEntry, listProp?: PropKind) {
+  if (e.trick) return trickLabel(e.trick, listProp)
   const note = e.note ?? ''
   return note
     ? i18next.t('lists.entries.noteVal', {
@@ -201,7 +202,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
             size={size}
             color={neutralColor}
             aria-label={t('lists.entries.setGoalTrickLabel', {
-              trickLabel: trickLabel(entry.trick),
+              trickLabel: trickLabel(entry.trick, list.prop),
             })}
             onClick={toggle}
           >
@@ -212,7 +213,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
       <Popover.Dropdown p="xs">
         <Stack gap={6}>
           <Text size="xs" c="dimmed">
-            {t('lists.entries.goal')} {trickLabel(entry.trick)}
+            {t('lists.entries.goal')} {trickLabel(entry.trick, list.prop)}
           </Text>
           <Group gap={4} wrap="wrap">
             <Select
@@ -341,7 +342,7 @@ function EntryActions({
             <ActionIcon
               size={size}
               aria-label={t('common.actionsLabel', {
-                label: entryLabel(entry),
+                label: entryLabel(entry, list.prop),
               })}
             >
               <MoreIcon size={14} />
@@ -416,7 +417,7 @@ function EntryActions({
                   noun: lowercaseFirst(noun('note', 1, 'title')),
                 })
               : t('lists.entries.noteEntryLabel', {
-                  entryLabel: entryLabel(entry),
+                  entryLabel: entryLabel(entry, list.prop),
                 })
           }
           initial={entry.note ?? ''}
@@ -861,14 +862,14 @@ export function ListEntries({
   const shown = searching
     ? sorted.filter(
         (e) =>
-          matchesLabelOrSiteswap(entryLabel(e), e.trick?.siteswap, search) ||
+          matchesLabelOrSiteswap(entryLabel(e, list.prop), e.trick?.siteswap, search) ||
           matchesSearch(e.note ?? '', search),
       )
     : sorted
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   const ticked = new Set(pathwayQuery.data?.ticked ?? [])
   const status = pathwayStatus(entries, edges, ticked)
-  const labels = new Map(entries.map((e) => [e.id, entryLabel(e)]))
+  const labels = new Map(entries.map((e) => [e.id, entryLabel(e, list.prop)]))
   const before = predecessors(
     edgesAmong(
       edges,
@@ -1122,7 +1123,7 @@ export function ListEntries({
                   onMove: handleMove,
                   handleLabel: (e) =>
                     t('lists.entries.dragEntryLabelReorder', {
-                      entryLabel: entryLabel(e),
+                      entryLabel: entryLabel(e, list.prop),
                     }),
                   disabled: orderPending,
                 }
@@ -1201,7 +1202,7 @@ export function ListEntries({
                         size="sm"
                         fw={500}
                       >
-                        {trickLabel(entry.trick)}
+                        {trickLabel(entry.trick, list.prop)}
                       </Anchor>
                     </TrickPreview>
                     {entry.note ? <TrickNote note={entry.note} /> : null}

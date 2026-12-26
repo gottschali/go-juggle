@@ -396,9 +396,9 @@ function SessionList() {
 const logValue = formatLogValue
 
 /** One of a session's logs: when, which trick, what was logged, and a delete button. */
-function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
+function SessionLogRow({ log, trick }: { log: PracticeLog; trick?: Trick }) {
   const { t } = useTranslation()
-  const name = useTrickName(log.trickId, trickName)
+  const name = useTrickName(log, trick)
 
   return (
     <Table.Tr>
@@ -456,7 +456,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
-  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
+  const tricks = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, s.trick]))
 
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const noteValue = noteDraft ?? session?.note ?? ''
@@ -653,7 +653,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           <Table verticalSpacing={4} highlightOnHover>
             <Table.Tbody>
               {logsQuery.data.map((l) => (
-                <SessionLogRow key={l.id} log={l} trickName={trickNames.get(l.trickId)} />
+                <SessionLogRow key={l.id} log={l} trick={tricks.get(l.trickId)} />
               ))}
             </Table.Tbody>
           </Table>
@@ -664,7 +664,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
         )}
       </Stack>
 
-      {session ? <SessionlessLogs session={session} trickNames={trickNames} /> : null}
+      {session ? <SessionlessLogs session={session} tricks={tricks} /> : null}
     </Stack>
   )
 }
