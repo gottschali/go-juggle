@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises'
-import { solvePose } from '@gojuggle/animator-core'
-import { Texture, Vector3 } from 'three'
+import { solvePose, type Vec3 } from '@gojuggle/animator-core'
+import { type Object3D, type SkinnedMesh, Texture, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { expect, it } from 'vitest'
 import { rigMannequin } from './mannequin'
+import { PROPS } from './props'
 
-it('returns both hands to the same place after repeated reaches', async () => {
+async function loadRig() {
   const file = new URL('../../../apps/web/public/models/mannequin.glb', import.meta.url)
   const bytes = await readFile(file)
   // Exercise the actual rig without decoding textures in a browser.
@@ -14,7 +15,11 @@ it('returns both hands to the same place after repeated reaches', async () => {
     loadTexture: async () => new Texture(),
   }))
   const { scene } = await loader.parseAsync(new Uint8Array(bytes).buffer, '')
-  const rig = rigMannequin(scene)
+  return { scene, rig: rigMannequin(scene) }
+}
+
+it('returns both hands to the same place after repeated reaches', async () => {
+  const { scene, rig } = await loadRig()
   const home = solvePose({ hands: [rig.body.handHome[0], rig.body.handHome[1]] }, rig.body)
   const reach = solvePose(
     {
@@ -42,4 +47,47 @@ it('returns both hands to the same place after repeated reaches', async () => {
     expect(held[i].distanceTo(extended[i])).toBeLessThan(1e-5)
     expect(end[i].distanceTo(start[i])).toBeLessThan(1e-5)
   }
+})
+
+/** How far each vertex of the right hand is outside a prop, by its bone. */
+function clearances(scene: Object3D, surface: (p: Vector3) => number) {
+  scene.updateMatrixWorld(true)
+  const out: Record<string, number> = {}
+  scene.traverse((o) => {
+    const mesh = o as SkinnedMesh
+    if (!mesh.isSkinnedMesh) return
+    const { skinIndex, skinWeight } = mesh.geometry.attributes
+    for (let i = 0; i < skinIndex.count; i++)
+      for (let k = 0; k < 4; k++) {
+        const { name } = mesh.skeleton.bones[skinIndex.getComponent(i, k)]
+        if (skinWeight.getComponent(i, k) <= 0.5 || !name.startsWith('RightHand')) continue
+        const p = mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld)
+        out[name] = Math.min(out[name] ?? Infinity, surface(p))
+      }
+  })
+  return out
+}
+
+it('rests the palm on a held ball and closes the fingers onto it', async () => {
+  const { scene, rig } = await loadRig()
+  const { handHome, palmDepth, palm, palmSide } = rig.body
+  const ball = new Vector3(...handHome[0])
+  const surface = (p: Vector3) => PROPS.ball.surface(p.sub(ball))
+  const reach = (off: number) => {
+    const at: Vec3 = [palmDepth + off, palm, palmSide]
+    return solvePose({ hands: [handHome[0], handHome[1]], holds: [{ at }, undefined] }, rig.body)
+  }
+  const open = { curl: 0, handle: 0 }
+  // From in the ball as much as from away from it.
+  for (const off of [-2, 0, 2]) {
+    rig.update(reach(off), null)
+    const rest = rig.rest(0, surface)
+    rig.update(reach(off + rest), [{ curl: 1, handle: 0, surface, holds: true }, open])
+    const near = clearances(scene, surface)
+    expect(Math.abs(near.RightHand)).toBeLessThan(0.5)
+    expect(Math.min(...Object.values(near))).toBeGreaterThan(-0.5)
+    for (const finger of [1, 2, 3, 4])
+      expect(Math.min(...[1, 2, 3].map((n) => near[`RightHandF${finger}${n}`]))).toBeLessThan(0.5)
+  }
+  rig.dispose()
 })
