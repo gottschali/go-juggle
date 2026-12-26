@@ -1042,6 +1042,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         return center.length() + radius
       }),
     )
+  /** How far to the side, 0 to 1, the props reach from the hand as they are thrown (a flat front, all the way). */
+  const sideways = () =>
+    Math.max(
+      0,
+      ...propResolved.map(({ motion }) =>
+        motion?.kind.otherEnd
+          ? Math.abs(
+              new THREE.Vector3(...motion.kind.otherEnd)
+                .normalize()
+                .applyQuaternion(motion.hands[0].release).x,
+            )
+          : 0,
+      ),
+    )
   // Frame the camera on the pattern itself: sample every ball track over
   // one loop and fit the vertical FOV to that bounding box (with margin),
   // so a shin-height 3-cascade fills the view instead of drowning next to
@@ -1081,7 +1095,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         const halfH = Math.max((maxZ - minZ) / 2, (maxX - minX) / 2 / aspect, 40)
         // the margin, or more for a prop that sticks out past it: the tracks
         // are of the point a prop is held at, a club's by its handle
-        const room = Math.max(halfH * 1.45, (halfH + propReach()) * 1.05)
+        const reach = propReach()
+        const wide = ((maxX - minX) / 2 + reach * sideways()) / aspect
+        const room = Math.max(halfH * 1.45, (halfH + reach) * 1.05, wide * 1.05)
         const fit = room / Math.tan((T.camera.fov * Math.PI) / 360)
         radius = Math.min(2000, Math.max(70, fit))
       }
