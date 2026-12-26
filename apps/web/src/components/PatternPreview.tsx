@@ -10,7 +10,7 @@ import {
   HAND_HALF_WIDTH,
   previewQueries,
   sampleFrame,
-  sampleSpins,
+  sampleClubs,
   STILL_SECONDS,
   type PreviewModel,
   type PreviewMotion,
@@ -84,14 +84,14 @@ interface Running {
   /** The stick figure's arms, shoulder to elbow to hand, if it has one. */
   arms: SVGPolylineElement[]
   frame: Float64Array
-  spins: Float64Array
+  clubs: Float64Array
   /** How the clubs turn, null for the default. */
   spin: Spin | null
 }
 
-function draw({ model, prop, props, hands, arms, frame, spins, spin }: Running, seconds: number) {
+function draw({ model, prop, props, hands, arms, frame, clubs, spin }: Running, seconds: number) {
   sampleFrame(model, seconds, frame)
-  if (prop === 'club') sampleSpins(model, seconds, spins, spin)
+  if (prop === 'club') sampleClubs(model, seconds, clubs, spin)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
@@ -100,10 +100,10 @@ function draw({ model, prop, props, hands, arms, frame, spins, spin }: Running, 
     } else if (prop === 'ring') {
       el.setAttribute('transform', `translate(${x} ${y})`)
     } else {
-      // The club's length turned from forward up (and back) by its spin, its
-      // width across that as the view shows it.
-      const [c, s] = [Math.cos(spins[i]), Math.sin(spins[i])]
-      const [ax, ay] = [DEPTH[0] * c, DEPTH[1] * c - s]
+      // The club's length the way it points, its width across that as the
+      // view shows it.
+      const [right, forward, up] = clubs.subarray(3 * i, 3 * i + 3)
+      const [ax, ay] = [right + DEPTH[0] * forward, DEPTH[1] * forward - up]
       const k = Math.hypot(ax, ay)
       const [l, w] = [CLUB_LENGTH * model.ballR, CLUB_WIDTH * model.ballR]
       const m = [ax * l, ay * l, (-ay / k) * w, (ax / k) * w].map((v) => v.toFixed(2))
@@ -206,7 +206,7 @@ export function PatternPreview({
       hands: [...svg.querySelectorAll<SVGLineElement>('line[data-hand]')],
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
-      spins: new Float64Array(model.orbits.length),
+      clubs: new Float64Array(3 * model.orbits.length),
       spin: motion?.spin ?? null,
     }
     draw(r, playing ? (SPEED * performance.now()) / 1000 : STILL_SECONDS)

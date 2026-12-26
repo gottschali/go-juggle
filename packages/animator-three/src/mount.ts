@@ -21,6 +21,7 @@ import {
   type Segment,
   type Sim,
   type Vec3,
+  swapsInLoop,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
 import type { HandGrip } from './fingers'
@@ -32,6 +33,8 @@ import {
   poseProp,
   propMotion,
   type PropMotion,
+  heldEnd,
+  reachDir,
 } from './props'
 import type {
   AnimatorThreeHandle,
@@ -186,8 +189,6 @@ const HANDLE_TWIST = 0.11
 // ... and is gripped until just before the throw, where a ball lies in an opening hand.
 const HANDLE_GRIP_EDGE = 0.12
 const band = new THREE.Vector3()
-/** The way a handle runs, from the hand to the prop's body, for a prop posed `q`. */
-const handleDir = (q: THREE.Quaternion) => new THREE.Vector3(0, 0, 1).applyQuaternion(q)
 /**
  * How far a hand gripping a band from the side turns thumb up, 0 to 1, for a
  * prop posed `q`: the band runs along the prop's x at the grip, and fingers
@@ -198,14 +199,17 @@ const sideGrip = (q: THREE.Quaternion) =>
   Math.asin(Math.min(1, Math.abs(band.set(1, 0, 0).applyQuaternion(q).z))) / (Math.PI / 2)
 
 /** Resolves one ball's shape, color and spin from the PropStyle (global + per-id override). */
-export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
+function resolveProp(prop: PropStyle, ball: Ball, segs: Segment[]): ResolvedProp {
   const ov = prop.overrides[ball.id]
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
   const color =
     ov?.color ?? palette[(prop.colorBy === 'prop' ? ball.id : ball.orbit) % palette.length]
-  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type]) }
+  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type], segs) }
 }
+
+const resolveProps = (prop: PropStyle, sim: Sim) =>
+  sim.balls.map((b, i) => resolveProp(prop, b, sim.ballSegs[i]))
 
 /**
  * The sim's beats per second at the tempo, which is in the pattern's beats:
@@ -380,12 +384,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const release = propResolved[id].motion?.hands[hand].release
     return release ? sideGrip(release) : 1
   }
-  // The way a handle points as its flight starts (0) or ends (1), or null
+  // The way a gripped prop reaches from the hand as its flight starts (0) or ends (1), or null
   // for a prop without one.
   const handleOf = (f: FlightSeg | undefined, end: 0 | 1) => {
     const id = propOf(f)
     const motion = id !== undefined && holdOf(id) === 'grip' && propResolved[id].motion
-    return motion ? handleDir(flightPose(motion, f!, end, new THREE.Quaternion())) : null
+    return motion
+      ? reachDir(flightPose(motion, f!, end, new THREE.Quaternion()), heldEnd(motion, f!, end))
+      : null
   }
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
@@ -1125,6 +1131,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     clock.beats = mod(clock.beats, currentSim.loop.len)
     const tB = currentSim.loop.start + clock.beats
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
+    if (wrapped)
+      for (const { motion } of propResolved)
+        if (motion && swapsInLoop(motion.ends, currentSim.loop)) motion.swapped = !motion.swapped
     const tracesJustEnabled = opts.layers.traces && !tracesWasOn
     tracesWasOn = opts.layers.traces
     if (wrapped || tracesJustEnabled)
@@ -1242,7 +1251,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         // turns from the one it threw to the one it catches.
         const gripped = seg.props?.find((id) => holdOf(id) === 'grip')
         if (gripped !== undefined) {
-          handles[hand] = { dir: handleDir(T.balls[gripped].quaternion), weight: 1 }
+          const { motion } = propResolved[gripped]
+          const track = segmentAt(currentSim.ballSegs[gripped], tB)
+          const end = motion && track ? heldEnd(motion, track) : 0
+          handles[hand] = { dir: reachDir(T.balls[gripped].quaternion, end), weight: 1 }
         } else if (empty) {
           const [a, b] = [handleOf(thrown, 0), handleOf(caught, 1)]
           const s = THREE.MathUtils.smoothstep(u, 0, 1)
@@ -1329,6 +1341,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // camera all stay -- only the sampled geometry changes under them.
       if (simOpts?.soft && next && sim && next.balls.length === T.balls.length) {
         sim = next
+        propResolved = resolveProps(opts.prop, next)
         rebuildPaths()
         rebuildDebugOverlay()
         syncSelection()
@@ -1354,7 +1367,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         syncSelection()
         return
       }
-      propResolved = next.balls.map((b) => resolveProp(opts.prop, b))
+      propResolved = resolveProps(opts.prop, next)
       T.balls = next.balls.map((_b, i) => {
         const rp = propResolved[i]
         const mesh = new THREE.Mesh(propGeometry(rp.type), [
@@ -1485,7 +1498,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // the clock, camera and traces). Only balls whose shape changed get a
       // new geometry; only changed colors are re-set.
       if (sim && next.prop !== prev.prop) {
-        const nextResolved = sim.balls.map((b) => resolveProp(next.prop, b))
+        const nextResolved = resolveProps(next.prop, sim)
         nextResolved.forEach((nr, i) => {
           const cur = propResolved[i]
           if (!cur || nr.type !== cur.type) {

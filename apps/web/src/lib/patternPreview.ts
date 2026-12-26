@@ -4,12 +4,21 @@ import {
   COLLISION_DIST_CM,
   dwellPctToBeats,
   G,
+  heldEnds,
+  isHalfTurned,
+  landsReversed,
   lcm,
+  PROP_SPINS,
   sampleTrack,
   segmentAt,
   segmentU,
   simInputFromLadder,
+  spinFrame,
   spinTurns,
+  swapsInLoop,
+  turnOver,
+  turnVec,
+  type FlightSeg,
   type Preset,
   type Sim,
   type SimInput,
@@ -318,27 +327,71 @@ export function sampleFrame(model: PreviewModel, seconds: number, out: Float64Ar
   }
 }
 
+// The ends each club is held by, worked out once for a model and its spin.
+const endsOf = new WeakMap<PreviewModel, { spin: Spin; clubs: ClubEnds[] }>()
+type ClubEnds = { ends: ReturnType<typeof heldEnds>; swaps: boolean }
+
 /**
- * Writes each ball's turn at `seconds` into `out` (one number a ball, in
- * radians): how far a club thrown end over end has turned from pointing
- * forward, as `spin` or the animator's default turns it (a 3 a single, a 5 a
- * double), and none while it is held. Only an end over end spin shows in
- * the flat view: a flat, or a spin about another axis, stays level.
+ * Which end a club thrown with half turns is held by: caught the wrong way
+ * round after one, it stays so until the next.
  */
-export function sampleSpins(
+function clubEnds(model: PreviewModel, club: number, spin: Spin): ClubEnds {
+  let known = endsOf.get(model)
+  if (known?.spin !== spin) {
+    const frames = [spinFrame(spin, 0), spinFrame(spin, 1)]
+    const clubs = model.sim.ballSegs.map((segs) => {
+      const ends = heldEnds(segs, (f, catcher) => {
+        const { axis, dir } = frames[f.hand ?? 0]
+        return landsReversed(spinTurns(spin, f.height), axis, dir, frames[catcher].dir)
+      })
+      return { ends, swaps: swapsInLoop(ends, model.sim.loop) }
+    })
+    known = { spin, clubs }
+    endsOf.set(model, known)
+  }
+  return known.clubs[club]
+}
+
+/**
+ * Writes the way each club's body points at `seconds` into `out` (three
+ * numbers a ball: right, forward, up), thrown with `spin` or the animator's
+ * default (a 3 a single, a 5 a double). Held, it points the way it is thrown
+ * next, turned over where it was caught pointing the other way.
+ */
+export function sampleClubs(
   model: PreviewModel,
   seconds: number,
   out: Float64Array,
   spin: Spin | null = null,
 ) {
-  const { orient, axis, reverse, turns }: Spin = spin ?? { orient: '+z', axis: 'x' }
-  const endOverEnd: Spin = { orient, axis: axis === 'x' ? axis : undefined, turns }
-  const way = 2 * Math.PI * (reverse ? -1 : 1)
+  const s: Spin = spin ?? PROP_SPINS.club.normal
+  const frames = [spinFrame(s, 0), spinFrame(s, 1)]
+  const { loop, ballSegs } = model.sim
   const tB = loopBeat(model, seconds)
-  model.sim.ballSegs.forEach((segs, i) => {
+  const lap = Math.floor((seconds * model.tempo) / loop.len)
+  const halfs = typeof s.turns === 'number' && isHalfTurned(s.turns)
+  ballSegs.forEach((segs, i) => {
+    const held = halfs ? clubEnds(model, i, s) : null
+    const swapped = held !== null && lap % 2 !== 0 && held.swaps
+    const pointing = (f: FlightSeg, u: number) => {
+      const { axis, dir } = frames[f.hand ?? 0]
+      const reversed = ((held?.ends.get(f)?.[0] ?? 0) === 1) !== swapped
+      return axis
+        ? turnVec(dir, axis, Math.PI * ((reversed ? 1 : 0) + 2 * spinTurns(s, f.height) * u))
+        : dir
+    }
     const seg = segmentAt(segs, tB)
-    out[i] =
-      seg?.kind === 'flight' ? way * spinTurns(endOverEnd, seg.height) * segmentU(seg, tB) : 0
+    const u = seg ? segmentU(seg, tB) : 0
+    const { axis, dir } = frames[seg?.hand ?? 0]
+    let to = dir
+    if (seg?.kind === 'flight') to = pointing(seg, u)
+    else if (seg) {
+      if (seg.flightOut) to = pointing(seg.flightOut, 0)
+      const from = seg.flightIn ? pointing(seg.flightIn, 1) : to
+      const over = turnOver(from, to, axis)
+      if (over !== null) to = turnVec(from, axis!, over * u * u * (3 - 2 * u))
+    }
+    out.set(to, 3 * i)
   })
 }
 

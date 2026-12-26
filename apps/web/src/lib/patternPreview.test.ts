@@ -1,14 +1,15 @@
-import { sampleTrack, type Spin } from '@gojuggle/animator-core'
+import { PROP_SPINS, sampleTrack, type Spin } from '@gojuggle/animator-core'
 import { describe, expect, it } from 'vitest'
 import {
   isAnimatable,
+  loopSeconds,
   buildPreview,
   fetchPreview,
   HAND_HALF_WIDTH,
   HAND_ROOM,
   previewQueries,
   sampleFrame,
-  sampleSpins,
+  sampleClubs,
   vanillaInput,
   type PreviewMotion,
 } from './patternPreview'
@@ -175,24 +176,61 @@ describe('sampleFrame', () => {
   })
 })
 
-describe('sampleSpins', () => {
-  // the most any club has turned at some moment of a loop, in whole turns
-  const mostTurns = (spin?: Spin) => {
-    const model = buildPreview(vanillaInput([3]))!
-    const out = new Float64Array(model.orbits.length)
-    let most = 0
-    for (let t = 0; t < 3; t += 0.01) {
-      sampleSpins(model, t, out, spin)
-      for (const angle of out) if (Math.abs(angle) > Math.abs(most)) most = angle
+describe('sampleClubs', () => {
+  // the ways a pattern's first club points at times of its loop
+  const pointing = (heights: number[], spin?: Spin) => {
+    const model = buildPreview(vanillaInput(heights))!
+    const out = new Float64Array(3 * model.orbits.length)
+    const at = (seconds: number) => {
+      sampleClubs(model, seconds, out, spin)
+      return [...out.subarray(0, 3)]
     }
-    return most / (2 * Math.PI)
+    return { at, loop: loopSeconds(model) }
+  }
+  // how many whole turns the club makes in the first `seconds`, in the plane of two axes
+  const turns = (heights: number[], spin: Spin | undefined, [a, b]: [number, number]) => {
+    const { at } = pointing(heights, spin)
+    let sum = 0
+    let last = at(0)
+    for (let t = 0.002; t < 1.5; t += 0.002) {
+      const v = at(t)
+      sum += Math.atan2(last[a] * v[b] - last[b] * v[a], last[a] * v[a] + last[b] * v[b])
+      last = v
+    }
+    return sum / (2 * Math.PI)
   }
 
   it('turns the clubs as the trick says, a single on a 3 by default', () => {
-    expect(mostTurns()).toBeCloseTo(1, 1)
-    expect(mostTurns({ orient: '+z', axis: 'x', turns: 2 })).toBeCloseTo(2, 1)
-    expect(mostTurns({ orient: '+z', axis: 'x', turns: 1, reverse: true })).toBeCloseTo(-1, 1)
-    expect(mostTurns({ orient: '+z' })).toBe(0)
+    // a 3 a beat at 4 a second: two throws in a second and a half
+    const forwardToUp: [number, number] = [1, 2]
+    expect(turns([3], undefined, forwardToUp)).toBeCloseTo(2, 1)
+    expect(turns([3], { orient: '+z', axis: 'x', turns: 2 }, forwardToUp)).toBeCloseTo(4, 1)
+    expect(turns([3], { orient: '+z', axis: 'x', reverse: true }, forwardToUp)).toBeCloseTo(-2, 1)
+    expect(turns([3], { orient: '+z', axis: 'x', turns: 0.5 }, forwardToUp)).toBeCloseTo(1, 1)
+    expect(turns([3], { orient: '+z' }, forwardToUp)).toBe(0)
+  })
+
+  it('turns a flat front across the view, not as a flat', () => {
+    const flatFront = PROP_SPINS.club.flatFront
+    const { at } = pointing([4], flatFront)
+    for (let t = 0; t < 3; t += 0.05) expect(at(t)[1]).toBeCloseTo(0)
+    expect(Math.abs(turns([4], flatFront, [0, 2]))).toBeGreaterThan(1)
+  })
+
+  it.each([
+    ['halfs, an odd number of them in a loop', { orient: '+z', axis: 'x', turns: 0.5 }, [5, 1]],
+    ['flat fronts across', PROP_SPINS.club.flatFront, [3]],
+    ['helicopters across', PROP_SPINS.club.helicopter, [3]],
+  ] as [string, Spin, number[]][])('never jumps: %s', (_name, spin, heights) => {
+    const { at, loop } = pointing(heights, spin)
+    let last = at(-1)
+    let least = 1
+    for (let t = -1; t < 2 * loop + 1; t += 0.01) {
+      const v = at(t)
+      least = Math.min(least, v[0] * last[0] + v[1] * last[1] + v[2] * last[2])
+      last = v
+    }
+    expect(least).toBeGreaterThan(0.8)
   })
 })
 

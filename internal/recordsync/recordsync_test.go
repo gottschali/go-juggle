@@ -195,7 +195,7 @@ func TestClubVariantsAreSeeded(t *testing.T) {
 	var ps []Pattern
 	for i, name := range []string{
 		"3 club cascade in doubles", "3 club reverse cascade in singles", "4 club 534 in flats", "5 ring cascade in pancakes",
-		"3 club cascade in overheads", "3 club cascade in doubles isolated", "3 ball cascade in doubles",
+		"3 club cascade in flat fronts", "3 club cascade in overheads", "3 club cascade in doubles isolated", "3 ball cascade in doubles",
 	} {
 		ps = append(ps, Build(ListEntry{i + 1, name}, page))
 	}
@@ -203,8 +203,8 @@ func TestClubVariantsAreSeeded(t *testing.T) {
 	for _, e := range SeedEntries(File{Patterns: ps, Groups: Groups(ps)}) {
 		got[e.Name] = e
 	}
-	if len(got) != 4 {
-		t.Fatalf("seeded %+v, want the four the animator shows", got)
+	if len(got) != 5 {
+		t.Fatalf("seeded %+v, want the five the animator shows", got)
 	}
 	doubles := got["Cascade in doubles"].Animation
 	if doubles == nil || doubles.Spin.Turns == nil || *doubles.Spin.Turns != 2 || got["Cascade in doubles"].Siteswap != "3" {
@@ -219,6 +219,10 @@ func TestClubVariantsAreSeeded(t *testing.T) {
 	}
 	if a := got["534 in flats"].Animation; a == nil || a.Spin.Axis != nil {
 		t.Errorf("flats = %+v", a)
+	}
+	// The hands scoop outward, the way the clubs turn.
+	if a := got["Cascade in flat fronts"].Animation; a == nil || len(a.Modifiers) != 1 || a.Modifiers[0] != reverse {
+		t.Errorf("flat fronts = %+v", a)
 	}
 	if e := got["Cascade in pancakes"]; e.Prop != "rings" || e.Props != 5 {
 		t.Errorf("pancakes = %+v", e)
