@@ -90,6 +90,21 @@ def propose(args: argparse.Namespace) -> None:
     write_track(path.with_suffix(".labels.txt"), with_idle(runs, len(pcm) / dataset.SAMPLE_RATE))
 
 
+def shown_size(path: Path) -> tuple[int, int]:
+    """A video's width and height as ffmpeg hands its frames over: a phone
+    held upright stores them lying down, with a note to turn them."""
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:stream_side_data=rotation", "-of", "json", str(path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    stream = json.loads(probe)["streams"][0]
+    turned = any(round(side.get("rotation", 0)) % 180 for side in stream.get("side_data_list", []))
+    size = stream["width"], stream["height"]
+    return size[::-1] if turned else size
+
+
 def motion(args: argparse.Namespace) -> None:
     """Runs from movement in a box of the video: put the box over the air
     above the juggler's head, where only props in flight ever move.
@@ -99,13 +114,7 @@ def motion(args: argparse.Namespace) -> None:
     """
     path = Path(args.recording)
     x, y, w, h = (float(v) for v in args.box.split(":"))
-    probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    video_w, video_h = (int(v) for v in probe.strip().split(",")[:2])
+    video_w, video_h = shown_size(path)
     # The box is in fractions of the frame, so its shape in pixels depends on the video's.
     fps, width = 15, 150
     height = max(2, int(width * h * video_h / (w * video_w)) // 2 * 2)
