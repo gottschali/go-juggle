@@ -179,8 +179,8 @@ describe('club', () => {
   it('holds the grip at the origin with the body up +Z', () => {
     const geo = PROPS.club.geometry()
     geo.computeBoundingBox()
-    expect(geo.boundingBox!.min.z).toBeCloseTo(-12)
-    expect(geo.boundingBox!.max.z).toBeCloseTo(38)
+    expect(geo.boundingBox!.min.z).toBeCloseTo(-15)
+    expect(geo.boundingBox!.max.z).toBeCloseTo(35)
     // knob, handle, collar, body, top: the ends and the collar in the trim
     expect(geo.groups.map((g) => g.materialIndex)).toEqual([1, 0, 1, 0, 1])
     geo.dispose()

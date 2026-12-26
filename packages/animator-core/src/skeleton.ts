@@ -1,3 +1,4 @@
+import { smooth } from './pose'
 import { BODY, IK_MARGIN_CM, reachingShoulder, type Body } from './body'
 import type { Vec3 } from './types'
 import {
@@ -145,6 +146,22 @@ export interface PoseInput {
    * under keeps it tucked down, so the forearms pass one above the other.
    */
   armLift?: [number, number]
+  /** How each hand holds its prop, where that is not the body's own way (a ball on the palm). */
+  holds?: [HandHold | undefined, HandHold | undefined]
+}
+
+/** Where a held prop sits on a hand, and the handle the wrist turns to. */
+export interface HandHold {
+  /**
+   * The prop's place from the wrist, in the hand's frame: off the palm,
+   * along the hand, toward the thumb (Body's palmDepth, palm and palmSide).
+   */
+  at: Vec3
+  /**
+   * A handle the hand closes round: the way it points (world), and how far
+   * the wrist turns to it, 0 to 1, in place of its bend in `rotations`.
+   */
+  handle?: { dir: Vec3; weight: number }
 }
 
 export interface JointState {
@@ -285,6 +302,32 @@ export function palmUpRoll(s: Side, fore: Vec3, aim: Quat): number {
 }
 const FORWARD: Vec3 = [0, 1, 0]
 
+/**
+ * How far off the line of the fingers, toward the thumb, a handle lies in a
+ * closed hand (radians): diagonally across the palm.
+ */
+export const HANDLE_ANGLE = 0.9
+/** How far (radians) a wrist bends to the palm or back, and to either side. */
+const WRIST_FLEX = 1
+const WRIST_SIDE = 0.65
+
+/**
+ * The bend of hand `s`'s wrist that lays a handle pointing along `dir`
+ * (world) diagonally across the palm, as far as a wrist goes: to the side
+ * for its angle to the fingers, to the palm or back for its tilt. `fore` is
+ * the forearm's rotation.
+ */
+export function wristToHandle(s: Side, fore: Quat, dir: Vec3, weight = 1): Quat {
+  const m = s === 0 ? 1 : -1
+  const [x, y, z] = normalize(qRotate(qInv(fore), dir), FORWARD)
+  const clamp = (v: number, max: number) => Math.min(max, Math.max(-max, v))
+  const aside = clamp(Math.asin(clamp(z, 1)) - HANDLE_ANGLE, WRIST_SIDE)
+  // A handle across or behind the hand has no tilt to follow: the bend fades
+  // out toward there rather than flip from one side to the other.
+  const flex = clamp(Math.atan2(-m * x, y), WRIST_FLEX) * smooth(-0.2, 0.4, y)
+  return qMul(qAxisAngle([0, 0, 1], m * flex * weight), qAxisAngle([1, 0, 0], aside * weight))
+}
+
 /** The pose that puts the palms and feet where `input` says, with the posable joints rotated as given. */
 export function solvePose(input: PoseInput, body: Body = BODY): Pose {
   const off = restOffsets(body)
@@ -322,7 +365,9 @@ export function solvePose(input: PoseInput, body: Body = BODY): Pose {
     // how the forearm points (its roll turns the offset), which depends on
     // where the wrist goes; a few rounds settle it.
     const bend = (rotations as Partial<Record<JointName, Quat>>)[side('wrist', s)] ?? QUAT_IDENTITY
-    const palmLocal: Vec3 = [(s === 0 ? -1 : 1) * body.palmDepth, body.palm, body.palmSide]
+    const hold = input.holds?.[s]
+    const [depth, along, aside] = hold?.at ?? [body.palmDepth, body.palm, body.palmSide]
+    const palmLocal: Vec3 = [(s === 0 ? -1 : 1) * depth, along, aside]
     const settle = (goal: Vec3) => {
       const [E, Wc] = solveTwoBone(S, goal, body.upperArm, body.forearmBone, hint)
       const fore = normalize(sub(Wc, E), FORWARD)
@@ -330,9 +375,11 @@ export function solvePose(input: PoseInput, body: Body = BODY): Pose {
       const roll =
         (input.forearmRoll?.[s] ?? palmUpRoll(s, fore, aim)) + (input.forearmTwist?.[s] ?? 0)
       const foreRot = qMul(qAxisAngle(fore, roll), aim)
-      return { E, Wc, foreRot, wristRot: qMul(foreRot, bend) }
+      const { dir, weight } = hold?.handle ?? { dir: FORWARD, weight: 0 }
+      const wrist = weight > 0 ? wristToHandle(s, foreRot, dir, weight) : bend
+      return { E, Wc, foreRot, wristRot: qMul(foreRot, wrist) }
     }
-    let arm = settle(sub(target, scale(normalize(sub(target, S), FORWARD), body.palm)))
+    let arm = settle(sub(target, scale(normalize(sub(target, S), FORWARD), along)))
     for (let round = 1; round < 8; round++)
       arm = settle(sub(target, qRotate(arm.wristRot, palmLocal)))
     const { E, Wc, foreRot, wristRot } = arm
