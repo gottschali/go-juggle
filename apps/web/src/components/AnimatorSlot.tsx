@@ -251,23 +251,14 @@ export function AnimatorSlot({
 
       <ExperimentalRibbon>
         <Box ref={stageRef} className={classes.stage} h={STAGE_HEIGHT}>
+          {hasBeenVisible && (
             <PatternAnimator
               key={pattern}
-              figureUrl={AVATAR_URL}
-              pattern={pattern}
-              preset={preset}
-              modifiers={settings.modifiers}
-              dwellPct={settings.dwellPct}
-              tempo={settings.tempo}
-              speed={settings.speed}
+              {...animator}
               playing={playing}
               start={entry?.isIntersecting ? start : undefined}
               entry={withEntry}
               onStartRest={setResting}
-              layers={LAYERS}
-              prop={prop}
-              palette={animatorPalette}
-              overlay={false}
               background={bodyColor}
               dark={colorScheme === 'dark'}
               onError={setError}
