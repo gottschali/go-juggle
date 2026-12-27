@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: CC0-1.0",
+  "$id": "https://juggle.ch/watch/plan.schema.json",
+  "title": "Open Juggling Log: training plan",
+  "description": "What a juggler wants to practise, for a watch or phone app to show. Unknown fields are allowed and ignored.",
+  "type": "object",
+  "required": ["version"],
+  "anyOf": [{ "required": ["plans"] }, { "required": ["tricks"] }],
+  "properties": {
+    "version": { "const": 1 },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "items"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day it is for, if any."
+          },
+          "items": { "type": "array", "items": { "$ref": "#/$defs/trick" } }
+        }
+      }
+    },
+    "tricks": {
+      "type": "array",
+      "description": "Tricks outside the plans to offer as well, such as recent ones. Enough on its own for a log without plans.",
+      "items": { "$ref": "#/$defs/trick" }
+    },
+    "ext": { "$ref": "session.schema.json#/$defs/ext" }
+  },
+  "$defs": {
+    "trick": {
+      "type": "object",
+      "required": ["trickId", "name"],
+      "properties": {
+        "trickId": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "description": "To show on the watch." },
+        "siteswap": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "props": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "propType": { "type": "string", "description": "As in JIF: ball, club, ring, ..." },
+        "entry": {
+          "type": "string",
+          "description": "The throws that lead from the ground state into the pattern."
+        },
+        "goal": { "$ref": "#/$defs/goal" },
+        "best": {
+          "type": "object",
+          "description": "The juggler's best run so far. Left out for a trick never practised.",
+          "properties": {
+            "catches": { "type": "integer", "minimum": 0 },
+            "seconds": { "type": "number", "minimum": 0 }
+          }
+        },
+        "ext": { "$ref": "session.schema.json#/$defs/ext" }
+      }
+    },
+    "goal": {
+      "description": "What to reach in this session: catches or seconds in the best run, on average or in total, or a number of runs.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["stat", "catches"],
+          "not": { "required": ["seconds"] },
+          "properties": {
+            "stat": { "enum": ["best", "mean", "total"] },
+            "catches": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["stat", "seconds"],
+          "not": { "required": ["catches"] },
+          "properties": {
+            "stat": { "enum": ["best", "mean", "total"] },
+            "seconds": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["stat", "runs"],
+          "properties": {
+            "stat": { "const": "runs" },
+            "runs": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    }
+  }
+}
