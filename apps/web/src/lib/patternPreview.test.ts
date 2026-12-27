@@ -242,6 +242,25 @@ describe('sampleClubs', () => {
     }
     expect(least).toBeGreaterThan(0.8)
   })
+
+  it('holds a club ready for its first throw before a start has thrown it', () => {
+    const model = buildPreview(vanillaInput([3]))!
+    const spin: Spin = { orient: '+z', axis: 'x', turns: 1.5 }
+    const out = new Float64Array(3 * model.orbits.length)
+    const clubsAt = (beat: number) => {
+      sampleClubs(model, 0, out, { wait: 0, beat }, spin)
+      return [...out]
+    }
+    const waiting = clubsAt(startAt(model, 0, 1).beat)
+    model.waiting.forEach(({ until }, i) => {
+      const thrown = clubsAt(until).slice(3 * i, 3 * i + 3)
+      thrown.forEach((v, a) => expect(waiting[3 * i + a]).toBeCloseTo(v))
+    })
+    // the start runs into the loop without a jump
+    const { start } = model.sim.loop
+    const before = clubsAt(start - 1e-6)
+    clubsAt(start).forEach((v, k) => expect(v).toBeCloseTo(before[k], 3))
+  })
 })
 
 describe('previewQueries', () => {
