@@ -36,6 +36,7 @@ type practiceSessionBody struct {
 	CreatedAt     Time                      `json:"createdAt"`
 	UpdatedAt     Time                      `json:"updatedAt"`
 	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to; absent for none"`
+	RecordedBy    *string                   `json:"recordedBy,omitempty" doc:"The watch or app that recorded the session; absent for one logged here"`
 }
 
 // sessionConstrainer is what a suggestion route needs of the sessions:
@@ -84,6 +85,7 @@ func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 		CreatedAt:     Time(s.CreatedAt),
 		UpdatedAt:     Time(s.UpdatedAt),
 		Constraints:   toConstraints(s.Constraints),
+		RecordedBy:    pgText(s.RecorderDevice),
 	}
 }
 
@@ -107,6 +109,7 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		DurationSeconds: pgNumeric(l.DurationSeconds),
 		PyramidRunID:    ID(l.PyramidRunID),
 		PyramidRow:      pgInt2Optional(l.PyramidRow),
+		BestUnconfirmed: l.BestUnconfirmed,
 		CreatedAt:       Time(l.CreatedAt),
 		UpdatedAt:       Time(l.UpdatedAt),
 	}

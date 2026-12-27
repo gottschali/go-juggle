@@ -361,6 +361,45 @@ func practiceImportKey(raw, notation string) importMatchKey {
 	return key
 }
 
+// communityMatches are the community tricks some imported names and patterns
+// may stand for.
+type communityMatches struct {
+	byPattern, byName map[string][]dbgen.Trick
+	notation          map[pgtype.UUID]string
+}
+
+func findCommunityMatches(ctx context.Context, q *dbgen.Queries, keys []importMatchKey) (communityMatches, error) {
+	patterns, names := []string{}, []string{}
+	for _, key := range keys {
+		if key.pattern != "" {
+			patterns = append(patterns, key.pattern)
+		}
+		if key.name != "" && !key.explicit {
+			names = append(names, key.name)
+		}
+	}
+	rows, err := q.ListPracticeImportMatches(ctx, dbgen.ListPracticeImportMatchesParams{Patterns: patterns, Names: names})
+	if err != nil {
+		return communityMatches{}, fmt.Errorf("import: community matches: %w", err)
+	}
+	m := communityMatches{
+		byPattern: map[string][]dbgen.Trick{}, byName: map[string][]dbgen.Trick{},
+		notation: make(map[pgtype.UUID]string, len(rows)),
+	}
+	for _, row := range rows {
+		row.Trick.NumProps = pgtype.Int2{Int16: row.NumProps, Valid: row.NumProps > 0}
+		m.notation[row.Trick.ID] = row.Notation
+		if row.Notation != "" {
+			m.byPattern[row.Notation] = append(m.byPattern[row.Notation], row.Trick)
+		}
+		if row.Trick.Name.Valid {
+			name := strings.ToLower(row.Trick.Name.String)
+			m.byName[name] = append(m.byName[name], row.Trick)
+		}
+	}
+	return m, nil
+}
+
 func matchPracticeImport(key importMatchKey, byPattern, byName map[string][]dbgen.Trick) *dbgen.Trick {
 	if key.pattern != "" {
 		if match := uniqueCommunityTrick(importPropsMatches(key.props, byPattern[key.pattern]), key.name); match != nil {
@@ -459,33 +498,12 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	}
 
 	keys := make([]importMatchKey, len(plan.Tricks))
-	patterns, names := []string{}, []string{}
 	for i, trick := range plan.Tricks {
-		key := practiceImportKey(trick.Name, trick.Siteswap)
-		keys[i] = key
-		if key.pattern != "" {
-			patterns = append(patterns, key.pattern)
-		}
-		if key.name != "" && !key.explicit {
-			names = append(names, key.name)
-		}
+		keys[i] = practiceImportKey(trick.Name, trick.Siteswap)
 	}
-	rows, err := s.q.ListPracticeImportMatches(ctx, dbgen.ListPracticeImportMatchesParams{Patterns: patterns, Names: names})
+	community, err := findCommunityMatches(ctx, s.q, keys)
 	if err != nil {
-		return ImportPlan{}, fmt.Errorf("import: community matches: %w", err)
-	}
-	byPattern, byCommunityName := map[string][]dbgen.Trick{}, map[string][]dbgen.Trick{}
-	notationByID := make(map[pgtype.UUID]string, len(rows))
-	for _, row := range rows {
-		row.Trick.NumProps = pgtype.Int2{Int16: row.NumProps, Valid: row.NumProps > 0}
-		notationByID[row.Trick.ID] = row.Notation
-		if row.Notation != "" {
-			byPattern[row.Notation] = append(byPattern[row.Notation], row.Trick)
-		}
-		if row.Trick.Name.Valid {
-			name := strings.ToLower(row.Trick.Name.String)
-			byCommunityName[name] = append(byCommunityName[name], row.Trick)
-		}
+		return ImportPlan{}, err
 	}
 
 	for i := range plan.Tricks {
@@ -499,7 +517,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 				return ImportPlan{}, err
 			}
 		}
-		match := matchPracticeImport(key, byPattern, byCommunityName)
+		match := matchPracticeImport(key, community.byPattern, community.byName)
 
 		// A community match wins, unless the records already went into the
 		// user's own trick: importing them elsewhere would log them twice.
@@ -523,7 +541,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		}
 		if match != nil {
 			trick.Existing, trick.ExistingName = match.ID, match.Name.String
-			trick.Siteswap = notationByID[match.ID]
+			trick.Siteswap = community.notation[match.ID]
 			trick.Community = true
 			if !match.Name.Valid {
 				trick.ExistingName = trick.Siteswap

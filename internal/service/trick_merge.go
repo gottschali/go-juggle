@@ -435,7 +435,9 @@ func foldLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, 
 		seconds = addOptional(seconds, numericToFloat64(l.DurationSeconds))
 		timed = timed && l.DurationSeconds.Valid
 		sum = addOptional(sum, numericToFloat64(l.SumValue))
-		maxV = pickOptional(maxV, numericToFloat64(l.MaxValue), math.Max)
+		if !l.BestUnconfirmed {
+			maxV = pickOptional(maxV, numericToFloat64(l.MaxValue), math.Max)
+		}
 		minV = pickOptional(minV, numericToFloat64(l.MinValue), math.Min)
 		if l.PerformedAt.Time.Before(performedAt.Time) {
 			performedAt = l.PerformedAt

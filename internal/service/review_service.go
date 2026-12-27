@@ -163,6 +163,10 @@ func gradeSession(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, sess
 		// Nothing has been thrown yet, so there is nothing to grade.
 		return nil, nil
 	}
+	if session.RecorderSessionID.Valid && !session.RecorderEndedAt.Valid {
+		// More runs may come from the watch, and a trick is graded only once.
+		return nil, nil
+	}
 	sessionID := session.ID
 	stats, err := q.SessionTrickStats(ctx, sessionID)
 	if err != nil {
@@ -198,6 +202,15 @@ func gradeSession(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, sess
 	}
 	already := make(map[pgtype.UUID]bool, len(graded))
 	for _, id := range graded {
+		already[id] = true
+	}
+	// A run that may be a new best is not read as one until it is confirmed.
+	// Without it the trick would be graded as a miss, so it waits for that.
+	awaiting, err := q.ListTricksAwaitingBest(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("review: tricks awaiting a best: %w", err)
+	}
+	for _, id := range awaiting {
 		already[id] = true
 	}
 	reviews, err := q.ListTrickReviewsForTricks(ctx, dbgen.ListTrickReviewsForTricksParams{

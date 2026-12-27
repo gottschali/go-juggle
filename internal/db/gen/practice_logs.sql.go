@@ -16,7 +16,7 @@ UPDATE practice_log
 SET session_id = $1, updated_at = $2, updated_by = $3
 WHERE id = ANY($4::uuid[]) AND user_id = $3
   AND session_id IS NULL AND deleted_at IS NULL
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed
 `
 
 type AttachLogsToSessionParams struct {
@@ -66,6 +66,7 @@ func (q *Queries) AttachLogsToSession(ctx context.Context, arg AttachLogsToSessi
 			&i.Prop,
 			&i.PyramidRunID,
 			&i.PyramidRow,
+			&i.BestUnconfirmed,
 		); err != nil {
 			return nil, err
 		}
@@ -82,12 +83,12 @@ INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
     created_at, created_by, updated_at, updated_by, side, duration_seconds, prop,
-    pyramid_run_id, pyramid_row
+    pyramid_run_id, pyramid_row, best_unconfirmed
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15, $16,
-    $17, $18)
+    $17, $18, $19)
 ON CONFLICT (id) DO NOTHING
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed
 `
 
 type CreateLogParams struct {
@@ -109,6 +110,7 @@ type CreateLogParams struct {
 	Prop            NullPropKind       `json:"prop"`
 	PyramidRunID    pgtype.UUID        `json:"pyramid_run_id"`
 	PyramidRow      pgtype.Int2        `json:"pyramid_row"`
+	BestUnconfirmed bool               `json:"best_unconfirmed"`
 }
 
 // A replay of a create (the id is there) returns no row; the service reads
@@ -133,6 +135,7 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		arg.Prop,
 		arg.PyramidRunID,
 		arg.PyramidRow,
+		arg.BestUnconfirmed,
 	)
 	var i PracticeLog
 	err := row.Scan(
@@ -158,12 +161,13 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		&i.Prop,
 		&i.PyramidRunID,
 		&i.PyramidRow,
+		&i.BestUnconfirmed,
 	)
 	return i, err
 }
 
 const getLog = `-- name: GetLog :one
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed FROM practice_log WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error) {
@@ -192,12 +196,13 @@ func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, erro
 		&i.Prop,
 		&i.PyramidRunID,
 		&i.PyramidRow,
+		&i.BestUnconfirmed,
 	)
 	return i, err
 }
 
 const listLogsBySession = `-- name: ListLogsBySession :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
 `
 
 func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error) {
@@ -232,6 +237,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 			&i.Prop,
 			&i.PyramidRunID,
 			&i.PyramidRow,
+			&i.BestUnconfirmed,
 		); err != nil {
 			return nil, err
 		}
@@ -244,7 +250,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 }
 
 const listLogsByTrick = `-- name: ListLogsByTrick :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 ORDER BY performed_at DESC
 LIMIT $3
@@ -288,6 +294,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 			&i.Prop,
 			&i.PyramidRunID,
 			&i.PyramidRow,
+			&i.BestUnconfirmed,
 		); err != nil {
 			return nil, err
 		}
@@ -300,7 +307,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 }
 
 const listLogsByUser = `-- name: ListLogsByUser :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed FROM practice_log
 WHERE user_id = $1 AND deleted_at IS NULL
   AND (performed_at, id) < ($2::timestamptz, $3::uuid)
 ORDER BY performed_at DESC, id DESC
@@ -358,6 +365,7 @@ func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) 
 			&i.Prop,
 			&i.PyramidRunID,
 			&i.PyramidRow,
+			&i.BestUnconfirmed,
 		); err != nil {
 			return nil, err
 		}
@@ -442,7 +450,7 @@ func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]
 }
 
 const listSessionlessLogsByUser = `-- name: ListSessionlessLogsByUser :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed FROM practice_log
 WHERE user_id = $1 AND session_id IS NULL AND deleted_at IS NULL
   AND performed_at >= $2 AND performed_at < $3
 ORDER BY performed_at, id
@@ -495,6 +503,7 @@ func (q *Queries) ListSessionlessLogsByUser(ctx context.Context, arg ListSession
 			&i.Prop,
 			&i.PyramidRunID,
 			&i.PyramidRow,
+			&i.BestUnconfirmed,
 		); err != nil {
 			return nil, err
 		}
@@ -507,11 +516,14 @@ func (q *Queries) ListSessionlessLogsByUser(ctx context.Context, arg ListSession
 }
 
 const sessionHasLogs = `-- name: SessionHasLogs :one
-SELECT EXISTS (
-    SELECT 1 FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL
-)::boolean AS has_logs
+SELECT (EXISTS (
+    SELECT 1 FROM practice_log l WHERE l.session_id = $1 AND l.deleted_at IS NULL
+) OR EXISTS (
+    SELECT 1 FROM recorded_run r WHERE r.session_id = $1 AND r.settled_at IS NULL
+))::boolean AS has_logs
 `
 
+// Recorded runs that wait for a trick are practice too.
 func (q *Queries) SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, sessionHasLogs, sessionID)
 	var has_logs bool
@@ -537,9 +549,10 @@ func (q *Queries) SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) er
 const updateLog = `-- name: UpdateLog :one
 UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
-    updated_at = $7, updated_by = $8, duration_seconds = $9, prop = $10
+    updated_at = $7, updated_by = $8, duration_seconds = $9, prop = $10,
+    best_unconfirmed = false
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row, best_unconfirmed
 `
 
 type UpdateLogParams struct {
@@ -555,6 +568,7 @@ type UpdateLogParams struct {
 	Prop            NullPropKind       `json:"prop"`
 }
 
+// Values saved by hand need no confirming.
 func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error) {
 	row := q.db.QueryRow(ctx, updateLog,
 		arg.ID,
@@ -592,6 +606,7 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeL
 		&i.Prop,
 		&i.PyramidRunID,
 		&i.PyramidRow,
+		&i.BestUnconfirmed,
 	)
 	return i, err
 }

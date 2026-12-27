@@ -401,6 +401,9 @@ func replayGoal(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64, visit func
 				continue
 			}
 		}
+		if l.BestUnconfirmed {
+			logBest = nil // as practice_reading reads it
+		}
 		key := dbgen.HandSide("")
 		if bothHands(g.Side) {
 			key = l.Side.HandSide

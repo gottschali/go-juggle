@@ -757,38 +757,56 @@ func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, 
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: duration_seconds: %w", err)
 	}
-	updated, err := s.q.UpdateLog(ctx, dbgen.UpdateLogParams{
-		ID:              id,
-		Attempts:        p.Attempts,
-		SumValue:        sumValue,
-		MaxValue:        maxValue,
-		MinValue:        minValue,
-		PerformedAt:     requiredTimestamptz(p.PerformedAt),
-		UpdatedAt:       requiredTimestamptz(time.Now()),
-		UpdatedBy:       owner,
-		DurationSeconds: durationSeconds,
-		Prop:            p.Prop,
+	var updated dbgen.PracticeLog
+	// Together, since a repeat no longer sees that the log waited.
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		var err error
+		updated, err = q.UpdateLog(ctx, dbgen.UpdateLogParams{
+			ID:              id,
+			Attempts:        p.Attempts,
+			SumValue:        sumValue,
+			MaxValue:        maxValue,
+			MinValue:        minValue,
+			PerformedAt:     requiredTimestamptz(p.PerformedAt),
+			UpdatedAt:       requiredTimestamptz(time.Now()),
+			UpdatedBy:       owner,
+			DurationSeconds: durationSeconds,
+			Prop:            p.Prop,
+		})
+		if err != nil {
+			return dbError("practice log: update", err)
+		}
+		if current.BestUnconfirmed {
+			return gradeSessionOf(ctx, q, owner, updated)
+		}
+		return nil
 	})
 	if err != nil {
-		return dbgen.PracticeLog{}, dbError("practice log: update", err)
+		return dbgen.PracticeLog{}, err
 	}
 	return updated, nil
 }
 
 // Delete soft-deletes a log owner owns.
 func (s *PracticeLogService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+	log, err := s.getOwned(ctx, owner, id)
+	if err != nil {
 		return err
 	}
 	now := requiredTimestamptz(time.Now())
-	if err := s.q.SoftDeleteLog(ctx, dbgen.SoftDeleteLogParams{
-		ID:        id,
-		DeletedAt: now,
-		DeletedBy: owner,
-	}); err != nil {
-		return fmt.Errorf("practice log: delete: %w", err)
-	}
-	return nil
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if err := q.SoftDeleteLog(ctx, dbgen.SoftDeleteLogParams{
+			ID:        id,
+			DeletedAt: now,
+			DeletedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("practice log: delete: %w", err)
+		}
+		if log.BestUnconfirmed {
+			return gradeSessionOf(ctx, q, owner, log)
+		}
+		return nil
+	})
 }
 
 func (s *PracticeLogService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeLog, error) {

@@ -104,6 +104,16 @@ func (f *planFakes) RemoveEntry(_ context.Context, _, itemID pgtype.UUID) error 
 	return f.err
 }
 
+func (f *planFakes) SendToWatch(_ context.Context, _, id pgtype.UUID, send bool) (service.WatchState, error) {
+	f.record("SendToWatch", id, send)
+	return service.WatchState{}, f.err
+}
+
+func (f *planFakes) WatchState(_ context.Context, _, id pgtype.UUID) (service.WatchState, error) {
+	f.record("WatchState", id)
+	return service.WatchState{Changed: true}, f.err
+}
+
 // ViewEntry answers with a bar and how far the session is along it.
 func (f *planFakes) ViewEntry(_ context.Context, _ pgtype.UUID, item dbgen.PlanItem) (service.EntryView, error) {
 	return service.EntryView{
@@ -198,6 +208,12 @@ func TestPlanRoutes(t *testing.T) {
 			status: http.StatusUnprocessableEntity},
 		{name: "starting a plan", method: post, path: plan + "/start", body: map[string]any{"startedAt": "2026-10-05T09:00:00Z"},
 			status: http.StatusOK, calls: []string{"Start " + testList + " 2026-10-05T09:00:00Z"}},
+		{name: "sending a plan to the watch", method: http.MethodPut, path: plan + "/watch", body: map[string]any{"send": true},
+			status: http.StatusOK, calls: []string{"SendToWatch " + testList + " true"}},
+		{name: "taking a plan back", method: http.MethodPut, path: plan + "/watch", body: map[string]any{"send": false},
+			status: http.StatusOK, calls: []string{"SendToWatch " + testList + " false"}},
+		{name: "asking where a plan is", method: http.MethodGet, path: plan + "/watch",
+			status: http.StatusOK, calls: []string{"WatchState " + testList}},
 		{name: "starting a plan at no time", method: post, path: plan + "/start", body: map[string]any{"startedAt": "now"},
 			status: http.StatusUnprocessableEntity, problem: "body.startedAt"},
 		{name: "starting a plan that has started", method: post, path: plan + "/start", body: map[string]any{"startedAt": "2026-10-05T09:00:00Z"},

@@ -99,6 +99,10 @@ func NewHandler(deps Deps) http.Handler {
 	})
 	mux.Handle(mcpPath, rateLimitHTTP(mcpPerIP, mcpAll, mcpCORS(mcpHandler)))
 
+	if deps.Queries != nil {
+		mux.HandleFunc("GET "+discoveryPath, serveDiscovery(publicBaseURL()))
+	}
+
 	if deps.DevReviewFile != "" {
 		registerDevRoutes(mux, deps.DevReviewFile, deps.DevGifCache)
 	}
@@ -198,6 +202,9 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		registerGameRoutes(api, service.NewGameService(deps.Queries), auth)
 		registerEdgeRoutes(api, service.NewEdgeService(deps.Queries, deps.DB), auth)
 		registerImportRoutes(api, service.NewImportService(deps.Queries, deps.DB), auth)
+		recordings := service.NewRecordingService(deps.DB, deps.Queries, tricks)
+		registerRecordingRoutes(api, recordings, auth)
+		registerDeviceRoutes(api, service.NewDeviceService(deps.DB, deps.Queries), plans, recordings, auth, publicBaseURL())
 		registerAdminRoutes(api, service.NewAdminService(deps.Queries, deps.DB), auth)
 		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)
 		registerFeedbackRoutes(api, service.NewFeedbackService(deps.Queries, deps.DB), auth)

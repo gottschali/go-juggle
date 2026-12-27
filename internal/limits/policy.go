@@ -8,6 +8,7 @@ import "time"
 const (
 	PersonalTricks         = 10_000
 	PracticeLogs           = 1_000_000
+	UnsortedRuns           = 10_000
 	FeedbackPerAccount     = 50
 	FeedbackWindow         = 24 * time.Hour
 	PublicationsPerAccount = 10
@@ -20,6 +21,13 @@ const (
 	FailedLoginsPerIP    = 100
 	FailedLoginsPerEmail = 20
 	FailedLoginWindow    = time.Hour
+)
+
+// Codes of watches to pair that nobody waits with, from one account: enough to
+// mistype, too few to guess somebody else's.
+const (
+	WrongPairingCodes      = 20
+	WrongPairingCodeWindow = time.Hour
 )
 
 // NetworkRule limits attempts from one address and across a server process.
@@ -39,4 +47,7 @@ var (
 	// Each ceremony is a row for a few minutes. The log-in page starts one
 	// on every visit, for the passkey autofill.
 	PasskeyCeremonies = NetworkRule{Action: "starting passkey sign-ins", PerIP: 300, PerServer: 20_000, Window: time.Hour}
+	DevicePairing     = NetworkRule{Action: "pairing devices", PerIP: 60, PerServer: 5000, Window: time.Hour}
+	// A device asks every five seconds for up to ten minutes.
+	DeviceTokens = NetworkRule{Action: "asking for device tokens", PerIP: 2000, PerServer: 200_000, Window: time.Hour}
 )

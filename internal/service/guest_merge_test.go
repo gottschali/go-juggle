@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -134,4 +135,25 @@ func TestGuestMergeService_AdoptWhenBothKeepRowsOnATrickNeitherOwns(t *testing.T
 	var n int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM trick_review WHERE user_id = $1`, account.ID).Scan(&n))
 	assert.Equal(t, 1, n, "the account's snooze stays, the guest's is dropped")
+}
+
+func TestGuestMergeService_AdoptKeepsOneOfTheSameRecordedSession(t *testing.T) {
+	r := newRecordingTest(t)
+	guest, _, err := NewAuthService(r.q).CreateGuest(t.Context())
+	require.NoError(t, err, "CreateGuest")
+	run := `{"n":1,"at":60,"siteswap":"531","catches":20}`
+	kept := r.send(r.doc("same", time.Hour, run))
+	// The same file, imported before logging in; and one only the guest has.
+	must.OK(r.s.Import(t.Context(), guest.ID, r.doc("same", time.Hour, run)))(t)
+	own := must.OK(r.s.Import(t.Context(), guest.ID, r.doc("guest's", time.Hour, run)))(t)
+
+	require.NoError(t, r.merge.Adopt(t.Context(), guest.ID, r.user), "Adopt")
+
+	sessions := must.OK(r.q.ListPracticeSessionsByUser(t.Context(), r.user))(t)
+	ids := []pgtype.UUID{}
+	for _, s := range sessions {
+		ids = append(ids, s.ID)
+	}
+	assert.ElementsMatch(t, []pgtype.UUID{kept.SessionID, own.SessionID}, ids)
+	assert.Len(t, must.OK(r.s.Unsorted(t.Context(), r.user))(t), 2, "the runs of both are still to sort")
 }

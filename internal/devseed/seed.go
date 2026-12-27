@@ -197,6 +197,10 @@ func Run(ctx context.Context, dsn string) error {
 		return fmt.Errorf("seed templates: %w", err)
 	}
 
+	if err := s.watch(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed watch: %w", err)
+	}
+
 	log.Println("seed complete; log in as:")
 	for _, u := range TestUsers {
 		log.Printf("  %s / %s", u.Email, u.Password)

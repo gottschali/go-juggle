@@ -26,6 +26,17 @@ type planBody struct {
 	Constraints  *service.TrickConstraints `json:"constraints,omitempty" doc:"What the plan's suggestions keep to; absent for none"`
 }
 
+// planWatchBody is where a plan stands with the watch.
+type planWatchBody struct {
+	SentAt    Time `json:"sentAt" nullable:"true" doc:"When it was sent to the watch, null for not at all"`
+	FetchedAt Time `json:"fetchedAt" nullable:"true" doc:"When a watch last asked for it, null for not yet"`
+	Changed   bool `json:"changed" doc:"The plan changed since the watch asked for it"`
+}
+
+var respondPlanWatch = render(func(s service.WatchState) planWatchBody {
+	return planWatchBody{SentAt: Time(s.SentAt), FetchedAt: Time(s.FetchedAt), Changed: s.Changed}
+})
+
 func toPlanBody(s dbgen.PracticeSession) planBody {
 	return planBody{
 		ID:           ID(s.ID),
@@ -254,6 +265,8 @@ type planService interface {
 	RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID) error
 	SetEntryPyramid(ctx context.Context, owner, itemID pgtype.UUID, p *service.PyramidSettings) (dbgen.PlanItem, error)
 	ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PlanItem) (service.EntryView, error)
+	SendToWatch(ctx context.Context, owner, id pgtype.UUID, send bool) (service.WatchState, error)
+	WatchState(ctx context.Context, owner, id pgtype.UUID) (service.WatchState, error)
 }
 
 func registerPlanRoutes(api huma.API, plans planService, criteria criterionService, auth authenticator) {
@@ -358,6 +371,32 @@ func registerPlanRoutes(api huma.API, plans planService, criteria criterionServi
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
 		return done(plans.Delete(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	// A watch cannot be pushed to: a plan waits here until its app opens.
+	huma.Register(api, huma.Operation{
+		OperationID: "get-plan-watch-state",
+		Method:      http.MethodGet,
+		Path:        "/practice-plans/{id}/watch",
+		Summary:     "Say whether a plan was sent to the watch and fetched",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[planWatchBody], error) {
+		return respondPlanWatch(plans.WatchState(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "send-plan-to-watch",
+		Method:      http.MethodPut,
+		Path:        "/practice-plans/{id}/watch",
+		Summary:     "Send a plan to the watch, or take it back",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			Send bool `json:"send"`
+		}
+	}) (*output[planWatchBody], error) {
+		return respondPlanWatch(plans.SendToWatch(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Send))
 	})
 
 	// The plan of any session, planned or running, with each entry's
