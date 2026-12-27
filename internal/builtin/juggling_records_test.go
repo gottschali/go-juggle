@@ -3,7 +3,6 @@ package builtin
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -30,12 +29,11 @@ func TestSeedJugglingRecords(t *testing.T) {
 	own := map[string]bool{}
 	for _, e := range entries {
 		// A plain club or ring pattern is the ball pattern's trick, one just
-		// reversed the Library of Juggling's, and any other variant has a name,
-		// unique for its prop count.
+		// reversed the Library of Juggling's, and any other variant its own.
 		if e.Prop == "" {
 			own[e.Siteswap] = true
 		} else if e.Animation != nil && e.Animation.Spin != nil {
-			own[fmt.Sprint(e.Name, e.Props)] = true
+			own[e.URL] = true
 		}
 	}
 	assert.Equal(t, len(own), tricks, "every popular siteswap and club or ring variant has its own community trick")
@@ -66,7 +64,7 @@ func TestSeedJugglingRecords(t *testing.T) {
 		[]dbgen.PropKind{list.Prop.PropKind, clubs.Prop.PropKind, rings.Prop.PropKind}, "each list is for its prop")
 	i := slices.IndexFunc(ringItems, func(item dbgen.TrickListItem) bool {
 		trick := must.OK(q.GetTrick(ctx, item.TrickID))(t)
-		return trick.Name.String == "Cascade in flat fronts" && trick.NumProps.Int16 == 3
+		return trick.Name.String == "Cascade in flat fronts (rings)" && trick.NumProps.Int16 == 3
 	})
 	require.GreaterOrEqual(t, i, 0)
 	assert.NotEqual(t, byName["Cascade in flat fronts"].ID, ringItems[i].TrickID, "clubs and rings turn differently under one name")
@@ -99,4 +97,44 @@ func TestSeedJugglingRecords(t *testing.T) {
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, list.ID))(t), popularRecordsSize, "seeding again adds nothing")
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, clubs.ID))(t), len(clubItems), "nor to the club list")
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, rings.ID))(t), len(ringItems), "nor to the ring list")
+}
+
+// A juggler may have published any of the names before the variants are seeded.
+func TestSeedJugglingRecordsWithNamesTaken(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	s := NewSeeder(q)
+	community := must.OK(s.User(ctx, SystemEmail, "", true))(t)
+	publish := func(name, siteswap string, props int16, prop dbgen.NullPropKind) pgtype.UUID {
+		t.Helper()
+		trick := must.OK(s.Trick(ctx, community.ID, name, must.OK(service.GetOrCreateSiteswap(ctx, q, siteswap))(t), nil, &props))(t)
+		_, err := pool.Exec(ctx, `UPDATE tricks SET visibility = 'public', published_at = now(), prop = $2 WHERE id = $1`, trick.ID, prop)
+		require.NoError(t, err)
+		return trick.ID
+	}
+	clubs := dbgen.NullPropKind{PropKind: dbgen.PropKindClubs, Valid: true}
+	publish("Cascade in flat fronts", "3", 3, dbgen.NullPropKind{})
+	publish("Cascade in flat fronts (rings)", "3", 3, dbgen.NullPropKind{})
+	publish("Cascade in triples", "3", 3, dbgen.NullPropKind{})
+	publish("Cascade in triples", "7", 7, dbgen.NullPropKind{})
+	doubles := publish("Cascade in doubles", "3", 3, clubs)
+
+	require.NoError(t, Seed(ctx, pool, q))
+
+	owner := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: JugglingRecordsEmail, Valid: true}))(t)
+	listed := map[string]pgtype.UUID{}
+	for _, name := range []string{PopularClubsList, PopularRingsList} {
+		list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: name}))(t)
+		for _, item := range must.OK(q.ListTrickListItems(ctx, list.ID))(t) {
+			trick := must.OK(q.GetTrick(ctx, item.TrickID))(t)
+			assert.Equal(t, dbgen.TrickVisibilityPublic, trick.Visibility, trick.Name.String)
+			listed[trick.Name.String] = trick.ID
+		}
+	}
+	assert.Contains(t, listed, "Cascade in flat fronts (clubs)")
+	assert.Contains(t, listed, "Cascade in flat fronts (3 rings)")
+	assert.Contains(t, listed, "Cascade in triples (clubs)")
+	assert.Equal(t, doubles, listed["Cascade in doubles"], "one that is the variant already is the one listed")
+	assert.NotContains(t, listed, "Cascade in doubles (clubs)")
 }
