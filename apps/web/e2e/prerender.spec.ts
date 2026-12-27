@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { appStarted } from './nav'
 
 // The pages the build prerenders (src/prerender.tsx), which the app draws over
 // once it runs: a visitor is reading by then, so nothing may move.
@@ -15,8 +16,7 @@ async function openBeforeTheApp(page: Page, path: string) {
   await expect(page.locator('#root[data-page]').getByRole('heading').first()).toBeVisible()
   return async () => {
     release()
-    // Only the app has the footer.
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
   }
 }
 
@@ -65,20 +65,20 @@ for (const [path, y] of [
     page,
   }) => {
     await page.goto(path)
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
     await expect.poll(() => scrollTo(page, y).then(() => scrollY(page))).toBe(y)
     await page.reload()
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
     expect(await scrollY(page)).toBe(y)
 
     await page.goto('/about')
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
     await page.goBack()
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
     expect(await scrollY(page)).toBe(y)
 
     await page.goto(`${path}?again`)
-    await expect(page.locator('footer')).toBeAttached()
+    await appStarted(page)
     expect(await scrollY(page)).toBe(0)
   })
 }
