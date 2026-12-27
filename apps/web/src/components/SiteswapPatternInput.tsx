@@ -10,6 +10,7 @@ import {
   featuresOf,
   unsupportedFeatures,
 } from '../lib/patternFeatures'
+import { plainSiteswap } from '../lib/siteswapExplorer'
 import { constraintIssues, type SiteswapConstraints } from '../lib/siteswapCompletions'
 import { AssistedSiteswapInput } from './AssistedSiteswapInput'
 import { PatternSupportMatrix } from './PatternSupportMatrix'
@@ -62,10 +63,15 @@ export function SiteswapPatternInput({
   const { t } = useTranslation()
   const [debouncedValue] = useDebouncedValue(value, 350)
 
+  // Valid, and with nothing to hold it against: no need to ask the wasm module.
+  const plain = useMemo(
+    () => Object.keys(constraints).length === 0 && plainSiteswap(debouncedValue) !== null,
+    [constraints, debouncedValue],
+  )
   const { data } = useQuery({
     // Share the cache with SiteswapInfoPanel which uses the same key.
     ...siteswapQueries.info(debouncedValue.trim()),
-    enabled: debouncedValue.trim().length > 0,
+    enabled: debouncedValue.trim().length > 0 && !plain,
   })
 
   const app = appId ? patternApps.find((candidate) => candidate.id === appId) : undefined
@@ -86,7 +92,9 @@ export function SiteswapPatternInput({
 
   const [focused, setFocused] = useState(false)
   const [pointing, setPointing] = useState(false)
-  const icon = data ? (
+  const icon = plain ? (
+    <PatternValidityIcon valid />
+  ) : data ? (
     <PatternValidityIcon
       valid={Boolean(data.valid)}
       error={data.error}

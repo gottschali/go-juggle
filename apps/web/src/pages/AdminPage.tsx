@@ -55,6 +55,7 @@ import { StatusMark } from '../components/StatusMark'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { failedText } from '../lib/translationText'
+import { lazyDateFormat } from '../lib/dateFormat'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -75,7 +76,7 @@ function StatTile({ label, value, hint }: { label: string; value: number; hint?:
   )
 }
 
-const weekFormat = new Intl.DateTimeFormat(undefined, {
+const weekFormat = lazyDateFormat({
   day: 'numeric',
   month: 'short',
   year: 'numeric',

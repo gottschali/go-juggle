@@ -85,24 +85,27 @@ const JL_SELECTION: {
   { key: 'box4c', title: '4-ball Box C', label: 'Box (4 balls)', autoPattern: true },
 ]
 
-export const JL_PRESETS: Record<string, Preset> = Object.fromEntries(
-  JL_SELECTION.map(({ key, title, label, autoPattern }) => {
-    const entry = jlHandsRaw.patterns.find((p) => p.title === title)
-    if (!entry) throw new Error(`jl-hands.json is missing "${title}"`)
-    const { fn, period } = jlHandsToChoreo(entry.jugglers[0].beats)
-    const auto: Preset['auto'] = {}
-    if (autoPattern) auto.pattern = entry.pattern
-    if (entry.dwell !== undefined) auto.dwell = entry.dwell
-    if (entry.bps !== undefined) auto.tempo = entry.bps
-    const preset: Preset = {
-      label,
-      period,
-      fn,
-      note: `Juggling Lab hand layout${autoPattern ? ` for ${entry.pattern}` : ''} (basic_solo.jml)`,
-    }
-    if (Object.keys(auto).length > 0) preset.auto = auto
-    return [key, preset]
-  }),
+export const JL_PRESETS: Record<string, () => Preset> = Object.fromEntries(
+  JL_SELECTION.map(({ key, title, label, autoPattern }) => [
+    key,
+    () => {
+      const entry = jlHandsRaw.patterns.find((p) => p.title === title)
+      if (!entry) throw new Error(`jl-hands.json is missing "${title}"`)
+      const { fn, period } = jlHandsToChoreo(entry.jugglers[0].beats)
+      const auto: Preset['auto'] = {}
+      if (autoPattern) auto.pattern = entry.pattern
+      if (entry.dwell !== undefined) auto.dwell = entry.dwell
+      if (entry.bps !== undefined) auto.tempo = entry.bps
+      const preset: Preset = {
+        label,
+        period,
+        fn,
+        note: `Juggling Lab hand layout${autoPattern ? ` for ${entry.pattern}` : ''} (basic_solo.jml)`,
+      }
+      if (Object.keys(auto).length > 0) preset.auto = auto
+      return preset
+    },
+  ]),
 )
 
 // Presets from the patterns Juggling Lab writes event by event (JML,
@@ -117,18 +120,21 @@ const JML_SELECTION: { key: string; title: string; label: string }[] = [
   { key: 'martin', title: 'Martin', label: "Martin's one-up" },
 ]
 
-export const JML_PRESETS: Record<string, Preset> = Object.fromEntries(
-  JML_SELECTION.map(({ key, title, label }) => {
-    const entry = jlJmlRaw.patterns.find((p) => p.title === title)
-    if (!entry) throw new Error(`jl-jml.json is missing "${title}"`)
-    const { doc, tempo, dwell } = jmlToChoreo(parseJml(entry.jml), entry.pattern)
-    const preset: Preset = {
-      label,
-      period: doc.period,
-      fn: choreoFromEvents(doc),
-      note: `Juggling Lab pattern for ${entry.pattern}, moved event by event (${entry.file})`,
-      auto: { pattern: entry.pattern, dwell, tempo },
-    }
-    return [key, preset]
-  }),
+export const JML_PRESETS: Record<string, () => Preset> = Object.fromEntries(
+  JML_SELECTION.map(({ key, title, label }) => [
+    key,
+    () => {
+      const entry = jlJmlRaw.patterns.find((p) => p.title === title)
+      if (!entry) throw new Error(`jl-jml.json is missing "${title}"`)
+      const { doc, tempo, dwell } = jmlToChoreo(parseJml(entry.jml), entry.pattern)
+      const preset: Preset = {
+        label,
+        period: doc.period,
+        fn: choreoFromEvents(doc),
+        note: `Juggling Lab pattern for ${entry.pattern}, moved event by event (${entry.file})`,
+        auto: { pattern: entry.pattern, dwell, tempo },
+      }
+      return preset
+    },
+  ]),
 )

@@ -1,4 +1,11 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+
+/**
+ * Waits for the app to have drawn over a prerendered page: only the app has the
+ * footer. A click or a fill finds its element again when the app replaces it,
+ * but a scroll or a measurement does not.
+ */
+export const appStarted = (page: Page) => expect(page.locator('footer')).toBeAttached()
 
 /**
  * A link in the app's navbar. On a phone the navbar is a drawer behind the

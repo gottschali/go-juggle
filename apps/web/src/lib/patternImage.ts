@@ -1,11 +1,6 @@
 import { animatorPropColors, patternImageColors } from '../colors'
-import {
-  HAND_HALF_WIDTH,
-  loopSeconds,
-  orbitPaths,
-  sampleFrame,
-  type PreviewModel,
-} from './patternPreview'
+import { loopSeconds, orbitPaths, sampleFrame } from './patternPreview'
+import { HAND_HALF_WIDTH, type PreviewModel } from './previewModel'
 
 // A still of a pattern, for a share to attach: the card preview's
 // model (patternPreview), frozen where its balls are furthest apart, over its orbits drawn

@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { markdownIcons } from '../icons'
+import { markdownIcons } from '../iconSets'
 import { helpTopicOf } from '../lib/help'
 import { embedKind, linksOutInNewTab, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
 import { HelpPreview } from './HelpPreview'

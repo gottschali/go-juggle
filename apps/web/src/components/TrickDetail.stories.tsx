@@ -74,7 +74,10 @@ export const ReportCommunityTrick: Story = {
     await userEvent.click(await canvas.findByRole('button', { name: /more actions/i }))
     await userEvent.click(await body.findByRole('menuitem', { name: 'Suggest a change or report' }))
     const dialog = within(await body.findByRole('dialog', { name: 'Suggest a change or report' }))
-    await expect(dialog.getByText('About Cascade')).toBeVisible()
+    // The form is a chunk of its own.
+    await expect(
+      await dialog.findByText('About Cascade', undefined, { timeout: 10_000 }),
+    ).toBeVisible()
     await expect(await dialog.findByText(/sent with your account/i)).toBeVisible()
     await expect(dialog.queryByLabelText('Your email')).toBeNull()
     await userEvent.type(

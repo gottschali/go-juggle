@@ -1,5 +1,6 @@
 import {
   Alert,
+  Center,
   Code,
   Group,
   Image,
@@ -13,7 +14,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useNumberDraft } from '../hooks/useNumberDraft'
 import { useWalkPlayback } from '../hooks/useWalkPlayback'
@@ -52,7 +53,7 @@ import { FieldLabel } from './FieldLabel'
 import { fieldHintProps } from '../lib/fieldHint'
 import { GraphAlgorithmPanel } from './GraphAlgorithmPanel'
 import { Term } from './Term'
-import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
+import { JugglingLoader } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
@@ -67,6 +68,15 @@ import { loadingText, failedText } from '../lib/translationText'
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
 )
+
+/** The graph while it is on its way, in the room it will take (graphHeight there). */
+function GraphLoader({ message }: { message: string }) {
+  return (
+    <Center w="100%" mah={480} style={{ aspectRatio: 1 }}>
+      <JugglingLoader message={message} />
+    </Center>
+  )
+}
 
 type Mode = 'static' | 'interactive'
 
@@ -391,7 +401,7 @@ export default function SiteswapGraphPanel() {
       <Stack gap="sm">
         {intro}
         {mode === 'interactive' ? (
-          <JugglingLoaderSuspense message={loadingText(t('graph.interactiveGraph'))}>
+          <Suspense fallback={<GraphLoader message={loadingText(t('graph.interactiveGraph'))} />}>
             {wantsGraph ? (
               shownGraph ? (
                 <SiteswapStateGraph
@@ -419,14 +429,14 @@ export default function SiteswapGraphPanel() {
                   {t('common.computeStateFailed')} {errorMessage(graphQuery.error)}
                 </Text>
               ) : (
-                <JugglingLoader message={t('common.computingStateGraph')} />
+                <GraphLoader message={t('common.computingStateGraph')} />
               )
             ) : (
               <Text size="sm" c="dimmed">
                 {t('graph.providePropsHeight')}
               </Text>
             )}
-          </JugglingLoaderSuspense>
+          </Suspense>
         ) : (
           <>
             {loadState === 'loading' ? (

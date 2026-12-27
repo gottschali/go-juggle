@@ -1,5 +1,6 @@
 import type { Preset } from '@gojuggle/animator-core'
 import { JL_PRESETS, JML_PRESETS } from './jlPresets'
+import { lazyRecord } from './lazyRecord'
 
 const HAND_ROLLED: Record<string, Preset> = {
   cascade: {
@@ -103,4 +104,8 @@ if (clashes.length > 0) throw new Error(`preset keys used twice: ${clashes.join(
 
 // The hand-made presets, then the ones built from Juggling Lab's hands=
 // tables, then the ones from its patterns written event by event.
-export const PRESETS: Record<string, Preset> = { ...HAND_ROLLED, ...JL_PRESETS, ...JML_PRESETS }
+export const PRESETS: Record<string, Preset> = lazyRecord({
+  ...Object.fromEntries(Object.entries(HAND_ROLLED).map(([key, preset]) => [key, () => preset])),
+  ...JL_PRESETS,
+  ...JML_PRESETS,
+})

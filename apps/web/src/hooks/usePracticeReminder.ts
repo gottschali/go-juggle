@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { settingsQueries } from '../api/settings'
-import { isoDate, statsQueries } from '../api/stats'
+import { statsQueries } from '../api/stats'
+import { isoDate } from '../lib/dateFormat'
 import { useCurrentUser } from './useCurrentUser'
 
 const DISMISSED_KEY = 'practice-reminder-dismissed'

@@ -1,3 +1,5 @@
+import { parseVanillaThrows } from './siteswapNotation'
+
 // Basic properties of a vanilla throw sequence, computed in the page where a
 // drag or a game cannot wait on the Go library. The Siteswap Explorer's moves
 // (swaps, repeats, derivation, fill) live in pkg/siteswap.
@@ -20,6 +22,19 @@ export function isValidVanilla(throws: number[]): boolean {
     seen[p] = true
   }
   return true
+}
+
+/**
+ * The throw heights of a valid plain siteswap ("531"), worked out here, or
+ * null for anything else: another notation, a pattern that doesn't juggle,
+ * or a letter past o, which the engine reads its own way. For a page that
+ * shows plain patterns without loading the wasm module.
+ */
+export function plainSiteswap(pattern: string): number[] | null {
+  const trimmed = pattern.trim()
+  if (!/^[0-9a-o]+$/.test(trimmed)) return null
+  const throws = parseVanillaThrows(trimmed)
+  return throws && isValidVanilla(throws) ? throws : null
 }
 
 /** What is wrong with a throw sequence that is not a siteswap, as beats of the period. */

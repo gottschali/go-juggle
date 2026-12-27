@@ -9,10 +9,10 @@ import {
   useCombobox,
   type TextInputProps,
 } from '@mantine/core'
-import { useClickOutside, useLocalStorage, useMediaQuery } from '@mantine/hooks'
+import { useClickOutside, useLocalStorage } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { media } from '../breakpoints'
+import { useCoarsePointer } from '../hooks/useCoarsePointer'
 import { KeyboardIcon } from '../icons'
 import type { PatternFeature } from '../lib/patternFeatures'
 import { notifyFailure } from '../lib/notify'
@@ -61,6 +61,7 @@ export function AssistedSiteswapInput({
   const [enabled, setEnabled] = useLocalStorage({
     key: 'siteswap-typing-assistance',
     defaultValue: true,
+    getInitialValueInEffect: false,
   })
   const [keyboard, setKeyboard] = useState<'default' | 'siteswap' | 'system'>(
     keypadInitiallyOpen ? 'siteswap' : 'default',
@@ -71,7 +72,7 @@ export function AssistedSiteswapInput({
   // ( puts in ,) and < puts in |>: then what comes before is completed.
   const [closersAfter, setClosersAfter] = useState(false)
   const [dismissed, setDismissed] = useState<string | null>(null)
-  const mobile = useMediaQuery(media.coarsePointer, undefined, { getInitialValueInEffect: false })
+  const mobile = useCoarsePointer()
   const desktop = !mobile
   const editable = !inputProps.disabled && !inputProps.readOnly
   const keypadOpen = editable && keyboard === 'siteswap'
@@ -90,7 +91,8 @@ export function AssistedSiteswapInput({
 
   const withinLimit = value.length <= maxAssistedPatternLength
   const assist = enabled && desktop && withinLimit
-  const offerCompletions = enabled && (desktop || keypadOpen) && dismissed !== value
+  // Only while the field is in use: working them out loads the wasm module.
+  const offerCompletions = enabled && ((desktop && focused) || keypadOpen) && dismissed !== value
   const typed = closersAfter ? value.slice(0, position) : value
   const completions = useSiteswapCompletions(typed, constraints, supports, offerCompletions)
   const matches = useMemo(
@@ -475,6 +477,9 @@ export function AssistedSiteswapInput({
     <Combobox
       store={combobox}
       withinPortal={false}
+      // Down goes straight to a suggestion, so they are there before the list
+      // opens. An empty one would measure the page for its place all the same.
+      keepMounted={matches.length > 0}
       // Above the field while the keypad is open under it.
       position={keypadOpen ? 'top-start' : 'bottom-start'}
       onOptionSubmit={(pattern) => replace(0, value.length, pattern)}

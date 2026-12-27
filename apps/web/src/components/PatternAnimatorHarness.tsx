@@ -78,7 +78,6 @@ import {
   TimelineIcon,
   BeatBackIcon,
   BeatForwardIcon,
-  BirdViewIcon,
   ClubPropIcon,
   DeleteIcon,
   DropdownIcon,
@@ -88,11 +87,7 @@ import {
   ExportIcon,
   FrameBackIcon,
   FrameForwardIcon,
-  FrogViewIcon,
-  FrontViewIcon,
-  SideViewIcon,
   FullscreenIcon,
-  JugglersViewIcon,
   LayersIcon,
   MetronomeIcon,
   PauseIcon,
@@ -111,6 +106,13 @@ import {
   ThrowMovesIcon,
   type Icon,
 } from '../icons'
+import {
+  BirdViewIcon,
+  FrogViewIcon,
+  FrontViewIcon,
+  SideViewIcon,
+  JugglersViewIcon,
+} from '../iconSets'
 import {
   withChoreoPoint,
   PatternAnimator,

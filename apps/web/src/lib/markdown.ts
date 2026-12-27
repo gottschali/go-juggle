@@ -7,7 +7,7 @@ import {
 } from 'marked'
 import markedFootnote from 'marked-footnote'
 import { appHref } from '../appRegistry'
-import { markdownIcons } from '../icons'
+import { markdownIcons } from '../iconSets'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'

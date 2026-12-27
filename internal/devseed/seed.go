@@ -101,6 +101,11 @@ var seedLists = []struct {
 	},
 }
 
+// weeklyPattern is a community siteswap the built-in data does not have, dated
+// a month back. Everything else in the catalog is as old as the database, and
+// the trick of the week is picked from what was public before the week began.
+const weeklyPattern = "63344"
+
 // Run migrates the database at dsn, loads the built-in data, then seeds
 // the dev data.
 func Run(ctx context.Context, dsn string) error {
@@ -133,6 +138,9 @@ func Run(ctx context.Context, dsn string) error {
 	system, err := s.User(ctx, builtin.SystemEmail, "", true)
 	if err != nil {
 		return fmt.Errorf("seed system account: %w", err)
+	}
+	if err := s.weeklyTrick(ctx, system.ID); err != nil {
+		return fmt.Errorf("seed trick of the week: %w", err)
 	}
 	var users []dbgen.User
 	for _, u := range TestUsers {
@@ -223,6 +231,29 @@ type seeder struct {
 	*builtin.Seeder
 	pool   *pgxpool.Pool
 	tricks *service.TrickService
+}
+
+// weeklyTrick adds weeklyPattern to the community catalog.
+func (s *seeder) weeklyTrick(ctx context.Context, community pgtype.UUID) error {
+	public, err := s.Q.ListPublicTricksForPatterns(ctx, []string{weeklyPattern})
+	if err != nil {
+		return fmt.Errorf("look up %s: %w", weeklyPattern, err)
+	}
+	if len(public) > 0 {
+		return nil
+	}
+	siteswapID, err := service.GetOrCreateSiteswap(ctx, s.Q, weeklyPattern)
+	if err != nil {
+		return err
+	}
+	earlier := *s.Seeder
+	earlier.Now.Time = s.Now.Time.AddDate(0, -1, 0)
+	trick, err := earlier.Trick(ctx, community, "", siteswapID, nil, nil)
+	if err != nil {
+		return err
+	}
+	_, err = s.Q.PromoteBuiltinCommunityTrick(ctx, dbgen.PromoteBuiltinCommunityTrickParams{ID: trick.ID, Community: community})
+	return err
 }
 
 // devTricks seeds the dev user's example tricks and returns their ids by

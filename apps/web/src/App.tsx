@@ -1,19 +1,19 @@
 import {
   ActionIcon,
   AppShell,
+  Box,
   Anchor,
   Burger,
   Group,
   NavLink,
   ScrollArea,
   Text,
-  Title,
   Tooltip,
 } from '@mantine/core'
-import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { useDisclosure, useHotkeys, useLocalStorage } from '@mantine/hooks'
 import { AdminIcon } from './icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   apps,
   homeLink,
@@ -25,13 +25,15 @@ import {
 } from './appRegistry'
 import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
 import { AppBetaMark } from './components/ExperimentalRibbon'
+import { HeaderBrand } from './components/HeaderBrand'
 import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
 import { OwnAvatar } from './components/UserAvatar'
 import { PageFooter } from './components/PageFooter'
+import { PageScroll } from './components/PageScroll'
+import { Deferred } from './components/Deferred'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
 import { ActiveSessionProvider } from './context/ActiveSessionProvider'
-import { GuidedTour } from './components/GuidedTour'
 import { JugglingLoaderSuspense } from './components/JugglingLoader'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { MilestoneCelebrationHost } from './pages/profile/MilestoneCelebrationHost'
@@ -41,24 +43,30 @@ import { SearchButton } from './components/SearchButton'
 import { HeaderNotifications } from './components/NotificationsMenu'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
+import { useKeyPressed } from './hooks/useKeyPressed'
 import { useAppBadge } from './hooks/useAppBadge'
 import { useUpdateOnPageChange } from './hooks/useUpdateOnPageChange'
 import { startBadgeSync, stopBadgeSync } from './lib/badgeSync'
 import { renewSubscription } from './lib/push'
+import { shellContentHeight, shellHeader, shellNavbar, shellPadding } from './shellLayout'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 
 // The search palette, Ctrl+K included, is a chunk of its own, fetched as the
-// shell mounts.
+// shell mounts, or on a phone once search is opened or a key shows that it
+// has a keyboard.
 const AppSpotlight = lazy(() => import('./components/AppSpotlight'))
+
+// Signed in only, so signed out does without its code.
+const GuidedTour = lazy(() =>
+  import('./components/GuidedTour').then((m) => ({ default: m.GuidedTour })),
+)
 
 // The dev account switch, in a development build only: a production build
 // drops the branch, and so the chunk.
 const DevAccountMenu = import.meta.env.DEV
   ? lazy(() => import('./components/DevAccountMenu'))
   : null
-
-const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 /** Only shown to admins. */
 const adminLink: AppMeta = {
@@ -127,6 +135,42 @@ function NavGroupLink({ group, onNavigate }: { group: NavGroup; onNavigate: () =
   )
 }
 
+/** What the navbar holds: the search and the links. */
+function NavbarContent({
+  isAdmin,
+  onSearch,
+  onNavigate,
+}: {
+  isAdmin: boolean
+  onSearch: () => void
+  onNavigate: () => void
+}) {
+  const location = useLocation()
+  return (
+    <>
+      <AppShell.Section mb="sm">
+        <SearchButton onClick={onSearch} />
+      </AppShell.Section>
+      <AppShell.Section component={ScrollArea} grow>
+        {[homeLink, ...(isAdmin ? [adminLink] : [])].map((link) => (
+          <NavLink
+            key={link.to}
+            component={Link}
+            to={link.to}
+            label={link.label}
+            leftSection={<link.Icon size={18} />}
+            onClick={onNavigate}
+            active={location.pathname === link.to}
+          />
+        ))}
+        {navGroups.map((group) => (
+          <NavGroupLink key={group.id} group={group} onNavigate={onNavigate} />
+        ))}
+      </AppShell.Section>
+    </>
+  )
+}
+
 function App() {
   const { t } = useTranslation()
   const [opened, { toggle, open, close }] = useDisclosure()
@@ -137,6 +181,7 @@ function App() {
   const [desktopOpened, setDesktopOpened] = useLocalStorage({
     key: 'navbar-desktop-opened',
     defaultValue: true,
+    getInitialValueInEffect: false,
   })
   useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
   const location = useLocation()
@@ -151,6 +196,11 @@ function App() {
   )
   const meQuery = useCurrentUser()
   const [searchRequests, setSearchRequests] = useState(0)
+  const requestSearch = () => setSearchRequests((n) => n + 1)
+  const keyPressed = useKeyPressed()
+  const withSearch = !drawer || keyPressed || searchRequests > 0
+  // Until the palette is there to listen for its shortcut itself.
+  useHotkeys(withSearch ? [] : [['mod+K', requestSearch]])
   // Signed in, this browser's push subscription (if any) is sent again,
   // under the account now signed in.
   const userId = meQuery.data?.id
@@ -168,27 +218,37 @@ function App() {
   useAppBadge()
   useUpdateOnPageChange()
 
+  const navbarContent = (
+    <NavbarContent
+      isAdmin={Boolean(meQuery.data?.isAdmin)}
+      onSearch={() => {
+        close()
+        requestSearch()
+      }}
+      onNavigate={close}
+    />
+  )
+
   return (
     <ActiveSessionProvider>
-      {/* A new page opens at its top; back and forward return to where it was left. */}
-      <ScrollRestoration />
+      <PageScroll />
       {userId && <MilestoneCelebrationHost key={userId} />}
       <ColorSchemeSync />
-      <Suspense fallback={null}>
-        <AppSpotlight
-          extraPages={meQuery.data?.isAdmin ? [adminLink] : []}
-          openRequests={searchRequests}
-        />
-      </Suspense>
+      {withSearch ? (
+        <Suspense fallback={null}>
+          <AppSpotlight
+            extraPages={meQuery.data?.isAdmin ? [adminLink] : []}
+            openRequests={searchRequests}
+          />
+        </Suspense>
+      ) : null}
       <AppShell
-        // 64px of bar below whatever the notch takes (theme.module.css).
-        header={{ height: 'calc(4rem + env(safe-area-inset-top))' }}
+        header={shellHeader}
         navbar={{
-          width: 260,
-          breakpoint: 'sm',
+          ...shellNavbar,
           collapsed: { mobile: !opened, desktop: !desktopOpened },
         }}
-        padding="md"
+        padding={shellPadding}
       >
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
@@ -200,23 +260,9 @@ function App() {
                 aria-label={t('app.toggleNavigation')}
               />
               <Group gap="xs" wrap="nowrap" miw={0}>
-                <Anchor
-                  component={Link}
-                  to="/"
-                  c="inherit"
-                  underline="never"
-                  aria-label={t('common.goJuggle')}
-                >
-                  <Group gap="xs" wrap="nowrap">
-                    {/* The link's own label names it, wherever the title is hidden. */}
-                    <img src={faviconUrl} alt="" width={24} height={24} />
-                    {/* On a phone, inside an app, the logo alone leads home: the bar
-                        also holds the app's name and any session or sync marker. */}
-                    <Title order={3} visibleFrom={currentApp ? 'sm' : undefined}>
-                      {t('common.goJuggle')}
-                    </Title>
-                  </Group>
-                </Anchor>
+                {/* On a phone, inside an app, the logo alone leads home: the bar
+                    also holds the app's name and any session or sync marker. */}
+                <HeaderBrand compact={Boolean(currentApp)} />
                 <AppBetaMark />
                 {currentApp ? (
                   <Group gap={6} wrap="nowrap" miw={0}>
@@ -275,47 +321,26 @@ function App() {
         </AppShell.Header>
 
         <AppShell.Navbar>
-          <AppShell.Section mb="sm">
-            <SearchButton
-              onClick={() => {
-                close()
-                setSearchRequests((n) => n + 1)
-              }}
-            />
-          </AppShell.Section>
-          <AppShell.Section component={ScrollArea} grow>
-            <NavLink
-              component={Link}
-              to={homeLink.to}
-              label={homeLink.label}
-              leftSection={<homeLink.Icon size={18} />}
-              onClick={close}
-              active={location.pathname === homeLink.to}
-            />
-            {meQuery.data?.isAdmin ? (
-              <NavLink
-                component={Link}
-                to={adminLink.to}
-                label={adminLink.label}
-                leftSection={<adminLink.Icon size={18} />}
-                onClick={close}
-                active={location.pathname === adminLink.to}
-              />
-            ) : null}
-            {navGroups.map((group) => (
-              <NavGroupLink key={group.id} group={group} onNavigate={close} />
-            ))}
-          </AppShell.Section>
+          {/* After the page for a drawer, which starts closed: it is half of
+              what the first paint would otherwise wait for. */}
+          {drawer ? <Deferred>{navbarContent}</Deferred> : navbarContent}
         </AppShell.Navbar>
 
         <AppShell.Main>
           {/* Pages are imported on demand (see main.tsx), so the shell is up
               while the one being opened arrives. */}
-          <JugglingLoaderSuspense message={t('common.loading')}>
-            <Outlet />
-          </JugglingLoaderSuspense>
+          {/* A screen tall at least, so the footer isn't seen moving down as a page fills. */}
+          <Box mih={shellContentHeight}>
+            <JugglingLoaderSuspense message={t('common.loading')}>
+              <Outlet />
+            </JugglingLoaderSuspense>
+          </Box>
           <PageFooter />
-          {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}
+          {meQuery.data ? (
+            <Suspense fallback={null}>
+              <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} />
+            </Suspense>
+          ) : null}
         </AppShell.Main>
       </AppShell>
     </ActiveSessionProvider>

@@ -1,5 +1,6 @@
 import { Button, Collapse, Group, Paper, Stack, Text } from '@mantine/core'
-import { PracticeLogIcon, ProgressionIcon, propIcons } from '../icons'
+import { PracticeLogIcon, ProgressionIcon } from '../icons'
+import { propIcons } from '../iconSets'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useState } from 'react'
 import { trickQueries } from '../api/tricks'

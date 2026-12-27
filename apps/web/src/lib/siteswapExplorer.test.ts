@@ -6,6 +6,7 @@ import {
   isValidVanilla,
   landingPermutation,
   orbitsOf,
+  plainSiteswap,
 } from './siteswapExplorer'
 
 describe('validity and properties', () => {
@@ -13,6 +14,14 @@ describe('validity and properties', () => {
     expect(isValidVanilla([5, 3, 1])).toBe(true)
     expect(isValidVanilla([4, 4, 1])).toBe(true)
     expect(isValidVanilla([3])).toBe(true)
+  })
+
+  it('reads a valid plain siteswap, and nothing else', () => {
+    expect(plainSiteswap(' 531 ')).toEqual([5, 3, 1])
+    expect(plainSiteswap('b1')).toEqual([11, 1])
+    for (const other of ['', '543', '(4,4)', '[43]23', '<3p|3p>', '5 3 1', 'z']) {
+      expect(plainSiteswap(other), other).toBeNull()
+    }
   })
 
   it('rejects landing collisions', () => {

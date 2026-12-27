@@ -23,6 +23,14 @@ import {
   type BlogPostInfo,
 } from './src/lib/blogPost.ts'
 import { parseHelpArticle } from './src/lib/helpArticle.ts'
+import {
+  iconWeights,
+  LANDING_FILE,
+  prerender,
+  singleId,
+  startInSteps,
+  startupChunks,
+} from './vite/startup.ts'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -388,18 +396,20 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      iconWeights(),
+      singleId(),
+      startInSteps(),
       jifSchema(),
       glossary(),
       help(),
       blog(),
       versionFile({ version, commit, builtAt }),
+      prerender([glossary(), help(), blog()]),
       VitePWA({
         registerType: 'autoUpdate',
-        // Register the service worker from a registerSW.js file at the app
-        // root (no workbox-window dependency). Not inline: the server's
-        // Content-Security-Policy allows no inline script. Deferred, so it
-        // does not hold up the first paint.
-        injectRegister: 'script-defer',
+        // The app registers it itself, once the page has settled
+        // (src/lib/serviceWorker.ts).
+        injectRegister: false,
         manifest: {
           // Keep the existing identity (the default start_url) explicit for navigator.install().
           id: base,
@@ -485,8 +495,14 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['*.{html,js,svg,png}', 'assets/**/*.{js,css,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           // The blog's images are a post's, not the app's: fetched when
-          // the post is read (runtimeCaching below).
-          globIgnores: ['mockServiceWorker.js', `${BLOG_ASSETS}**`, '**/vision_wasm_internal*'],
+          // the post is read (runtimeCaching below). The prerendered pages
+          // are only for a visit that comes from the server.
+          globIgnores: [
+            'mockServiceWorker.js',
+            LANDING_FILE,
+            `${BLOG_ASSETS}**`,
+            '**/vision_wasm_internal*',
+          ],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick, and the periodic sync that
           // keeps the app icon's badge current.
@@ -593,6 +609,7 @@ export default defineConfig(({ mode }) => {
             asset.originalFileNames.some((file) => file.startsWith(BLOG_IMAGES_SOURCE))
               ? `${BLOG_ASSETS}[name]-[hash][extname]`
               : 'assets/[name]-[hash][extname]',
+          codeSplitting: { groups: startupChunks },
         },
       },
     },
@@ -628,6 +645,8 @@ export default defineConfig(({ mode }) => {
               '@phosphor-icons/react/dist/icons/InstagramLogo',
               '@phosphor-icons/react/dist/icons/YoutubeLogo',
               '@phosphor-icons/react/dist/icons/EyeSlash',
+              '@tanstack/react-query-persist-client',
+              'nuqs/adapters/react-router/v7',
             ],
           },
           test: {
@@ -637,6 +656,8 @@ export default defineConfig(({ mode }) => {
             // locally). .storybook/preview.tsx resets what is global to the
             // page between stories.
             isolate: false,
+            // A story's own waits go up to 10s, one after the other.
+            testTimeout: 30_000,
             browser: {
               enabled: true,
               // Mantine's transitions are instant then (.storybook/preview.tsx).

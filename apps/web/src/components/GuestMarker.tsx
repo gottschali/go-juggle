@@ -6,8 +6,8 @@ import { statsQueries } from '../api/stats'
 import type { User } from '../api/types'
 import { GuestIcon } from '../icons'
 import { reminderDue } from '../lib/guestReminder'
-import { MergeGuestForm } from './MergeGuestForm'
-import { UpgradeForm } from './UpgradeForm'
+import { MergeGuestForm, UpgradeForm } from './lazyForms'
+import { ModalSuspense } from './ModalSuspense'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 
@@ -79,10 +79,14 @@ export function GuestMarker({ user }: { user: User }) {
         </Popover>
       </Indicator>
       <Modal opened={opened} onClose={close} title={t('account.keepYour')}>
-        <UpgradeForm onDone={close} />
+        <ModalSuspense>
+          <UpgradeForm onDone={close} />
+        </ModalSuspense>
       </Modal>
       <Modal opened={loggingIn} onClose={closeLogin} title={t('common.logIn')}>
-        <MergeGuestForm onDone={closeLogin} />
+        <ModalSuspense>
+          <MergeGuestForm onDone={closeLogin} />
+        </ModalSuspense>
       </Modal>
     </>
   )

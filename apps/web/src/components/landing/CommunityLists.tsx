@@ -1,5 +1,6 @@
 import { Anchor, Grid, Group, SimpleGrid, Stack, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { listQueries } from '../../api/lists'
 import { trickLabel } from '../../api/tricks'
@@ -8,7 +9,7 @@ import { OnwardIcon } from '../../icons'
 import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
 import { trickHref } from '../../lib/routes'
 import { PatternPreview } from '../PatternPreview'
-import { ListCard } from '../TrickListsPanel'
+import { ListCard } from '../ListCard'
 import { useTranslation } from 'react-i18next'
 
 /** How many lists the section shows, and how many of each list's tricks. */
@@ -53,10 +54,16 @@ function ListTricks({ list }: { list: TrickList }) {
   )
 }
 
-/** The community's most popular public lists, a few of their tricks, and the way to more. */
-export function CommunityLists() {
+/**
+ * The community's most popular public lists, a few of their tricks, and the
+ * way to more; `loading` until they are here.
+ */
+export function CommunityLists({ loading = null }: { loading?: ReactNode }) {
   const { t } = useTranslation()
-  const { data } = useQuery(listQueries.discover({ sort: 'popular', limit: LISTS, offset: 0 }))
+  const { data, isPending } = useQuery(
+    listQueries.discover({ sort: 'popular', limit: LISTS, offset: 0 }),
+  )
+  if (isPending) return loading
   if (!data?.lists.length) return null
   return (
     <Stack gap="sm">

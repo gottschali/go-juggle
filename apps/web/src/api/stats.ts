@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Activity, StatsSummary } from './types'
+import { isoDate } from '../lib/dateFormat'
 
 /** Totals across all of the current user's practice. */
 export const fetchStatsSummary = async (): Promise<StatsSummary> =>
@@ -8,10 +9,6 @@ export const fetchStatsSummary = async (): Promise<StatsSummary> =>
 
 /** The browser's IANA time zone, which practice days are counted in. */
 export const localTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-
-/** A local date as YYYY-MM-DD. */
-export const isoDate = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Practice per local day from `from` through `to`, plus the current streak. */
 export const fetchActivity = async (from: Date, to: Date): Promise<Activity> =>

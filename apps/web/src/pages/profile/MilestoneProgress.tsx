@@ -1,12 +1,13 @@
 import { Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import type { Achievement, AchievementCandidate } from '../../api/achievements'
 import { formatDuration } from '../../lib/duration'
+import { lazyDateFormat } from '../../lib/dateFormat'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 
 type Journey = NonNullable<AchievementCandidate['journey']>
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const checkpointDate = new Intl.DateTimeFormat(undefined, {
+const date = lazyDateFormat({ dateStyle: 'medium' })
+const checkpointDate = lazyDateFormat({
   month: 'short',
   day: 'numeric',
   hour: 'numeric',

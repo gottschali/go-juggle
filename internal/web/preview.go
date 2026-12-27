@@ -309,9 +309,9 @@ func blogPostPreview(r *http.Request, files http.FileSystem) *preview {
 	return nil
 }
 
-// serveIndexWithHead writes index.html with head in place of its <title>.
-func serveIndexWithHead(w http.ResponseWriter, files http.FileSystem, head string) error {
-	f, err := files.Open("/index.html")
+// servePageWithHead writes a page's file with head in place of its <title>.
+func servePageWithHead(w http.ResponseWriter, files http.FileSystem, file, head string) error {
+	f, err := files.Open(file)
 	if err != nil {
 		return err
 	}

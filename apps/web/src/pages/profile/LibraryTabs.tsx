@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { trickLabel, trickQueries } from '../../api/tricks'
 import { listQueries } from '../../api/lists'
 import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
-import { TrickCard } from '../../components/TrickTable'
+import { TrickCard } from '../../components/TrickCard'
 import { PatternPreview } from '../../components/PatternPreview'
 import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
 import {

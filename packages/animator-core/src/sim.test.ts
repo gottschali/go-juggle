@@ -49,6 +49,28 @@ describe('buildSim + sampleTrack (531, cascade-shaped choreo)', () => {
   })
 })
 
+describe('buildSim run for no longer than its loop', () => {
+  it.each([
+    ['3', CASCADE_3],
+    ['531', P531],
+  ])('moves %s as a longer sim does', (_, input) => {
+    const opts = { dwellBeats: 1.3, spec: specFromChoreo(input, cascadeChoreo, 2), tempo: 4 }
+    const { sim: long } = buildSim(input, opts)
+    const { sim: short } = buildSim(input, { ...opts, minBeats: 0 })
+    expect(short.loop.start).toBe(long.loop.start)
+    expect(short.loop.len).toBeLessThan(long.loop.len)
+    expect(checkSeamlessLoop(short, 1 / 4)).toEqual([])
+    for (let t = short.loop.start; t < short.loop.start + short.loop.len; t += 0.25) {
+      for (const tracks of ['ballSegs', 'handSegs'] as const) {
+        short[tracks].forEach((segs, i) => {
+          const there = sampleTrack(long[tracks][i], t, 1 / 4)
+          sampleTrack(segs, t, 1 / 4).forEach((v, axis) => expect(v).toBeCloseTo(there[axis], 6))
+        })
+      }
+    }
+  })
+})
+
 describe('buildSim warnings', () => {
   it('flags reach-budget violations from the choreo function', () => {
     const farChoreo: ChoreoFn = (hand) => {

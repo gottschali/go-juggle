@@ -1,6 +1,6 @@
 import { Group, Select, Text, type SelectProps } from '@mantine/core'
 import { useUncontrolled } from '@mantine/hooks'
-import { listIcons } from '../icons'
+import { listIcons } from '../iconSets'
 import { ListIcon } from './ListIcon'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'

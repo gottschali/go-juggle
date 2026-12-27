@@ -1,24 +1,26 @@
 import { Box, Group, Paper, Stack, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { addCommunityTrick, trickQueries } from '../../api/tricks'
 import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
 import { invalidateTrickLibrary } from '../../lib/invalidate'
 import { failedText } from '../../lib/translationText'
-import { CommunityLibraryAction } from '../CommunityCatalogPanel'
+import { CommunityLibraryAction } from '../CommunityLibraryAction'
 import { PatternPreview } from '../PatternPreview'
 import stretched from '../StretchedLink.module.css'
-import { TrickCard } from '../TrickTable'
+import { TrickCard } from '../TrickCard'
 import { useTranslation } from 'react-i18next'
 
 /**
  * The community's trick of the week, juggled beside its card, with the way
- * into the library. Nothing while the community has no trick to pick.
+ * into the library. Nothing while the community has no trick to pick, and
+ * `loading` until that is known.
  */
-export function TrickOfTheWeek() {
+export function TrickOfTheWeek({ loading = null }: { loading?: ReactNode }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const options = trickQueries.weekly()
-  const { data } = useQuery(options)
+  const { data, isPending } = useQuery(options)
   const add = useMutation({
     mutationFn: addCommunityTrick,
     meta: { errorTitle: failedText('add', t('tricks.theTrick')), startsGuest: true },
@@ -30,6 +32,7 @@ export function TrickOfTheWeek() {
       invalidateTrickLibrary(queryClient)
     },
   })
+  if (isPending) return loading
   if (!data) return null
   const { trick, inLibrary, archived } = data
   return (

@@ -548,7 +548,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // grey), the clamped handles p0->c0 / p3->c1 (cyan) with amber control-point
   // markers, the reach-damped-away tail c0->c0Raw (faint cyan), and pink
   // velocity arrows for the catch/throw flight velocities. Rebuilt on setSim
-  // and on the debug rising edge; static line/mesh objects, not per-frame work.
+  // while debug is on, and on its rising edge; static line/mesh objects, not per-frame work.
   // Like the editor paths, the tangents shown use the tempo at rebuild time.
   const debugGroup = new THREE.Group()
   scene.add(debugGroup)
@@ -578,7 +578,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const rebuildDebugOverlay = () => {
     clearDebugOverlay()
     const s = sim
-    if (!s) return
+    // Off, nobody sees it: switching it on builds it (tick).
+    if (!s || !opts.debug) return
     const beatDur = 1 / simTempo(s, opts.tempo)
     const chord: number[] = []
     const handleSeg: number[] = []

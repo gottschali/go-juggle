@@ -28,5 +28,16 @@ export const TwoCriteria: Story = {
   },
 }
 
+/** Opened with the keyboard, a dropdown starts at its current choice, not at its top. */
+export const OpenedWithTheKeyboard: Story = {
+  args: { value: [{ key: 'period', direction: 'desc' }] },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    canvas.getAllByRole('combobox')[0].focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const chosen = canvasElement.ownerDocument.querySelector('[data-combobox-selected]')
+    await expect(chosen).toHaveTextContent('Period')
+  },
+}
+
 /** Nothing picked: only the fixed notation tiebreaker applies. */
 export const Empty: Story = { args: { value: [] } }

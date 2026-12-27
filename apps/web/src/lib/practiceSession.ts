@@ -1,11 +1,12 @@
 import type { PracticeLog, PracticeSession } from '../api/types'
 import i18next from 'i18next'
+import { lazyDateFormat } from './dateFormat'
 
 type SessionTimes = Pick<PracticeSession, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedSeconds'>
 
 const ms = (iso: string) => new Date(iso).getTime()
 
-const sessionDateTime = new Intl.DateTimeFormat(undefined, {
+const sessionDateTime = lazyDateFormat({
   weekday: 'short',
   year: 'numeric',
   month: 'short',

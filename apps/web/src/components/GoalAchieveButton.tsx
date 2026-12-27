@@ -9,9 +9,10 @@ import { AchievedIcon } from '../icons'
 import { isStatGoal } from '../lib/goals'
 import { invalidateGoals } from '../lib/invalidate'
 import { useTranslation } from 'react-i18next'
+import { isoDate } from '../lib/dateFormat'
 
 /** Today as a date input's value, in local time. */
-const today = () => new Date().toLocaleDateString('sv')
+const today = () => isoDate(new Date())
 
 /**
  * Ticks a goal off. A custom goal is ticked off on the day it was done,
