@@ -5,8 +5,7 @@ import { trickLabel, trickQueries } from '../../api/tricks'
 import { listQueries } from '../../api/lists'
 import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
 import { TrickCard } from '../../components/TrickCard'
-import { PatternPreview } from '../../components/PatternPreview'
-import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
+import { TrickPatternPreview } from '../../components/TrickPatternPreview'
 import {
   DEFAULT_TABLE_PAGE_SIZE,
   pageCountOf,
@@ -87,13 +86,7 @@ export function TricksTab() {
       }}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
       renderCardAside={({ trick }) =>
-        trick.siteswap ? (
-          <PatternPreview
-            pattern={trick.siteswap}
-            motion={fromTrickAnimation(trick.animation, trick.prop)}
-            prop={trickAnimatorProp(trick.animation, trick.prop)}
-          />
-        ) : null
+        trick.siteswap ? <TrickPatternPreview trick={trick} /> : null
       }
       columns={[
         {

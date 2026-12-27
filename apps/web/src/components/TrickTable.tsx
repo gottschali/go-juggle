@@ -7,7 +7,6 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
-import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { DEFAULT_TABLE_PAGE_SIZE, pageCountOf, pageSliceOf, TABLE_PAGE_SIZES } from '../lib/paging'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
@@ -22,7 +21,7 @@ import {
   type TrickRow,
 } from '../lib/trickFilter'
 import { ErrorAlert } from './ErrorAlert'
-import { PatternPreview } from './PatternPreview'
+import { TrickPatternPreview } from './TrickPatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickCard } from './TrickCard'
 import { TrickFilterBar } from './TrickFilterBar'
@@ -278,13 +277,7 @@ export function TrickTable({
           />
         )}
         renderCardAside={({ trick }) =>
-          trick.siteswap ? (
-            <PatternPreview
-              pattern={trick.siteswap}
-              motion={fromTrickAnimation(trick.animation, trick.prop)}
-              prop={trickAnimatorProp(trick.animation, trick.prop)}
-            />
-          ) : null
+          trick.siteswap ? <TrickPatternPreview trick={trick} /> : null
         }
         highlighted={picked ? ({ trick }) => picked.has(trick.id) : undefined}
         idAccessor={(r) => r.trick.id}

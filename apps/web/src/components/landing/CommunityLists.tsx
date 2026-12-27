@@ -6,9 +6,9 @@ import { listQueries } from '../../api/lists'
 import { trickLabel } from '../../api/tricks'
 import type { TrickList } from '../../api/types'
 import { OnwardIcon } from '../../icons'
-import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
+import { shownWith } from '../../lib/animatorSettings'
 import { trickHref } from '../../lib/routes'
-import { PatternPreview } from '../PatternPreview'
+import { TrickPatternPreview } from '../TrickPatternPreview'
 import { ListCard } from '../ListCard'
 import { useTranslation } from 'react-i18next'
 
@@ -28,7 +28,9 @@ const samples: Record<string, string[]> = {
 /** A few of a list's tricks, each juggled above its link. */
 function ListTricks({ list }: { list: TrickList }) {
   const { data } = useQuery(listQueries.entries(list.id))
-  const tricks = (data ?? []).flatMap((entry) => (entry.trick ? [entry.trick] : []))
+  const tricks = (data ?? []).flatMap((entry) =>
+    entry.trick ? [shownWith(entry.trick, list.prop)] : [],
+  )
   const picked = samples[list.name]
   const shown = picked
     ? picked.flatMap((name) => tricks.find((trick) => trick.name === name) ?? [])
@@ -37,15 +39,13 @@ function ListTricks({ list }: { list: TrickList }) {
     <SimpleGrid cols={TRICKS} spacing="xs">
       {shown.map((trick) => (
         <Stack key={trick.id} gap={4} align="center">
-          {trick.siteswap ? (
-            <PatternPreview
-              pattern={trick.siteswap}
-              motion={fromTrickAnimation(trick.animation, trick.prop)}
-              prop={trickAnimatorProp(trick.animation, trick.prop)}
-              size={80}
-            />
-          ) : null}
-          <Anchor component={Link} to={trickHref(trick.id, list.id)} size="sm" ta="center">
+          {trick.siteswap ? <TrickPatternPreview trick={trick} size={80} /> : null}
+          <Anchor
+            component={Link}
+            to={trickHref(trick.id, list.id, list.prop)}
+            size="sm"
+            ta="center"
+          >
             {trickLabel(trick)}
           </Anchor>
         </Stack>
