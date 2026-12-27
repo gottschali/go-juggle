@@ -371,10 +371,16 @@ export function choreographyChoices() {
  * it is written.
  */
 export function presetsFor(pattern: string): { value: string; label: string }[] {
-  const key = notationKey(pattern)
   return Object.entries(PRESETS)
-    .filter(([, p]) => !p.auto?.pattern || notationKey(p.auto.pattern) === key)
+    .filter(([value]) => fittingPreset(value, pattern) === value)
     .map(([value, p]) => ({ value, label: p.label }))
+}
+
+/** `preset` where it fits `pattern` (presetsFor), else the default rather than animate it badly. */
+export function fittingPreset(preset: string, pattern: string): string {
+  if (!(preset in PRESETS)) return ANIMATOR_DEFAULTS.preset
+  const own = PRESETS[preset].auto?.pattern
+  return !own || notationKey(own) === notationKey(pattern) ? preset : ANIMATOR_DEFAULTS.preset
 }
 
 /**

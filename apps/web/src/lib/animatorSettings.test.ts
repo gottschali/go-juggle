@@ -10,6 +10,7 @@ import {
   notationKey,
   toTrickAnimation,
   patternAnimatorHref,
+  fittingPreset,
   presetsFor,
   readAnimatorSettings,
   withPreset,
@@ -168,6 +169,15 @@ describe('notationKey', () => {
   it('keeps apart what differs', () => {
     expect(notationKey('(4,2x)(4,2x)')).not.toBe(notationKey('(4,2x)*'))
     expect(notationKey('423')).not.toBe(notationKey('42T3'))
+  })
+})
+
+describe('fittingPreset', () => {
+  it('keeps a preset that fits the pattern, else falls back to the default', () => {
+    expect(fittingPreset('factory', '42')).toBe('factory')
+    expect(fittingPreset('factory', '24')).toBe('factory')
+    expect(fittingPreset('factory', '531')).toBe(ANIMATOR_DEFAULTS.preset)
+    expect(fittingPreset('gone', '531')).toBe(ANIMATOR_DEFAULTS.preset)
   })
 })
 

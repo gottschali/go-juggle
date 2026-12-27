@@ -1,5 +1,5 @@
 import type { Trick } from '../api/types'
-import { fromTrickAnimation } from '../lib/animatorSettings'
+import { fittingPreset, fromTrickAnimation } from '../lib/animatorSettings'
 import { PatternPreview } from './PatternPreview'
 
 /**
@@ -16,6 +16,7 @@ export function TrickPatternPreview({
   figure?: boolean
 }) {
   if (!trick.siteswap) return null
-  const motion = fromTrickAnimation(trick.animation, trick.prop)
+  const settings = fromTrickAnimation(trick.animation, trick.prop)
+  const motion = { ...settings, preset: fittingPreset(settings.preset, trick.siteswap) }
   return <PatternPreview pattern={trick.siteswap} motion={motion} prop={motion.prop} {...view} />
 }
