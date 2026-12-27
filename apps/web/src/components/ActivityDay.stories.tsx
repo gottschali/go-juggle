@@ -1,16 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { activity, milestoneGoal, signedIn } from '../../.storybook/msw-handlers'
+import { activity, milestoneGoal, practiceLogs, signedIn } from '../../.storybook/msw-handlers'
 import { ActivityDay } from './ActivityDay'
 
-const today = new Date()
+// The day of the log the first story looks for: minutes old, so yesterday's
+// just after midnight.
+const practiced = new Date(practiceLogs[1].performedAt)
 
 const meta = {
   component: ActivityDay,
   tags: ['ai-generated'],
   args: {
-    date: today,
-    day: { date: today.toLocaleDateString('sv'), logs: 3, sessions: 1, seconds: 1500 },
+    date: practiced,
+    day: { date: practiced.toLocaleDateString('sv'), logs: 3, sessions: 1, seconds: 1500 },
     achievements: [],
     onClose: fn(),
   },
@@ -37,7 +39,7 @@ export const GoalAchieved: Story = { args: { achievements: activity().achievemen
 export const MilestoneReached: Story = {
   args: {
     achievements: [
-      { date: today.toLocaleDateString('sv'), goal: milestoneGoal },
+      { date: practiced.toLocaleDateString('sv'), goal: milestoneGoal },
       ...activity().achievements,
     ],
   },
