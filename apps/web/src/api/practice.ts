@@ -14,8 +14,10 @@ import type {
   PracticeLog,
   PracticeSession,
   PyramidRun,
+  RecordingResult,
   SuggestedTrick,
   TrickConstraints,
+  UnsortedRuns,
 } from './types'
 import { signedInRead } from '../lib/session'
 
@@ -143,6 +145,32 @@ export const setSessionConstraints = async (
 export const deletePracticeSession = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-sessions/${id}`)
 }
+
+/** Takes in a session a watch or another app recorded: a file of the Open Juggling Log. */
+export const importRecording = async (recording: unknown): Promise<RecordingResult> =>
+  apiClient.post('import/open-juggling-log', { json: recording }).json<RecordingResult>()
+
+/** The recorded runs whose trick is unknown, in groups, the newest session's first. */
+export const fetchUnsortedRuns = async (): Promise<UnsortedRuns[]> =>
+  apiClient.get('unsorted-runs').json<UnsortedRuns[]>()
+
+/** Logs unsorted runs of a session, by their numbers, for a trick. */
+export const sortRuns = async (
+  sessionId: string,
+  runs: number[],
+  trickId: string,
+): Promise<PracticeLog[]> =>
+  apiClient
+    .post(`practice-sessions/${sessionId}/unsorted-runs/sort`, { json: { runs, trickId } })
+    .json<PracticeLog[]>()
+
+export const discardRuns = async (sessionId: string, runs: number[]): Promise<void> => {
+  await apiClient.post(`practice-sessions/${sessionId}/unsorted-runs/discard`, { json: { runs } })
+}
+
+/** Lets a run a watch counted be a best, with the lower ones of the trick; returns the changed logs. */
+export const confirmBest = async (logId: string): Promise<PracticeLog[]> =>
+  apiClient.post(`practice-logs/${logId}/confirm-best`).json<PracticeLog[]>()
 
 export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]> =>
   apiClient.get(`practice-sessions/${sessionId}/logs`).json<PracticeLog[]>()
@@ -325,6 +353,12 @@ export const practiceQueries = {
   /** Whether a query key is one session's logs: `[practice, sessions, <id>, logs]`. */
   isSessionLogsKey: (queryKey: readonly unknown[]) =>
     queryKey.length === 4 && queryKey[1] === 'sessions' && queryKey[3] === 'logs',
+  /** The recorded runs whose trick is unknown, of every session. */
+  unsortedRuns: () =>
+    queryOptions({
+      queryKey: [...key, 'unsorted-runs'],
+      queryFn: signedInRead([], fetchUnsortedRuns),
+    }),
   /** Every read of the whole-account log feed, page size and window alike. */
   allLogs: () => [...key, 'logs'],
   /** One page of every log, newest first, by its number from 1. */

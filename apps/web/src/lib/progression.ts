@@ -30,14 +30,14 @@ export interface DayBest {
  * A log's best run read in `metric`: as logged, or converted through the
  * trick's rate. A catches log timed as well reads its own time.
  * Null when the log cannot be read that way (no rate, or a run too short
- * to convert).
+ * to convert), and for a watch's new best that nobody has confirmed.
  */
 export function logValue(
-  log: Pick<PracticeLog, 'metric' | 'maxValue' | 'durationSeconds'>,
+  log: Pick<PracticeLog, 'metric' | 'maxValue' | 'durationSeconds' | 'bestUnconfirmed'>,
   metric: Metric,
   rate: TrickRate | undefined,
 ): number | null {
-  if (log.maxValue == null) return null
+  if (log.maxValue == null || log.bestUnconfirmed) return null
   if (log.metric === metric) return log.maxValue
   if (metric === 'duration') return log.durationSeconds ?? estimatedSeconds(log.maxValue, rate)
   return estimatedCatches(log.maxValue, rate)
@@ -46,6 +46,25 @@ export function logValue(
 const localDay = (iso: string) => {
   const d = new Date(iso)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+/** One run on the chart, standing in its day's column. */
+export interface DayRun {
+  /** Local midnight of the day. */
+  t: number
+  value: number
+}
+
+/** Every log's best run read in `metric`, on its day, without those that cannot be read that way. */
+export function dayRuns(
+  logs: PracticeLog[],
+  metric: Metric,
+  rate: TrickRate | undefined,
+): DayRun[] {
+  return logs.flatMap((log) => {
+    const value = logValue(log, metric, rate)
+    return value == null ? [] : [{ t: localDay(log.performedAt).getTime(), value }]
+  })
 }
 
 /**
@@ -59,11 +78,8 @@ export function dailyBests(
   rate: TrickRate | undefined,
 ): DayBest[] {
   const byDay = new Map<number, number>()
-  for (const log of logs) {
-    const value = logValue(log, metric, rate)
-    if (value == null) continue
-    const day = localDay(log.performedAt).getTime()
-    byDay.set(day, Math.max(byDay.get(day) ?? -Infinity, value))
+  for (const { t, value } of dayRuns(logs, metric, rate)) {
+    byDay.set(t, Math.max(byDay.get(t) ?? -Infinity, value))
   }
   let record = -Infinity
   return [...byDay.entries()]

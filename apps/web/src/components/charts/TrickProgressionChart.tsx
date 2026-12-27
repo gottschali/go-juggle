@@ -2,11 +2,13 @@ import '@mantine/charts/styles.layer.css'
 import { LineChart } from '@mantine/charts'
 import { Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core'
 import { useState } from 'react'
+import { DefaultZIndexes, useXAxisScale, useYAxisScale, ZIndexLayer } from 'recharts'
 import type { Goal, Metric, PracticeLog, TrickRate } from '../../api/types'
-import { progressionColors } from '../../colors'
+import { progressionColors, themeVar } from '../../colors'
 import { formatDuration, formatMetricValue } from '../../lib/duration'
 import {
   dailyBests,
+  dayRuns,
   goalLines,
   lastDays,
   PREDICTION_MIN_R2,
@@ -15,6 +17,7 @@ import {
   progressionWindows,
   trend,
   TREND_MIN_DAYS,
+  type DayRun,
   type ProgressionWindow,
 } from '../../lib/progression'
 import { useTranslation } from 'react-i18next'
@@ -64,9 +67,25 @@ const dayFormat = lazyDateFormat({
   year: 'numeric',
 })
 
+/** A day's runs as faint dots behind the lines, which show whether its best was luck. */
+function RunDots({ runs }: { runs: DayRun[] }) {
+  const x = useXAxisScale()
+  const y = useYAxisScale()
+  if (!x || !y) return null
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.area}>
+      <g aria-hidden fill={themeVar(progressionColors.run)} fillOpacity={0.55}>
+        {runs.map((run, i) => (
+          <circle key={i} cx={x(run.t)} cy={y(run.value)} r={3} />
+        ))}
+      </g>
+    </ZIndexLayer>
+  )
+}
+
 /**
  * A trick's progress over time: the best run of each day it was
- * practised, the record those days add up to, and a dashed trend through
+ * practised, every run of those days behind it, the record those days add up to, and a dashed trend through
  * the chosen window (3 months, a year, or all of it) that runs on ahead
  * when it is rising clearly enough to predict from. The trick's "best"
  * goals are lines across it, each open one with the day the trend reaches
@@ -92,6 +111,9 @@ export function TrickProgressionChart({
   const allDays = dailyBests(logs, metric, rate)
   // The record line still counts the days before the window.
   const days = lastDays(allDays, windowDays)
+  const runs = dayRuns(logs, metric, rate).filter((r) => r.t >= (days[0]?.t.getTime() ?? 0))
+  // With one run a day, the bests are all there is.
+  const showRuns = runs.length > days.length
   // Whether the other metric has anything to show: both kinds logged, or
   // a rate that reads one as the other.
   const canSwitch = (['catches', 'duration'] as const).every(
@@ -173,7 +195,8 @@ export function TrickProgressionChart({
           data={rows}
           dataKey="t"
           withLegend
-          legendProps={{ verticalAlign: 'bottom', height: 40 }}
+          // Without a height: on a phone it takes two lines.
+          legendProps={{ verticalAlign: 'bottom' }}
           series={[
             {
               name: 'best',
@@ -186,6 +209,10 @@ export function TrickProgressionChart({
               color: progressionColors.record,
               curveType: 'stepAfter',
             },
+            // Has no line of its own: this names the dots in the legend.
+            ...(showRuns
+              ? [{ name: 'run', label: noun('run', 2, 'title'), color: progressionColors.run }]
+              : []),
             ...(showTrend
               ? [
                   {
@@ -274,7 +301,9 @@ export function TrickProgressionChart({
               )
             },
           }}
-        />
+        >
+          {showRuns ? <RunDots runs={runs} /> : null}
+        </LineChart>
       ) : (
         <Table.ScrollContainer minWidth={240} mah={height + 40}>
           <Table striped>

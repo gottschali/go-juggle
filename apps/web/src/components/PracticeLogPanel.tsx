@@ -7,7 +7,6 @@ import {
   Group,
   Menu,
   Stack,
-  Table,
   Text,
   Textarea,
   Title,
@@ -20,6 +19,7 @@ import {
   PlayIcon,
   SessionOngoingIcon,
   SessionPausedIcon,
+  SmartwatchIcon,
   SnoozeIcon,
   PlzIcon,
   TemplateIcon,
@@ -40,8 +40,8 @@ import {
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import { settingsQueries } from '../api/settings'
 import { profileQueries } from '../api/profile'
-import type { PracticeLog, PracticeSession, Trick } from '../api/types'
-import { formatDuration, formatLogValue } from '../lib/duration'
+import type { PracticeSession, Trick } from '../api/types'
+import { formatDuration } from '../lib/duration'
 import { truncate } from '../lib/text'
 import { invalidateConstraints } from '../lib/invalidate'
 import {
@@ -56,13 +56,14 @@ import { uuidv7 } from '../lib/uuid'
 import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { EntityActions } from './entity/EntityActions'
-import { practiceLogModel, sessionModel } from './entity/models'
-import { HandSideLabel } from './HandSide'
+import { sessionModel } from './entity/models'
 import { EndSessionDialog } from './EndSessionDialog'
 import { AddPastSessionButton } from './PastSessionModal'
 import { LogPracticeForm } from './LogPracticeForm'
 import { useLogRequest } from '../hooks/useLogRequest'
 import { LogTrickButton } from './LogTrickButton'
+import { NewBests } from './NewBests'
+import { UnsortedRuns, UnsortedRunsNote } from './UnsortedRuns'
 import { PlanDetail } from './PlanDetail'
 import { PlanEntries } from './PlanEntries'
 import { PracticePlans } from './PracticePlans'
@@ -72,18 +73,17 @@ import { ConstrainedNote, ReviewQueue } from './ReviewQueue'
 import { StatusMark } from './StatusMark'
 import { SessionControls } from './SessionControls'
 import { SessionlessLogs } from './SessionlessLogs'
+import { SessionLogs } from './SessionLogs'
 import { SignedOutNote } from './SignedOutNote'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { SessionLocationEditor } from '../pages/profile/SessionLocationEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConstraints'
-import { TrickPreview } from './TrickPreview'
 import { trickHref, sessionHref } from '../lib/routes'
 import { neutralColor, recordingColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun, countOf } from '../lib/noun'
-import { useTrickName } from '../hooks/useTrickName'
 import i18next from 'i18next'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
@@ -279,6 +279,7 @@ function SessionList() {
   return (
     <Stack gap="sm">
       <SignedOutNote />
+      <UnsortedRunsNote />
       {running.forgotten && running.session && running.suggestedEnd ? (
         <>
           <Alert color={warningColor} title={t('practice.log.sessionNeverEnded')}>
@@ -410,53 +411,6 @@ function SessionList() {
   )
 }
 
-const logValue = formatLogValue
-
-/** One of a session's logs: when, which trick, what was logged, and a delete button. */
-function SessionLogRow({ log, trick }: { log: PracticeLog; trick?: Trick }) {
-  const { t } = useTranslation()
-  const name = useTrickName(log, trick)
-
-  return (
-    <Table.Tr>
-      <Table.Td w={90}>
-        <Text size="xs" c="dimmed">
-          {new Date(log.performedAt).toLocaleTimeString()}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <TrickPreview trickId={log.trickId}>
-          <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-            {name}
-          </Anchor>
-        </TrickPreview>
-      </Table.Td>
-      <Table.Td>
-        <Group gap={6} wrap="nowrap">
-          <Text size="sm">{logValue(log)}</Text>
-          {log.side ? <HandSideLabel side={log.side} /> : null}
-          <UnsyncedMark id={log.id} />
-        </Group>
-      </Table.Td>
-      <Table.Td w={40}>
-        <EntityActions
-          model={practiceLogModel}
-          entity={log}
-          label={t('practice.nameLog', { name })}
-          compact
-          deleteNote={() =>
-            t('practice.log.nameLogValueLogged', {
-              name,
-              logValue: logValue(log),
-              val: new Date(log.performedAt).toLocaleTimeString(),
-            })
-          }
-        />
-      </Table.Td>
-    </Table.Tr>
-  )
-}
-
 /** Session detail: its logs (linking back to each trick), at /apps/practice-log/sessions/<id>. */
 function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted: () => void }) {
   const { t } = useTranslation()
@@ -470,6 +424,10 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   }).data
   const location = session?.location?.trim()
   const logsQuery = useSessionLogs(sessionId)
+  const unsorted = useQuery({
+    ...practiceQueries.unsortedRuns(),
+    select: (groups) => groups.some((group) => group.sessionId === sessionId),
+  }).data
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
@@ -511,7 +469,9 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
               editInMenu
               // Only an empty session can go, so no practice goes with it.
               deleteBlockedReason={() =>
-                (logsQuery.data?.length ?? 1) > 0 ? t('practice.log.emptySessionDeleted') : null
+                (logsQuery.data?.length ?? 1) > 0 || unsorted
+                  ? t('practice.log.emptySessionDeleted')
+                  : null
               }
               menuItems={() => (
                 <>
@@ -557,6 +517,11 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
             editing={editingTimes}
             onDone={() => setEditingTimes(false)}
           />
+          {session.recordedBy ? (
+            <StatusMark icon={SmartwatchIcon}>
+              {t('watch.recordedBy', { device: session.recordedBy })}
+            </StatusMark>
+          ) : null}
           {!editingTimes && (sessionPin || location || session.mapTag) && (
             <Group gap="xs">
               {sessionPin ? (
@@ -589,6 +554,10 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
       {editingLocation && (
         <SessionLocationEditor sessionId={sessionId} onClose={() => setEditingLocation(false)} />
       )}
+
+      {/* What a watch could not know: which trick a run was, and whether it counted right. */}
+      <UnsortedRuns sessionId={sessionId} />
+      <NewBests logs={logsQuery.data ?? []} tricks={tricks} />
 
       {/* The plan the session is practising: the same entries it was
           planned with, now reading their progress from the logs. */}
@@ -667,13 +636,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           {noun('log', 2, 'title')}
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
-          <Table verticalSpacing={4} highlightOnHover>
-            <Table.Tbody>
-              {logsQuery.data.map((l) => (
-                <SessionLogRow key={l.id} log={l} trick={tricks.get(l.trickId)} />
-              ))}
-            </Table.Tbody>
-          </Table>
+          <SessionLogs logs={logsQuery.data} tricks={tricks} />
         ) : (
           <Text size="xs" c="dimmed">
             {t('common.noEntityYet', { entity: noun('log', 0) })}

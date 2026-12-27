@@ -596,6 +596,11 @@ export default defineConfig(({ mode }) => {
           target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
           changeOrigin: true,
         },
+        // Where a watch looks up the addresses above.
+        '/.well-known/juggling.json': {
+          target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
+          changeOrigin: true,
+        },
       },
     },
     build: {

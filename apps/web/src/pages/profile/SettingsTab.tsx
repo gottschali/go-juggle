@@ -28,6 +28,7 @@ import { clearPersistedQueries } from '../../lib/persistedQueries'
 import { settingsQueries, updateSettings } from '../../api/settings'
 import type { Settings } from '../../api/types'
 import { UpgradeForm } from '../../components/UpgradeForm'
+import { DeviceSettings } from '../../components/DeviceSettings'
 import { PasskeySettings } from '../../components/PasskeySettings'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { AppVersionSettings } from '../../components/AppVersionSettings'
@@ -184,6 +185,12 @@ export function SettingsTab() {
               ? t('profile.settings.takeTourAgain')
               : t('profile.settings.tourRunning')}
           </Button>
+        </Stack>
+      </Paper>
+      <Paper p="md" radius="md">
+        <Stack gap="sm">
+          <Title order={5}>{t('watch.devices.title')}</Title>
+          <DeviceSettings />
         </Stack>
       </Paper>
       <AppVersionSettings />

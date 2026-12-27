@@ -395,6 +395,10 @@ export const urlParams = {
   /** The built-in trick currently open in the developer review. */
   animationReviewTrick: param('trick', parseAsString, ''),
 
+  // Connecting a watch
+  /** The code the watch shows. The name is the OAuth standard's (RFC 8628). */
+  pairingCode: param('user_code', parseAsString, ''),
+
   // PLZ siteswaps
   plzView: param('view', parseAsStringLiteral(PLZ_VIEWS), 'plz'),
 }

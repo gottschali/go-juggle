@@ -10,11 +10,11 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiUrl } from '../api/client'
-import { deletePracticeLog, practiceQueries } from '../api/practice'
+import { confirmBest, deletePracticeLog, practiceQueries } from '../api/practice'
 import { statsQueries } from '../api/stats'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
@@ -27,10 +27,12 @@ import {
   DurationIcon,
   EditIcon,
   RateIcon,
+  SmartwatchIcon,
+  ValidIcon,
 } from '../icons'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { formatLogValue, formatMetricValue } from '../lib/duration'
-import { invalidatePracticeData } from '../lib/invalidate'
+import { invalidatePracticeData, invalidateRecording } from '../lib/invalidate'
 import { pageCountOf, SERVER_PAGE_SIZES, serverPageSize } from '../lib/paging'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -89,6 +91,7 @@ function LogCatches({ log }: { log: PracticeLog }) {
       <Text size="sm">{catches != null ? formatMetricValue('catches', catches) : '–'}</Text>
       {log.side ? <HandSideLabel side={log.side} /> : null}
       {log.prop ? <PropMark prop={log.prop} /> : null}
+      <UnconfirmedMark log={log} />
     </Group>
   )
 }
@@ -104,6 +107,28 @@ const logRate = (log: PracticeLog) => {
   return catches != null && seconds ? (catches / seconds).toFixed(2) : ''
 }
 
+/** Says that a watch counted a new best nobody has confirmed; an icon, as the column is narrow. */
+function UnconfirmedMark({ log }: { log: PracticeLog }) {
+  const { t } = useTranslation()
+  return log.bestUnconfirmed ? (
+    <Tooltip
+      label={`${t('watch.best.unconfirmed')}. ${t('watch.best.explain')}`}
+      multiline
+      maw={280}
+    >
+      <Text
+        component="span"
+        display="inline-flex"
+        c="dimmed"
+        role="img"
+        aria-label={t('watch.best.unconfirmed')}
+      >
+        <SmartwatchIcon size={14} />
+      </Text>
+    </Tooltip>
+  ) : null
+}
+
 /** Correct or delete one log. */
 function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
   const { t } = useTranslation()
@@ -111,6 +136,11 @@ function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
+  const confirm = useMutation({
+    mutationFn: () => confirmBest(log.id),
+    onSuccess: () => invalidateRecording(queryClient),
+    meta: { errorTitle: failedText('save') },
+  })
   const remove = async () => {
     await deletePracticeLog(log.id)
     if (log.sessionId)
@@ -123,6 +153,11 @@ function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
   return (
     <>
       <MoreActionsMenu label={which} compact>
+        {log.bestUnconfirmed ? (
+          <Menu.Item leftSection={<ValidIcon size={14} />} onClick={() => confirm.mutate()}>
+            {t('watch.best.confirm')}
+          </Menu.Item>
+        ) : null}
         <Menu.Item leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
           {t('common.edit')}
         </Menu.Item>

@@ -103,6 +103,16 @@ export function invalidateQueuedPractice(queryClient: QueryClient) {
 }
 
 /**
+ * Refreshes what a recorded session changes when it is imported, its runs are
+ * sorted or a new best is confirmed: logs of any trick, and the reviews they
+ * grade.
+ */
+export function invalidateRecording(queryClient: QueryClient) {
+  invalidateQueuedPractice(queryClient)
+  void queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
+}
+
+/**
  * Refetches what shows a goal: the goal lists (a trick's and the
  * profile's), the trick lists the goals sit on, and the activity
  * heatmap's achievements.

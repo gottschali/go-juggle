@@ -18,6 +18,14 @@ Videos you choose or record on a trick page stay in your browser. Saving a copy 
 
 When you share a file from another app, the installed app’s service worker handles it locally. If the worker is unavailable, the browser may send the share request to the server, which does not save it. To avoid that possibility, choose the video from the trick page.
 
+## Watches
+
+If you connect a watch, it sends the runs you juggle: trick, start, length and catches. It also sends its model and, if you set it, the wrist you wear it on. The catches are counted on the watch, so the movements of your wrist are not sent.
+
+The Garmin app can save your practice as an activity in Garmin Connect. That one also has your heart rate, and it goes to Garmin, not to Go Juggle. You can switch it off in the settings of the app.
+
+You can disconnect a watch in Profile → Settings.
+
 ## Third-party providers
 
 Go Juggle can embed content from external providers, but only if you accept it.

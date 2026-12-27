@@ -30,6 +30,7 @@ import { neutralColor, overdueColor } from '../colors'
 import { EntityPage } from './entity/EntityPage'
 import { planModel } from './entity/models'
 import { PlanEntries } from './PlanEntries'
+import { SendToWatch } from './SendToWatch'
 import { NewTemplateModal } from './TemplateForm'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
@@ -297,6 +298,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
         <>
           <PlanTemplateLink templateId={p.templateId} />
           <ScheduleEditor plan={p} />
+          <SendToWatch planId={p.id} />
           <PlanDetailsEditor key={p.updatedAt} plan={p} />
           <PlanEntries
             sessionId={p.id}

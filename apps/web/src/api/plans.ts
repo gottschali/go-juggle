@@ -7,6 +7,7 @@ import type {
   Plan,
   PlanEntry,
   PlanEntryKind,
+  PlanWatch,
   PracticeSession,
   PyramidRun,
   PyramidSettings,
@@ -50,6 +51,14 @@ export const startPlan = async (id: string, startedAt: string): Promise<Practice
   void captureSessionLocation(session.id)
   return session
 }
+
+/** Whether a plan was sent to the watch, fetched by it, and changed since. */
+export const fetchPlanWatch = async (id: string): Promise<PlanWatch> =>
+  apiClient.get(`practice-plans/${id}/watch`).json<PlanWatch>()
+
+/** Puts a plan among those the watch fetches, or takes it back. */
+export const sendPlanToWatch = async (id: string, send: boolean): Promise<PlanWatch> =>
+  apiClient.put(`practice-plans/${id}/watch`, { json: { send } }).json<PlanWatch>()
 
 export const deletePlan = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plans/${id}`)
@@ -173,6 +182,9 @@ export const planQueries = {
       queryKey: [...key, sessionId, 'entries'],
       queryFn: () => fetchPlanEntries(sessionId),
     }),
+  /** Under the plan, so that changing it asks again. */
+  watch: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'watch'], queryFn: () => fetchPlanWatch(id) }),
   /** The pyramid runs of a session's entries: under the plan, which a log refreshes. */
   pyramidRuns: (sessionId: string) =>
     queryOptions({

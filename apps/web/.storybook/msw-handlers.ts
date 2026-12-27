@@ -8,6 +8,7 @@ import type {
   Activity,
   Bar,
   Criterion,
+  Device,
   DueTrick,
   Goal,
   ListEntry,
@@ -25,6 +26,7 @@ import type {
   TrickGroup,
   TrickList,
   PasskeyList,
+  UnsortedRuns,
   User,
 } from '../src/api/types'
 
@@ -251,6 +253,7 @@ const log = (n: number, t: Trick, metric: 'catches' | 'duration', value: number,
     durationSeconds: null,
     pyramidRunId: null,
     pyramidRow: null,
+    bestUnconfirmed: false,
     performedAt: minutesAgo(ago),
     createdAt: minutesAgo(ago),
     updatedAt: minutesAgo(ago),
@@ -743,6 +746,38 @@ export const nothingYet = [
   ),
 ]
 
+/** A paired watch. */
+export const watch: Device = {
+  id: '01960000-0000-7000-8000-000000000901',
+  name: 'Juggle Watch, Fenix 7X Pro',
+  createdAt: daysAgo(12),
+  lastUsedAt: daysAgo(1),
+}
+
+/** Runs a watch recorded in the ended session without knowing their trick. */
+export const unsortedRuns: UnsortedRuns[] = [
+  {
+    sessionId: endedSession.id,
+    name: '',
+    siteswap: '531',
+    props: 3,
+    prop: null,
+    suggestion: trick531,
+    runs: [
+      { n: 3, performedAt: daysAgo(1), seconds: 12, catches: null, handCatches: 20 },
+      { n: 4, performedAt: daysAgo(1), seconds: 17.4, catches: null, handCatches: 29 },
+    ],
+  },
+  {
+    sessionId: endedSession.id,
+    name: 'Penguin catches',
+    siteswap: '',
+    props: 3,
+    prop: null,
+    runs: [{ n: 5, performedAt: daysAgo(1), seconds: 21, catches: null, handCatches: null }],
+  },
+]
+
 /**
  * The account's passkeys: two, one used. Credential ids are base64url, as the
  * browser's WebAuthn signals check.
@@ -792,6 +827,8 @@ export const mswHandlers = [
   rawHttp.get('/@vite/*', () => passthrough()),
   rawHttp.get('/@fs/*', () => passthrough()),
 
+  http.get('/devices', ({ response }) => response(200).json([])),
+  http.get('/unsorted-runs', ({ response }) => response(200).json([])),
   http.get('/tags', ({ response }) => response(200).json(tags)),
   http.post('/tags', async ({ request, response }) => {
     const { id, name } = await request.json()

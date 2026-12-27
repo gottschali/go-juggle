@@ -2953,7 +2953,6 @@
       "bestResults": "best {{results}}",
       "bringRecordsKeep": "Bring in the records you keep on <records>juggling-records.com</records> or The Juggling Edge. Export them as a CSV file and pick it here. Each record becomes a practice log, and tricks you don’t have yet are added to your library, with their siteswap guessed from the name where possible.",
       "cSVExport": "A CSV export",
-      "cSVFile": "CSV file",
       "countRowsCant_one": "{{count}} row can't be imported",
       "countRowsCant_other": "{{count}} rows can't be imported",
       "createdNewTricks": "{{created}} new tricks{{tagNote}}; {{matched}} matched existing tricks, with {{logs}} results to log{{duplicatesNote}}.",
@@ -3321,6 +3320,78 @@
       "valMs": "{{val}} ms",
       "vsTypical": "vs typical",
       "whatWorksBest": "What works best"
+    }
+  },
+  "watch": {
+    "best": {
+      "confirm": "Confirm best",
+      "correct": "Correct",
+      "deleteRun": "{{trick}}, {{value}}.",
+      "explain": "Your watch can miscount, so a new best counts once you confirm it.",
+      "question": "{{trick}}: {{value}}",
+      "run": "this run",
+      "title": "New bests from your watch",
+      "unconfirmed": "Not confirmed"
+    },
+    "devices": {
+      "connect": "Connect a watch",
+      "connected": "Connected {{date}}",
+      "connectedLastUsed": "Connected {{date}}, last used {{used}}",
+      "none": "Nothing connected yet. Open the juggling app on your watch to get a code.",
+      "removeExplain": "It can no longer fetch your plans or send practice. What it sent stays in your log.",
+      "title": "Watches and apps"
+    },
+    "import": {
+      "added_one": "Added {{count}} run.",
+      "added_other": "Added {{count}} runs.",
+      "file": "CSV file, or a session recorded by a watch (JSON)",
+      "notASession": "This file is not a recorded session.",
+      "openSession": "Open the session",
+      "skipped_one": "{{count}} was there already.",
+      "skipped_other": "{{count}} were there already.",
+      "unsorted_one": "{{count}} still needs a trick.",
+      "unsorted_other": "{{count}} still need a trick."
+    },
+    "pair": {
+      "code": "Code on your watch",
+      "codeExpired": "A code works for ten minutes. Open the app on your watch again to get a new one.",
+      "codeFailed": "This code did not work",
+      "compareCode": "Your watch should show this code:",
+      "connect": "Connect",
+      "connected": "Connected. Your watch goes on by itself in a few seconds.",
+      "continue": "Continue",
+      "logInFirst": "Log in first, so your practice ends up in your account.",
+      "mayDo": "It will be able to fetch the plans you send to it and the tricks you practised recently, and to add practice sessions. It cannot change or delete anything.",
+      "nameUnchecked": "The name is what the app calls itself. Only connect it if you just opened it.",
+      "otherCode": "Enter another code",
+      "refuse": "Don't connect",
+      "refused": "Not connected. You can close this page.",
+      "title": "Connect a watch",
+      "wantsToConnect": "{{name}} wants to connect to your account."
+    },
+    "plan": {
+      "changed": "Changed since your watch fetched it. Open the app on your watch to get the new version.",
+      "fetched": "Your watch fetched it on {{when}}.",
+      "send": "Send to watch",
+      "takeBack": "Take back",
+      "waiting": "Waiting for your watch. Open its app to fetch the plan."
+    },
+    "recordedBy": "Recorded by {{device}}",
+    "runs": {
+      "catches_one": "{{values}} catch",
+      "catches_other": "{{values}} catches",
+      "countRuns_one": "{{count}} run",
+      "countRuns_other": "{{count}} runs",
+      "explain": "Your watch did not know which trick these were.",
+      "handCatches_one": "{{values}} catch with one hand",
+      "handCatches_other": "{{values}} catches with one hand",
+      "logAs": "Log as {{trick}}",
+      "otherTrick": "Another trick",
+      "sortThem": "Sort them",
+      "title": "Unsorted runs",
+      "unnamed": "Unnamed trick",
+      "waiting_one": "{{count}} run from your watch has no trick yet.",
+      "waiting_other": "{{count}} runs from your watch have no trick yet."
     }
   }
 }
