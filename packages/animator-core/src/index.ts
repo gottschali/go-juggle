@@ -46,6 +46,15 @@ export {
   type SpinAxis,
   type SpinDirection,
 } from './spin'
+export {
+  flightTurn,
+  heldEnd,
+  propMotion,
+  propTurn,
+  PROP_TURNING,
+  type PropMotion,
+  type PropTurning,
+} from './propTurn'
 export { simInputFromLadder, type LadderInput } from './ladder'
 export {
   BODY,

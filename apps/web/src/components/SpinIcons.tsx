@@ -163,7 +163,7 @@ type Drawing = (color: string, rev: boolean) => ReactNode
 
 /**
  * The drawings, by prop type and the name it gives the spin
- * (animator-three's PROPS[type].spins). A turn drawn counterclockwise is
+ * (animator-core's PROP_SPINS). A turn drawn counterclockwise is
  * the spin's own way: a side view has the juggler on the left, so a normal
  * club spin's top turns back over toward them. Throws that do not turn are
  * seen from the front, rising.

@@ -9,6 +9,7 @@ import {
   carryDebug,
   COLLISION_DIST_CM,
   gripAt,
+  heldEnd,
   HAND_POSES,
   sampleArmLift,
   sampleHandPose,
@@ -41,7 +42,6 @@ import {
   poseProp,
   propMotion,
   type PropMotion,
-  heldEnd,
   reachDir,
 } from './props'
 import type {
@@ -394,7 +394,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const id = propOf(f)
     if (id === undefined || holdOf(id) !== 'side') return 0
     const release = propResolved[id].motion?.hands[hand].release
-    return release ? sideGrip(release) : 1
+    return release ? sideGrip(new THREE.Quaternion(...release)) : 1
   }
   // How much further off the palm a gripped prop is held by its other end than by
   // its handle: a club's body is thicker.
@@ -1085,7 +1085,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           ? Math.abs(
               new THREE.Vector3(...motion.kind.otherEnd)
                 .normalize()
-                .applyQuaternion(motion.hands[0].release).x,
+                .applyQuaternion(new THREE.Quaternion(...motion.hands[0].release)).x,
             )
           : 0,
       ),

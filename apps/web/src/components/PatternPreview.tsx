@@ -1,4 +1,4 @@
-import { allThrownBy, atRest } from '@gojuggle/animator-core'
+import { allThrownBy, atRest, qRotate, type Quat, type Vec3 } from '@gojuggle/animator-core'
 import type { PropType, Spin } from '@gojuggle/animator-three'
 import { Box, Flex } from '@mantine/core'
 import { useIntersection } from '@mantine/hooks'
@@ -11,9 +11,10 @@ import {
   FIGURE,
   previewQueries,
   sampleFrame,
-  sampleClubs,
+  sampleTurns,
   startAt,
   STILL_SECONDS,
+  type TurningProp,
 } from '../lib/patternPreview'
 import { HAND_HALF_WIDTH, type PreviewModel, type PreviewMotion } from '../lib/previewModel'
 
@@ -26,7 +27,7 @@ const SPEED = 0.3
 const FRAME_MS = 1000 / 30
 
 /** What a preview draws its props as: a ball (and a teapot) as a dot. */
-type PreviewProp = 'ball' | 'club' | 'ring'
+type PreviewProp = 'ball' | TurningProp
 const previewProp = (prop: PropType | undefined): PreviewProp =>
   prop === 'club' || prop === 'ring' ? prop : 'ball'
 
@@ -34,6 +35,11 @@ const previewProp = (prop: PropType | undefined): PreviewProp =>
 // turning end over end, or of a ring standing face to the side, shows: a
 // centimetre forward is this far right and down in the view.
 const DEPTH = [0.35, 0.3] as const
+/** A direction in the scene (right, forward, up) as the view shows it (right, down). */
+const seen = ([right, forward, up]: Vec3): [number, number] => [
+  right + DEPTH[0] * forward,
+  DEPTH[1] * forward - up,
+]
 // A club (in ball radii) and its outline, along its length (x, the knob at
 // -0.45 and the top at 0.55 of it, centred where it balances) and across
 // (y, the body's half width at 1).
@@ -41,21 +47,24 @@ const CLUB_LENGTH = 6
 const CLUB_WIDTH = 0.7
 const CLUB_OUTLINE =
   'M-0.45 -0.35 L-0.4 -0.18 L-0.1 -0.2 Q0.1 -0.5 0.3 -1 Q0.55 -0.8 0.55 0 Q0.55 0.8 0.3 1 Q0.1 0.5 -0.1 0.2 L-0.4 0.18 L-0.45 0.35 Z'
-// A ring's radius and band (in ball radii); thrown face to the side, it
-// stands across the view's depth.
+// A ring's radius and band (in ball radii), and how flat it gets seen from its edge.
 const RING_RADIUS = 2.2
 const RING_BAND = 0.45
+const RING_EDGE = 0.02
 // The room clubs and rings need beyond a ball's at the edges of the view, in ball radii.
 const PROP_ROOM = 2.5
 
-/** A ring standing face to the side, as the view sees it: a slanted ellipse round (0, 0). */
-function ringOutline(ballR: number) {
-  const r = RING_RADIUS * ballR
-  const pts = Array.from({ length: 24 }, (_, k) => {
-    const [c, s] = [Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12)]
-    return `${(r * DEPTH[0] * c).toFixed(2)} ${(r * (DEPTH[1] * c - s)).toFixed(2)}`
-  })
-  return `M${pts.join(' L')} Z`
+/**
+ * A ring turned by `q` as the view sees it: the ellipse its circle's two axes
+ * span, as its half widths (in the ring's radius) and its angle (degrees).
+ */
+function ringEllipse(q: Quat): { rx: number; ry: number; angle: number } {
+  const [a, c] = seen(qRotate(q, [1, 0, 0]))
+  const [b, d] = seen(qRotate(q, [0, 1, 0]))
+  const wide = Math.hypot(a + d, c - b) / 2
+  const flat = Math.hypot(a - d, c + b) / 2
+  const angle = (Math.atan2(c + b, a - d) + Math.atan2(c - b, a + d)) / 2
+  return { rx: wide + flat, ry: Math.abs(wide - flat), angle: (angle * 180) / Math.PI }
 }
 
 // The stick figure's line width on screen, whatever the pattern's scale.
@@ -88,14 +97,13 @@ interface Running {
   /** The stick figure's arms, shoulder to elbow to hand, if it has one. */
   arms: SVGPolylineElement[]
   frame: Float64Array
-  clubs: Float64Array
   /** When it began (ms), if it plays from the balls in the hands. */
   startedAt?: number
   /** Stand still once the start has been seen: the motion was asked for, but no loop. */
   startOnly?: boolean
   /** Called once every ball of the start has been thrown. */
   onStarted?: () => void
-  /** How the clubs turn, null for the default. */
+  /** How the clubs or rings turn, null for the default. */
   spin: Spin | null
   /** The "Go!" shown as a start begins. */
   go: SVGTextElement | null
@@ -103,7 +111,7 @@ interface Running {
 
 /** Draws a preview at the page's time `now` (ms), or its still. */
 function draw(running: Running, now: number | 'still') {
-  const { model, prop, props, hands, arms, frame, clubs, spin, startedAt } = running
+  const { model, prop, props, hands, arms, frame, spin, startedAt } = running
   const seconds = now === 'still' ? STILL_SECONDS : (SPEED * now) / 1000
   // a frame's time can be a little before the press that started it
   const start =
@@ -120,19 +128,22 @@ function draw(running: Running, now: number | 'still') {
   }
   running.go?.setAttribute('visibility', start && atRest(start) ? 'visible' : 'hidden')
   sampleFrame(model, seconds, frame, start)
-  if (prop === 'club') sampleClubs(model, seconds, clubs, start, spin)
+  const turns = prop === 'ball' ? [] : sampleTurns(model, prop, seconds, start, spin)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
       el.setAttribute('cx', x)
       el.setAttribute('cy', y)
     } else if (prop === 'ring') {
-      el.setAttribute('transform', `translate(${x} ${y})`)
+      const { rx, ry, angle } = ringEllipse(turns[i])
+      const r = RING_RADIUS * model.ballR
+      el.setAttribute('rx', (rx * r).toFixed(2))
+      el.setAttribute('ry', (Math.max(RING_EDGE, ry) * r).toFixed(2))
+      el.setAttribute('transform', `translate(${x} ${y}) rotate(${angle.toFixed(1)})`)
     } else {
       // The club's length the way it points, its width across that as the
       // view shows it.
-      const [right, forward, up] = clubs.subarray(3 * i, 3 * i + 3)
-      const [ax, ay] = [right + DEPTH[0] * forward, DEPTH[1] * forward - up]
+      const [ax, ay] = seen(qRotate(turns[i], [0, 0, 1]))
       const k = Math.hypot(ax, ay)
       const [l, w] = [CLUB_LENGTH * model.ballR, CLUB_WIDTH * model.ballR]
       const m = [ax * l, ay * l, (-ay / k) * w, (ax / k) * w].map((v) => v.toFixed(2))
@@ -213,7 +224,7 @@ export function PatternPreview({
   /** How the hands move and how fast, e.g. a trick's own animation; the animator's defaults if left out. */
   motion?: PreviewMotion
   size?: number
-  /** What is juggled: balls if left out; clubs turn end over end, rings stand face to the side. */
+  /** What is juggled: balls if left out; clubs and rings turn as `motion` says, or as thrown by default. */
   prop?: PropType
   /** Draw a stick figure juggling them, its arms reaching to the hands. */
   figure?: boolean
@@ -260,7 +271,6 @@ export function PatternPreview({
       hands: [...svg.querySelectorAll<SVGLineElement>('line[data-hand]')],
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
-      clubs: new Float64Array(3 * model.orbits.length),
       spin: motion?.spin ?? null,
       go: svg.querySelector('[data-go]'),
       ...(start !== undefined && {
@@ -334,14 +344,12 @@ export function PatternPreview({
             prop === 'ball' ? (
               <circle key={i} data-prop r={ballR} fill={orbitColor(orbit)} />
             ) : prop === 'ring' ? (
-              <path
+              <ellipse
                 key={i}
                 data-prop
-                d={ringOutline(ballR)}
                 fill="none"
                 stroke={orbitColor(orbit)}
                 strokeWidth={RING_BAND * ballR}
-                strokeLinejoin="round"
               />
             ) : (
               <path key={i} data-prop d={CLUB_OUTLINE} fill={orbitColor(orbit)} />

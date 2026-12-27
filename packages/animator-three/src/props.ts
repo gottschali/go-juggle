@@ -2,15 +2,15 @@ import * as THREE from 'three'
 import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
-  heldEnds,
-  landsReversed,
-  PROP_SPINS,
+  flightTurn,
+  heldEnd,
+  PROP_TURNING,
+  propMotion as turnedMotion,
+  propTurn,
   segmentU,
-  spinFrame,
-  spinTurns,
-  turnOver,
-  type CarrySeg,
   type FlightSeg,
+  type PropMotion as Turned,
+  type PropTurning,
   type Segment,
   type Spin,
   type Vec3,
@@ -34,11 +34,8 @@ export interface PropKind {
    * inside: what the fingers of a hand holding it close onto.
    */
   surface: (p: THREE.Vector3) => number
-  /**
-   * The spins it is thrown with, by a name the UI labels, the first being its
-   * default. None for a symmetric prop (a ball), which is never turned.
-   */
-  spins?: Record<string, Spin>
+  /** How it turns, for a prop that is not symmetric; none for a ball, which is never turned. */
+  turning?: PropTurning
   /** Where it balances from the grip (cm), in its own frame: what flies the throw's parabola while it turns. */
   balance?: Vec3
   /**
@@ -47,23 +44,11 @@ export interface PropKind {
    */
   otherEnd?: Vec3
   /**
-   * Turns in its own frame that leave it looking the same, its grip in the
-   * same place: a ring flipped over the line from its grip through its
-   * middle. A hand holding it turns it only to the nearest of these to the
-   * next release, not the whole way round.
-   */
-  lookAlikes?: THREE.Quaternion[]
-  /**
    * How a hand holds it: its fingers closed round a handle (`grip`, a club),
    * or also turned thumb up to close round a band from the side (`side`, a
    * ring). Left out, the palm cups it (a ball).
    */
   hold?: 'grip' | 'side'
-  /**
-   * Whether a spinning catch carries on turning a little the way it came in
-   * before the hand turns it to the next release (a club's follow-through).
-   */
-  followThrough?: boolean
 }
 
 // The club: kilian-m's parameterized 3D printed club
@@ -319,23 +304,21 @@ const KINDS = {
   ring: {
     geometry: ringGeometry,
     surface: ringSurface,
-    spins: PROP_SPINS.ring,
+    turning: PROP_TURNING.ring,
     balance: [0, RING_GRIP, 0],
     otherEnd: [0, 2 * RING_GRIP, 0],
-    lookAlikes: [new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)],
     hold: 'side',
   },
   club: {
     geometry: () => clubGeometry(),
     surface: clubSurface(),
-    spins: PROP_SPINS.club,
+    turning: PROP_TURNING.club,
     balance: [0, 0, clubBalance() - CLUB_GRIP],
     otherEnd: [0, 0, LOOP_CLUB.coreLength * 0.1 - CLUB_TOP_GRIP - CLUB_GRIP],
     hold: 'grip',
-    followThrough: true,
   },
   // held as the ball it stands in for
-  teapot: { geometry: teapotGeometry, surface: ballSurface, spins: PROP_SPINS.teapot },
+  teapot: { geometry: teapotGeometry, surface: ballSurface, turning: PROP_TURNING.teapot },
 } satisfies Record<string, PropKind>
 
 /** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
@@ -347,115 +330,34 @@ export const PROPS: Record<PropType, PropKind> = KINDS
 /** The prop types, in menu order. */
 export const PROP_TYPES = Object.keys(PROPS) as PropType[]
 
-// The juggler's frame in the scene: z up, y forward, x to the right hand.
-const UP = new THREE.Vector3(0, 0, 1)
-const FRONT = new THREE.Vector3(0, 1, 0)
-/** What a normal end-over-end spin turns around: the top toward the juggler. */
-const END_OVER_END = new THREE.Vector3().crossVectors(FRONT, UP)
-
-/** One hand's release pose and the scene axis its spins turn around. */
-interface HandSpin {
-  release: THREE.Quaternion
-  /** Signed: a reverse spin, or a negative orient, turns the other way. */
-  axis: THREE.Vector3 | null
-}
-
-/** A prop's resolved spin: its kind, its spin, and each hand's frame of it. */
-export interface PropMotion {
+/** A prop's kind and how it turns along its track. */
+export interface PropMotion extends Turned {
   kind: PropKind
-  spin: Spin
-  hands: [HandSpin, HandSpin]
-  /** The end each flight of the prop's track is thrown and caught by (heldEnds). */
-  ends: Map<Segment, [0 | 1, 0 | 1]>
-  /** Whether this loop plays with the ends the other way round (swapsInLoop). */
-  swapped: boolean
-}
-
-function handSpin(spin: Spin, hand: number): HandSpin {
-  const frame = spinFrame(spin, hand)
-  const z = new THREE.Vector3(...frame.dir)
-  // The prop reaches forward from the hand (+Y), or up when it points forward or back.
-  const ref = Math.abs(z.dot(FRONT)) > 0.9 ? UP : FRONT
-  const y = ref.clone().addScaledVector(z, -ref.dot(z)).normalize()
-  const x = new THREE.Vector3().crossVectors(y, z)
-  const release = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(x, y, z),
-  )
-  return { release, axis: frame.axis && new THREE.Vector3(...frame.axis) }
 }
 
 /** A prop type's default spin, the first it names; none for a prop that is never turned. */
 export function defaultSpin(type: PropType): Spin | undefined {
-  const spins = PROPS[type].spins
-  return spins && Object.values(spins)[0]
+  const { turning } = PROPS[type]
+  return turning && Object.values(turning.spins)[0]
 }
 
 /** A prop's motion for a spin along its track, or none for a prop that is never turned. */
 export function propMotion(
   type: PropType,
   spin?: Spin,
-  segs: readonly Segment[] = [],
+  segs?: readonly Segment[],
 ): PropMotion | null {
-  const s = spin ?? defaultSpin(type)
   const kind = PROPS[type]
-  if (!kind.spins || !s) return null
-  const hands: PropMotion['hands'] = [handSpin(s, 0), handSpin(s, 1)]
-  const { otherEnd } = kind
-  if (!otherEnd) return { kind, spin: s, hands, ends: new Map(), swapped: false }
-  // Which way the prop reaches from each hand.
-  const reach = hands.map((h) =>
-    new THREE.Vector3(...otherEnd).normalize().applyQuaternion(h.release).toArray(),
-  )
-  const ends = heldEnds(segs, (f, catcher) => {
-    const thrower = f.hand ?? 0
-    const axis = hands[thrower].axis?.toArray() ?? null
-    return landsReversed(spinTurns(s, f.height), axis, reach[thrower], reach[catcher])
-  })
-  return { kind, spin: s, hands, ends, swapped: false }
-}
-
-/** The end a prop is held by in a segment: a flight's throw (u 0) or catch (1), or a hold. */
-export function heldEnd(m: PropMotion, seg: Segment, u: 0 | 1 = 0): 0 | 1 {
-  if (seg.kind === 'flight') {
-    const end = m.ends.get(seg)?.[u] ?? 0
-    return m.swapped ? (end ? 0 : 1) : end
-  }
-  if (seg.flightOut) return heldEnd(m, seg.flightOut, 0)
-  return seg.flightIn ? heldEnd(m, seg.flightIn, 1) : 0
+  return kind.turning ? { kind, ...turnedMotion(kind.turning, spin, segs) } : null
 }
 
 /** Which way a prop posed `q` reaches along its axis from the end it is held by. */
 export const reachDir = (q: THREE.Quaternion, end: 0 | 1, out = new THREE.Vector3()) =>
   out.set(0, 0, end ? -1 : 1).applyQuaternion(q)
 
-// A 1 passes hand to hand with a club's body just above horizontal. A
-// spinning catch follows through this far, the deepest a third of the way
-// through the hold, before the hand turns it to the release.
-const HANDOFF_PITCH = Math.PI / 18
-const FOLLOW_THROUGH = Math.PI / 4
-const FOLLOW_THROUGH_END = 1 / 3
-// A catch of a club turning upright (end over end, a flat front) instead lets
-// its body drop this far below where it was caught, then swings it back up
-// into the throw.
-const CATCH_DIP = Math.PI * 0.3
-const tip = new THREE.Vector3()
-
-const tmpQ = new THREE.Quaternion()
-
 /** A prop's orientation a fraction u through a flight, into `out`. */
-export function flightPose(m: PropMotion, f: FlightSeg, u: number, out: THREE.Quaternion) {
-  const h = m.hands[f.hand ?? 0]
-  const turns = spinTurns(m.spin, f.height)
-  out.copy(h.release)
-  // held by its other end, it is the other way round
-  if (h.axis && heldEnd(m, f)) out.premultiply(tmpQ.setFromAxisAngle(h.axis, Math.PI))
-  if (h.axis && turns > 0)
-    return out.premultiply(tmpQ.setFromAxisAngle(h.axis, 2 * Math.PI * turns * u))
-  if (m.kind.followThrough && f.height <= 1) {
-    out.premultiply(tmpQ.setFromAxisAngle(END_OVER_END, HANDOFF_PITCH))
-  }
-  return out
-}
+export const flightPose = (m: PropMotion, f: FlightSeg, u: number, out: THREE.Quaternion) =>
+  out.fromArray(flightTurn(m, f, u))
 
 const qIn = new THREE.Quaternion()
 const qOut = new THREE.Quaternion()
@@ -478,14 +380,10 @@ export function poseProp(
   tB: number,
   m: PropMotion,
 ) {
-  const q = mesh.quaternion
-  if (!seg) {
-    q.copy(m.hands[0].release)
-    return
-  }
-  const u = segmentU(seg, tB)
+  const q = mesh.quaternion.fromArray(propTurn(m, seg, tB))
+  if (!seg) return
   if (seg.kind === 'flight') {
-    flightPose(m, seg, u, q)
+    const u = segmentU(seg, tB)
     if (!m.kind.balance) return
     balance.set(...m.kind.balance)
     from
@@ -498,52 +396,5 @@ export function poseProp(
     mesh.position.add(from.lerp(to, u)).sub(balance.applyQuaternion(q))
     return
   }
-  holdPose(m, seg, u, q)
   mesh.position.sub(heldAt(m, heldEnd(m, seg)).applyQuaternion(q))
-}
-
-/** A held prop's orientation a fraction u through its hold, into `q`. */
-function holdPose(m: PropMotion, seg: CarrySeg, u: number, q: THREE.Quaternion) {
-  const hand = m.hands[seg.hand ?? 0]
-  if (seg.flightIn) flightPose(m, seg.flightIn, 1, qIn)
-  else qIn.copy(hand.release)
-  if (seg.flightOut) flightPose(m, seg.flightOut, 0, qOut)
-  else qOut.copy(hand.release)
-  // A prop that looks the same turned some way is turned only to the nearest such
-  // pose: a ring caught from the other hand faces the other way, which is the
-  // same ring, and is not turned over in the hold.
-  for (const turned of m.kind.lookAlikes ?? []) {
-    tmpQ.copy(qOut).multiply(turned)
-    if (Math.abs(tmpQ.dot(qIn)) > Math.abs(qOut.dot(qIn))) qOut.copy(tmpQ)
-  }
-  const end = heldEnd(m, seg)
-  if (m.kind.followThrough) {
-    const over = turnOver(
-      reachDir(qIn, end, tip).toArray(),
-      reachDir(qOut, end, from).toArray(),
-      hand.axis?.toArray() ?? null,
-    )
-    if (over !== null) {
-      const angle = over * THREE.MathUtils.smoothstep(u, 0, 1)
-      q.copy(qIn).premultiply(tmpQ.setFromAxisAngle(hand.axis!, angle))
-      return
-    }
-  }
-  const inAxis = seg.flightIn && m.hands[seg.flightIn.hand ?? 0].axis
-  const follow = m.kind.followThrough && inAxis && spinTurns(m.spin, seg.flightIn!.height) > 0
-  if (!follow) {
-    q.slerpQuaternions(qIn, qOut, THREE.MathUtils.smoothstep(u, 0, 1))
-    return
-  }
-  // Turn it the follow-through's way, slowing to a stop, then ease to the release.
-  // A club turning upright (about a level axis) drops its tip whichever way
-  // it spins; one turning flat carries on the way it came in.
-  const b = FOLLOW_THROUGH_END
-  const shape = u < b ? 1 - (1 - u / b) ** 2 : 1 - THREE.MathUtils.smoothstep(u, b, 1)
-  const upright = Math.abs(inAxis.z) < 0.1
-  const lifts = tip.crossVectors(inAxis, reachDir(qIn, end, from)).z > 0
-  const angle = shape * (upright ? (lifts ? -CATCH_DIP : CATCH_DIP) : FOLLOW_THROUGH)
-  q.slerpQuaternions(qIn, qOut, THREE.MathUtils.smoothstep(u, b, 1)).premultiply(
-    tmpQ.setFromAxisAngle(inAxis, angle),
-  )
 }

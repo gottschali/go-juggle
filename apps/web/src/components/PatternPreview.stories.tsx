@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { PROP_SPINS } from '@gojuggle/animator-core'
+import { ANIMATOR_DEFAULTS } from '../lib/animatorSettings'
 import { PatternPreview } from './PatternPreview'
 
 const meta = {
@@ -18,6 +20,15 @@ export const Clubs: Story = { args: { prop: 'club' } }
 
 /** A ring trick's preview: the rings fly face to the side. */
 export const Rings: Story = { args: { prop: 'ring' } }
+
+/** Rings thrown in pancakes: flat in the hand, turned over in the air. */
+export const RingPancakes: Story = {
+  args: {
+    prop: 'ring',
+    heights: undefined,
+    motion: { ...ANIMATOR_DEFAULTS, spin: PROP_SPINS.ring.pancake },
+  },
+}
 
 /** A large preview, at the top of a trick's page: a stick figure juggles, its arms reaching to the hands. */
 export const WithFigure: Story = { args: { figure: true } }

@@ -1,21 +1,16 @@
 import {
   advanceStart,
   BODY,
-  heldEnds,
-  isHalfTurned,
-  landsReversed,
-  PROP_SPINS,
+  PROP_TURNING,
+  propMotion,
+  propTurn,
   sampleStart,
   sampleTrack,
   segmentAt,
-  segmentU,
-  spinFrame,
-  spinTurns,
   startClock,
   swapsInLoop,
-  turnOver,
-  turnVec,
-  type FlightSeg,
+  type PropMotion,
+  type Quat,
   type Spin,
   type StartClock,
 } from '@gojuggle/animator-core'
@@ -140,74 +135,44 @@ export function sampleFrame(
   }
 }
 
-// The ends each club is held by, worked out once for a model and its spin.
-const endsOf = new WeakMap<PreviewModel, { spin: Spin; clubs: ClubEnds[] }>()
-type ClubEnds = { ends: ReturnType<typeof heldEnds>; swaps: boolean }
+/** The props a preview turns; any other is drawn as a ball. */
+export type TurningProp = 'club' | 'ring'
 
-/**
- * Which end a club thrown with half turns is held by: caught the wrong way
- * round after one, it stays so until the next.
- */
-function clubEnds(model: PreviewModel, club: number, spin: Spin): ClubEnds {
-  let known = endsOf.get(model)
-  if (known?.spin !== spin) {
-    const frames = [spinFrame(spin, 0), spinFrame(spin, 1)]
-    const clubs = model.sim.ballSegs.map((segs) => {
-      const ends = heldEnds(segs, (f, catcher) => {
-        const { axis, dir } = frames[f.hand ?? 0]
-        return landsReversed(spinTurns(spin, f.height), axis, dir, frames[catcher].dir)
-      })
-      return { ends, swaps: swapsInLoop(ends, model.sim.loop) }
-    })
-    known = { spin, clubs }
-    endsOf.set(model, known)
+// How each prop of a model turns along its track, worked out once for a prop and spin.
+const motionsOf = new WeakMap<
+  PreviewModel,
+  { prop: TurningProp; spin: Spin | null; motions: PropMotion[] }
+>()
+
+function propMotions(model: PreviewModel, prop: TurningProp, spin: Spin | null): PropMotion[] {
+  let known = motionsOf.get(model)
+  if (known?.prop !== prop || known.spin !== spin) {
+    const motions = model.sim.ballSegs.map((segs) => propMotion(PROP_TURNING[prop], spin, segs))
+    known = { prop, spin, motions }
+    motionsOf.set(model, known)
   }
-  return known.clubs[club]
+  return known.motions
 }
 
 /**
- * Writes the way each club's body points at `seconds` into `out` (three
- * numbers a ball: right, forward, up), thrown with `spin` or the animator's
- * default (a 3 a single, a 5 a double). Held, it points the way it is thrown
- * next, turned over where it was caught pointing the other way.
+ * How each club or ring is turned at `seconds`, just as the 3D animator turns
+ * it (propTurn), thrown with `spin` or the prop's default.
  */
-export function sampleClubs(
+export function sampleTurns(
   model: PreviewModel,
+  prop: TurningProp,
   seconds: number,
-  out: Float64Array,
   start?: StartClock,
   spin: Spin | null = null,
-) {
-  const s: Spin = spin ?? PROP_SPINS.club.normal
-  const frames = [spinFrame(s, 0), spinFrame(s, 1)]
+): Quat[] {
   const { loop, ballSegs } = model.sim
   const tB = start ? startBeat(model, start) : loopBeat(model, seconds)
   // a start's opening leads into the first lap
   const beats = start ? Math.max(0, start.beat - loop.start) : seconds * model.tempo
-  const lap = Math.floor(beats / loop.len)
-  const halfs = typeof s.turns === 'number' && isHalfTurned(s.turns)
-  ballSegs.forEach((segs, i) => {
-    const held = halfs ? clubEnds(model, i, s) : null
-    const swapped = held !== null && lap % 2 !== 0 && held.swaps
-    const pointing = (f: FlightSeg, u: number) => {
-      const { axis, dir } = frames[f.hand ?? 0]
-      const reversed = ((held?.ends.get(f)?.[0] ?? 0) === 1) !== swapped
-      return axis
-        ? turnVec(dir, axis, Math.PI * ((reversed ? 1 : 0) + 2 * spinTurns(s, f.height) * u))
-        : dir
-    }
-    const seg = segmentAt(segs, tB)
-    const u = seg ? segmentU(seg, tB) : 0
-    const { axis, dir } = frames[seg?.hand ?? 0]
-    let to = dir
-    if (seg?.kind === 'flight') to = pointing(seg, u)
-    else if (seg) {
-      if (seg.flightOut) to = pointing(seg.flightOut, 0)
-      const from = seg.flightIn ? pointing(seg.flightIn, 1) : to
-      const over = turnOver(from, to, axis)
-      if (over !== null) to = turnVec(from, axis!, over * u * u * (3 - 2 * u))
-    }
-    out.set(to, 3 * i)
+  const odd = Math.floor(beats / loop.len) % 2 !== 0
+  return propMotions(model, prop, spin).map((motion, i) => {
+    motion.swapped = odd && swapsInLoop(motion.ends, loop)
+    return propTurn(motion, segmentAt(ballSegs[i], tB), tB)
   })
 }
 

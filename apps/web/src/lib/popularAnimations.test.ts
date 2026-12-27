@@ -43,7 +43,7 @@ const variants = (records as Entry[]).filter((e) => e.animation)
 describe('the popular club and ring tricks', () => {
   it.each(variants)('$prop $siteswap: $name', async ({ siteswap, prop, animation }) => {
     const s = fromTrickAnimation(animation, prop)
-    expect(PROPS[s.prop].spins, 'a prop that spins').toBeDefined()
+    expect(PROPS[s.prop].turning, 'a prop that spins').toBeDefined()
     expect(toTrickAnimation(s, prop)).toEqual(animation)
     const plain = await problemsOf(siteswap, ANIMATOR_DEFAULTS)
     for (const kind of await problemsOf(siteswap, s)) expect([...plain]).toContain(kind)
