@@ -41,3 +41,25 @@ func TestCatchesPerPeriod(t *testing.T) {
 		})
 	}
 }
+
+func TestCatchesByHand(t *testing.T) {
+	for _, tt := range []struct {
+		notation    string
+		right, left int
+	}{
+		{"3", 1, 1},
+		{"441", 3, 3},
+		{"51", 1, 1},
+		{"40", 1, 0},
+		{"5340", 2, 1},
+		{"(4,4)", 1, 1},
+		{"(4,2)", 1, 0},
+		{"[43]14", 4, 4},
+	} {
+		t.Run(tt.notation, func(t *testing.T) {
+			assert.Equal(t, []int{tt.right, tt.left}, must.OK(CatchesByHand(tt.notation))(t))
+		})
+	}
+	_, err := CatchesByHand("432")
+	assert.Error(t, err)
+}
