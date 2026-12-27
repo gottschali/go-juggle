@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { solvePose, type Vec3 } from '@gojuggle/animator-core'
-import { type Object3D, type SkinnedMesh, Texture, Vector3 } from 'three'
+import { Matrix4, type Object3D, type SkinnedMesh, Texture, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { expect, it } from 'vitest'
 import { rigMannequin } from './mannequin'
@@ -42,10 +42,13 @@ it('returns both hands to the same place after repeated reaches', async () => {
   const held = hands()
   rig.update(home)
   const end = hands()
+  // each hand is where the pose has it, though the model's arms differ a little
+  const wrists = [new Vector3(...home.wrist0.pos), new Vector3(...home.wrist1.pos)]
   rig.dispose()
   for (const i of [0, 1]) {
     expect(held[i].distanceTo(extended[i])).toBeLessThan(1e-5)
     expect(end[i].distanceTo(start[i])).toBeLessThan(1e-5)
+    expect(end[i].distanceTo(wrists[i])).toBeLessThan(0.01)
   }
 })
 
@@ -73,6 +76,10 @@ it('rests the palm on a held ball and closes the fingers onto it', async () => {
   const { handHome, palmDepth, palm, palmSide } = rig.body
   const ball = new Vector3(...handHome[0])
   const surface = (p: Vector3) => PROPS.ball.surface(p.sub(ball))
+  const prop = {
+    surface: PROPS.ball.surface,
+    toProp: new Matrix4().makeTranslation(ball.clone().negate()),
+  }
   const reach = (off: number) => {
     const at: Vec3 = [palmDepth + off, palm, palmSide]
     return solvePose({ hands: [handHome[0], handHome[1]], holds: [{ at }, undefined] }, rig.body)
@@ -80,9 +87,8 @@ it('rests the palm on a held ball and closes the fingers onto it', async () => {
   const open = { curl: 0, handle: 0 }
   // From in the ball as much as from away from it.
   for (const off of [-2, 0, 2]) {
-    rig.update(reach(off), null)
-    const rest = rig.rest(0, surface)
-    rig.update(reach(off + rest), [{ curl: 1, handle: 0, surface, holds: true }, open])
+    const rest = rig.rest(0, reach(off), prop)
+    rig.update(reach(off + rest), [{ curl: 1, handle: 0, props: [prop], holds: true }, open])
     const near = clearances(scene, surface)
     expect(Math.abs(near.RightHand)).toBeLessThan(0.5)
     expect(Math.min(...Object.values(near))).toBeGreaterThan(-0.5)

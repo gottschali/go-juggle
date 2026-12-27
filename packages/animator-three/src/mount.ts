@@ -19,6 +19,7 @@ import {
   segmentAt,
   segmentU,
   startClock,
+  swapsInLoop,
   waitingProps,
   type Ball,
   type CarrySeg,
@@ -28,7 +29,6 @@ import {
   type Sim,
   type StartClock,
   type Vec3,
-  swapsInLoop,
   type WaitingProp,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
@@ -1352,30 +1352,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // reach check allows for as well). The twist is in turns, positive turning
       // hand 0's palm one way and hand 1's the other, as the pose describes both.
       const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
-      const surfaceOf = (ids: number[]) => {
-        const props = ids.map((id) => {
+      const propsAt = ([0, 1] as const).map((hand) =>
+        (inHand[hand].length ? inHand[hand] : passing[hand]).map((id) => {
           const { position, quaternion, scale } = T.balls[id]
           return {
             surface: PROPS[propResolved[id].type].surface,
             toProp: new THREE.Matrix4().compose(position, quaternion, scale).invert(),
           }
-        })
-        const q = new THREE.Vector3()
-        if (props.length === 1) {
-          const [{ surface, toProp }] = props
-          return (p: THREE.Vector3) => surface(p.applyMatrix4(toProp))
-        }
-        return (p: THREE.Vector3) =>
-          Math.min(...props.map(({ surface, toProp }) => surface(q.copy(p).applyMatrix4(toProp))))
-      }
-      const surfaces = ([0, 1] as const).map((hand) => {
-        const ids = inHand[hand].length ? inHand[hand] : passing[hand]
-        return ids.length ? surfaceOf(ids) : undefined
-      })
+        }),
+      )
       const grip = (hand: 0 | 1): HandGrip => ({
         curl: hold[hand].curl,
         handle: handles[hand]?.weight ?? 0,
-        surface: surfaces[hand],
+        props: propsAt[hand].length ? propsAt[hand] : undefined,
         holds: inHand[hand].length > 0,
       })
       const { palmDepth, palm, palmSide } = avatar.body
@@ -1406,12 +1395,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           },
           avatar.body,
         )
-      if (surfaces.some(Boolean)) avatar.update(reach([0, 0]), null)
       // A palm stays out of a prop, and closing on one it comes to rest on it.
+      const lying = reach([0, 0])
       const shift = ([0, 1] as const).map((hand) => {
-        const surface = surfaces[hand]
-        if (!surface || inHand[hand].length > 1) return 0
-        const off = avatar.rest(hand, surface)
+        if (!propsAt[hand].length || inHand[hand].length > 1) return 0
+        const off = Math.max(...propsAt[hand].map((prop) => avatar.rest(hand, lying, prop)))
         return off > 0 ? off : inHand[hand].length ? off * hold[hand].curl : 0
       }) as [number, number]
       // A finger meets a prop from one moment to the next. Played, the hand takes a moment to follow.
