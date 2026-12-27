@@ -40,7 +40,6 @@ export {
   spinFrame,
   turnOver,
   turnVec,
-  swapsInLoop,
   PROP_SPINS,
   type Spin,
   type SpinAxis,
@@ -49,6 +48,7 @@ export {
 export {
   flightTurn,
   heldEnd,
+  playLap,
   propMotion,
   propTurn,
   PROP_TURNING,

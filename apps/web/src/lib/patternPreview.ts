@@ -2,13 +2,13 @@ import {
   advanceStart,
   BODY,
   PROP_TURNING,
+  playLap,
   propMotion,
   propTurn,
   sampleStart,
   sampleTrack,
   segmentAt,
   startClock,
-  swapsInLoop,
   type PropMotion,
   type Quat,
   type Spin,
@@ -147,7 +147,9 @@ const motionsOf = new WeakMap<
 function propMotions(model: PreviewModel, prop: TurningProp, spin: Spin | null): PropMotion[] {
   let known = motionsOf.get(model)
   if (known?.prop !== prop || known.spin !== spin) {
-    const motions = model.sim.ballSegs.map((segs) => propMotion(PROP_TURNING[prop], spin, segs))
+    const motions = model.sim.ballSegs.map((segs) =>
+      propMotion(PROP_TURNING[prop], spin, segs, model.sim.loop),
+    )
     known = { prop, spin, motions }
     motionsOf.set(model, known)
   }
@@ -169,9 +171,9 @@ export function sampleTurns(
   const tB = start ? startBeat(model, start) : loopBeat(model, seconds)
   // a start's opening leads into the first lap
   const beats = start ? Math.max(0, start.beat - loop.start) : seconds * model.tempo
-  const odd = Math.floor(beats / loop.len) % 2 !== 0
+  const lap = Math.floor(beats / loop.len)
   return propMotions(model, prop, spin).map((motion, i) => {
-    motion.swapped = odd && swapsInLoop(motion.ends, loop)
+    playLap(motion, lap)
     return propTurn(motion, segmentAt(ballSegs[i], tB), tB)
   })
 }

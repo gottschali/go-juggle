@@ -12,6 +12,7 @@ import {
   type PropMotion as Turned,
   type PropTurning,
   type Segment,
+  type Sim,
   type Spin,
   type Vec3,
 } from '@gojuggle/animator-core'
@@ -346,9 +347,10 @@ export function propMotion(
   type: PropType,
   spin?: Spin,
   segs?: readonly Segment[],
+  loop?: Sim['loop'],
 ): PropMotion | null {
   const kind = PROPS[type]
-  return kind.turning ? { kind, ...turnedMotion(kind.turning, spin, segs) } : null
+  return kind.turning ? { kind, ...turnedMotion(kind.turning, spin, segs, loop) } : null
 }
 
 /** Which way a prop posed `q` reaches along its axis from the end it is held by. */
