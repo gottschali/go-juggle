@@ -510,6 +510,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setPropType(t.prop ?? s.prop)
   }
   const loadTrick = (pattern: string, s: AnimatorSettings) => {
+    loadMovement(pattern, s)
+    setPropType(s.prop)
+    setSpins(s.spin ? { [s.prop]: s.spin } : {})
+  }
+  // A pattern and how it is juggled, leaving what it is juggled with as it is.
+  const loadMovement = (pattern: string, s: AnimatorSettings) => {
     applyPattern(pattern)
     setSavedSel(null)
     setEditSel(null)
@@ -523,8 +529,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setTempo(s.tempo)
     setStyle(s.style)
     setThrowStyles(s.throwStyles)
-    setPropType(s.prop)
-    setSpins(s.spin ? { [s.prop]: s.spin } : {})
   }
   const changeDwell = (v: number) => {
     resetCamView()
@@ -1128,11 +1132,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     if (auto?.pattern) {
       // Start the trick with its own timing and without the previous trick's
       // moves or per-throw styles. Keep the viewer's props and playback speed.
-      loadTrick(auto.pattern, {
-        ...fromTrickAnimation({ preset: key }),
-        prop: propType,
-        spin: spinSetting,
-      })
+      loadMovement(auto.pattern, fromTrickAnimation({ preset: key }))
       return
     }
     resetCamView()
