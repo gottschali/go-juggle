@@ -1,0 +1,40 @@
+<!-- What Garmin's phone app shows: of a saved practice, and as settings of this app. It
+     takes this from the store, so an app copied onto the watch shows none of it. -->
+<resources>
+    <strings>
+        <string id="Trick">Trick</string>
+        <string id="Catches">Catches</string>
+        <string id="CatchesOfRun">Catches of the run</string>
+        <string id="Runs">Runs</string>
+        <string id="NoUnit"></string>
+        <string id="WornOn">Worn on</string>
+        <string id="WristUnknown">Not set</string>
+        <string id="LeftWrist">Left wrist</string>
+        <string id="RightWrist">Right wrist</string>
+        <string id="SaveActivity">Save practice in Garmin Connect</string>
+    </strings>
+    <!-- The ids are those in Recorder.mc. -->
+    <fitContributions>
+        <fitField id="0" displayInActivityLaps="true" sortOrder="0" dataLabel="@Strings.Trick" unitLabel="@Strings.NoUnit"/>
+        <fitField id="1" displayInActivityLaps="true" sortOrder="1" precision="0" dataLabel="@Strings.Catches" unitLabel="@Strings.NoUnit"/>
+        <fitField id="2" displayInChart="true" sortOrder="2" precision="0" chartTitle="@Strings.CatchesOfRun" dataLabel="@Strings.CatchesOfRun" unitLabel="@Strings.NoUnit" fillColor="#228BE6"/>
+        <fitField id="3" displayInActivitySummary="true" sortOrder="3" precision="0" dataLabel="@Strings.Catches" unitLabel="@Strings.NoUnit"/>
+        <fitField id="4" displayInActivitySummary="true" sortOrder="4" precision="0" dataLabel="@Strings.Runs" unitLabel="@Strings.NoUnit"/>
+    </fitContributions>
+    <properties>
+        <property id="wrist" type="number">0</property>
+        <property id="activity" type="boolean">true</property>
+    </properties>
+    <settings>
+        <setting propertyKey="@Properties.wrist" title="@Strings.WornOn">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.WristUnknown</listEntry>
+                <listEntry value="1">@Strings.LeftWrist</listEntry>
+                <listEntry value="2">@Strings.RightWrist</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.activity" title="@Strings.SaveActivity">
+            <settingConfig type="boolean"/>
+        </setting>
+    </settings>
+</resources>

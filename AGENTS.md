@@ -56,6 +56,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 - `cmd/*`: the backend `server`, described in `doc/agents/backend.md`, and various utility commands.
 - `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`.
 
+- `apps/garmin/`: the Garmin watch app (Monkey C), which speaks the open format in `doc/watch/contract.md`. Its `README.md` says how to build, test and install it.
 - `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader).
 - `tools/audio-model/`: Python (run with `uv`) that labels recordings and trains and evaluates the Audio Counter's model, written to `packages/audio-tracker-core/src/model.json`.
 - `doc/adr/`: architecture decision records.
