@@ -42,6 +42,8 @@ const SKIN_POINTS = 16
 const PALM_POINTS = 60
 /** How far (cm) off the palm, and into it, a held prop is looked for (HandFingers.rest). */
 const REST_RANGE = [-4, 3] as const
+/** How near (cm) to a prop's surface the palm rests on it. */
+const REST_TOUCH = 0.01
 /** How much faster than the distance to it a prop's surface may grow, with room to spare. */
 const STEEPEST = 1.5
 /** How far, in metres, the fingertips are from the wrist. */
@@ -75,7 +77,7 @@ export const HANDLE_CURL: { fingers: DigitCurl[]; thumb: DigitCurl } = {
 }
 
 /** Where a held handle's middle is, from the wrist: between the thumb and the fingers' roots. */
-export const HANDLE_AT = new THREE.Vector3(0.005, -0.08, 0.025)
+export const HANDLE_AT = new THREE.Vector3(0.005, -0.083, 0.025)
 
 /** How wide, in metres, the blend between two bones' weights is. */
 const BLEND = 0.012
@@ -85,16 +87,23 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+/** A prop where it is in the scene. */
+export interface PropAt {
+  /** How far a point (cm, in the prop's own frame) is outside it, negative inside. */
+  surface: (p: THREE.Vector3) => number
+  /** From the scene to the prop's frame. */
+  toProp: THREE.Matrix4
+}
+
 /** How a hand is closed: how far, 0 open to 1 closed, and round what, 0 a ball to 1 a handle. */
 export interface HandGrip {
   curl: number
   handle: number
   /**
-   * How far a point of the scene (cm) is outside the props at the hand,
-   * negative inside: the fingers stop where they touch them. It may change
-   * the point. Left out, they close as far as round a ball or a handle.
+   * The props at the hand: the fingers stop where they touch them. Left out,
+   * they close as far as round a ball or a handle.
    */
-  surface?: (p: THREE.Vector3) => number
+  props?: PropAt[]
   /** Whether it holds them, to close onto, or they only come or go, to stay out of. */
   holds?: boolean
 }
@@ -112,13 +121,23 @@ function spread(points: THREE.Vector3[], count: number): THREE.Vector3[] {
   return picked
 }
 
-type Surface = NonNullable<HandGrip['surface']>
+/** `p` moved by an affine matrix into `out`, without the division by w that Vector3's own makes. */
+function place(p: THREE.Vector3, { elements: e }: THREE.Matrix4, out: THREE.Vector3) {
+  const { x, y, z } = p
+  out.x = e[0] * x + e[4] * y + e[8] * z + e[12]
+  out.y = e[1] * x + e[5] * y + e[9] * z + e[13]
+  out.z = e[2] * x + e[6] * y + e[10] * z + e[14]
+  return out
+}
 
 export interface HandFingers {
   /** Closes the fingers as `grip` says, `ease` (0 to 1) of the way there from how they are. */
   close(grip: HandGrip, ease?: number): void
-  /** How far along `off`, away from the palm, a prop has to move (cm) for the palm to rest on it. */
-  rest(surface: Surface, off: THREE.Vector3): number
+  /**
+   * How far along `off`, away from the palm, a prop has to move (cm) for the
+   * palm of a hand at `at` (its bone's place in the scene) to rest on it.
+   */
+  rest(prop: PropAt, off: THREE.Vector3, at: THREE.Matrix4): number
 }
 
 /** A segment of a digit: its bone, and points of its skin in the bone's frame. */
@@ -128,6 +147,8 @@ interface FingerSegment {
   skin: THREE.Vector3[]
   /** The ball round its skin. */
   round: THREE.Sphere
+  /** How far the skin reaches from its own joint and from each before it. */
+  reach: number[]
 }
 
 /**
@@ -180,6 +201,7 @@ export function addFingers(
         index: bones.length - 1,
         skin: [] as THREE.Vector3[],
         round: new THREE.Sphere(),
+        reach: [] as number[],
       }
     }
     const chain = (name: string, joints: THREE.Vector3[]) => {
@@ -257,6 +279,14 @@ export function addFingers(
       skin.push(...picked.map((p) => p.applyMatrix4(inverses[index])))
       round.setFromPoints(skin)
     }
+    for (const digit of [...fingers, thumb])
+      digit.forEach(({ skin, reach }, n) => {
+        let far = Math.max(...skin.map((p) => p.length()))
+        for (let k = n; k >= 0; k--) {
+          reach[k] = far
+          far += digit[k].bone.position.length()
+        }
+      })
 
     // The hand's axes in its own frame, which the finger bones share: bending
     // about the world z axis (across the hand), positive closing a right
@@ -274,78 +304,121 @@ export function addFingers(
         if (n === 0) bone.quaternion.premultiply(swing.setFromAxisAngle(acrossAxis, aside))
       })
     const palmSkin = spread(palm, PALM_POINTS)
-    const matrix = new THREE.Matrix4()
     const local = new THREE.Matrix4()
     const point = new THREE.Vector3()
-    // The last segment from `first` on whose skin is in the prop, or -1, and how deep any is.
-    let depth = 0
-    const touching = (segments: FingerSegment[], first: number, surface: Surface) => {
-      let last = -1
-      depth = 0
-      matrix.copy(hand.matrixWorld)
-      const scale = matrix.getMaxScaleOnAxis()
-      segments.forEach(({ bone, skin, round }, n) => {
-        matrix.multiply(local.compose(bone.position, bone.quaternion, bone.scale))
-        if (n < first) return
-        const middle = surface(point.copy(round.center).applyMatrix4(matrix))
-        if (middle > round.radius * scale * STEEPEST) return
-        let nearest = Infinity
-        for (const p of skin)
-          nearest = Math.min(nearest, surface(point.copy(p).applyMatrix4(matrix)))
-        if (nearest < 0) last = n
-        depth = Math.max(depth, -nearest)
-      })
-      return last
+    // Each prop's frame seen from the hand's bone and from each segment of the digit at hand.
+    let near: { surface: PropAt['surface']; from: THREE.Matrix4; chain: THREE.Matrix4[] }[] = []
+    let scale = 1
+    const face = (props: PropAt[]) => {
+      scale = hand.matrixWorld.getMaxScaleOnAxis()
+      near = props.map(({ surface, toProp }) => ({
+        surface,
+        from: new THREE.Matrix4().multiplyMatrices(toProp, hand.matrixWorld),
+        chain: FINGER_JOINTS[0].map(() => new THREE.Matrix4()),
+      }))
     }
+    // How far the points of a segment's skin are from the props, at least, and the most any is
+    // in one: cut short by a point in one unless `deepest` asks for the worst.
+    const clearance = ({ skin, round }: FingerSegment, n: number, deepest = false) => {
+      let least = Infinity
+      for (const { surface, chain } of near) {
+        const middle = surface(place(round.center, chain[n], point)) / STEEPEST
+        if (middle > round.radius * scale) {
+          least = Math.min(least, middle - round.radius * scale)
+          continue
+        }
+        for (const p of skin) {
+          const out = surface(place(p, chain[n], point))
+          least = Math.min(least, out < 0 ? out : out / STEEPEST)
+          if (least < 0 && !deepest) return least
+        }
+      }
+      return least
+    }
+    const follow = (segments: FingerSegment[]) =>
+      segments.forEach(({ bone }, n) => {
+        local.compose(bone.position, bone.quaternion, bone.scale)
+        for (const { from, chain } of near)
+          chain[n].multiplyMatrices(n === 0 ? from : chain[n - 1], local)
+      })
     // How far a joint has closed when the digit is `u` of the way, `after` joints past the first.
     const lagged = (u: number, after: number, joints: number) =>
-      THREE.MathUtils.clamp(u * (1 + (joints - 1) * CLOSE_LAG) - after * CLOSE_LAG, 0, 1)
+      Math.min(1, Math.max(0, u * (1 + (joints - 1) * CLOSE_LAG) - after * CLOSE_LAG))
     // How a digit closes from `open` toward `shut`, stopping where it touches:
     // all its joints bend together, and once a segment touches, it and those
     // before it stay while the ones past it close further.
-    const closeOnto = (
-      segments: FingerSegment[],
-      open: Closure,
-      shut: Closure,
-      surface: Surface,
-    ) => {
+    const closeOnto = (segments: FingerSegment[], open: Closure, shut: Closure) => {
       const at: Closure = { bend: [...open.bend], aside: open.aside }
+      const joints = segments.length
       let touches = false
-      for (let first = 0; first < segments.length;) {
+      for (let first = 0; first < joints;) {
         const start = [...at.bend]
         const to = (u: number) => {
-          for (let n = first; n < start.length; n++)
-            at.bend[n] = lerp(start[n], shut.bend[n], lagged(u, n - first, start.length))
+          for (let n = first; n < joints; n++)
+            at.bend[n] = lerp(start[n], shut.bend[n], lagged(u, n - first, joints))
           if (first === 0) at.aside = lerp(open.aside, shut.aside, u)
+        }
+        const pose = (u: number) => {
+          to(u)
           bend(segments, at)
-          return touching(segments, first, surface)
+          follow(segments)
+        }
+        // The most a segment's skin moves on the way, and where it was last looked at with
+        // how much of the way it is clear of the props around there.
+        const travel = segments.map(({ reach }, n) => {
+          let most = first === 0 ? Math.abs(shut.aside - open.aside) * reach[0] : 0
+          for (let k = first; k <= n; k++)
+            most += Math.abs(shut.bend[k] - start[k]) * (1 + (joints - 1) * CLOSE_LAG) * reach[k]
+          return most * scale
+        })
+        const seen = segments.map(() => ({ u: 0, clear: -1 }))
+        // The last segment whose skin is in a prop `u` of the way, or -1.
+        const touching = (u: number) => {
+          let posed = false
+          for (let n = joints - 1; n >= first; n--) {
+            if (Math.abs(u - seen[n].u) <= seen[n].clear) continue
+            if (!posed) pose(u)
+            posed = true
+            const clear = clearance(segments[n], n)
+            if (clear < 0) return n
+            seen[n] = { u, clear: travel[n] > 0 ? clear / travel[n] : 1 }
+          }
+          return -1
+        }
+        const depth = (u: number) => {
+          pose(u)
+          return Math.max(0, ...segments.map((s, n) => -clearance(s, n, true)))
         }
         let step = 0
-        let hit = to(0)
+        let hit = touching(0)
         // In the prop already when open: it goes to where it is the least in it.
         if (hit >= 0 && first === 0) {
-          let best = { u: 0, depth }
+          let best = { u: 0, depth: depth(0) }
           for (let k = 1; k <= CLOSE_STEPS && best.depth > 0; k++) {
-            to(k / CLOSE_STEPS)
-            if (depth < best.depth) best = { u: k / CLOSE_STEPS, depth }
+            const u = k / CLOSE_STEPS
+            const deep = depth(u)
+            if (deep < best.depth) best = { u, depth: deep }
           }
           to(best.u)
           touches = true
           break
         }
-        while (hit < 0 && step < CLOSE_STEPS) hit = to(++step / CLOSE_STEPS)
-        if (hit < 0) break
+        while (hit < 0 && step < CLOSE_STEPS) hit = touching(++step / CLOSE_STEPS)
+        if (hit < 0) {
+          to(1)
+          break
+        }
         touches = true
         if (step > 0) {
           let [free, touch] = [(step - 1) / CLOSE_STEPS, step / CLOSE_STEPS]
           for (let k = 0; k < CLOSE_HALVINGS; k++) {
             const mid = (free + touch) / 2
-            const seg = to(mid)
+            const seg = touching(mid)
             if (seg < 0) free = mid
             else [touch, hit] = [mid, seg]
           }
           to(free)
-        }
+        } else to(0)
         first = hit + 1
       }
       return { ...at, touches }
@@ -361,19 +434,19 @@ export function addFingers(
       segments: FingerSegment[],
       part: 'finger' | 'thumb',
       grip: DigitCurl,
-      { handle, surface }: HandGrip,
+      { handle, props }: HandGrip,
     ) => {
       slant(handle, grip)
-      if (!surface)
-        return { ...between({ bend: CURL[part], aside: 0 }, grip, handle), touches: true }
+      if (!props) return { ...between({ bend: CURL[part], aside: 0 }, grip, handle), touches: true }
       const tight = grip.bend.map((b) => (b > 0.5 ? b * TIGHTEN : b))
       const shut = between(FIST[part], { bend: tight, aside: grip.aside }, handle)
       const open = {
         bend: OPEN[part].map((o, n) => Math.min(o, shut.bend[n])),
         aside: 0,
       }
-      return closeOnto(segments, open, shut, surface)
+      return closeOnto(segments, open, shut)
     }
+    const skinPoint = new THREE.Vector3()
     const palmRound = new THREE.Sphere().setFromPoints(palmSkin)
     // How each digit is closed at the moment, to ease from.
     const closed: (Closure | undefined)[] = []
@@ -381,11 +454,15 @@ export function addFingers(
       close(grip, ease = 1) {
         const curl = THREE.MathUtils.clamp(grip.curl, 0, 1)
         // A prop out of a finger's reach of the hand is none to an empty one.
-        if (grip.surface && !grip.holds) {
-          const away = grip.surface(point.setFromMatrixPosition(hand.matrixWorld))
-          const span = HAND_SPAN * hand.matrixWorld.getMaxScaleOnAxis()
-          if (away > span * STEEPEST) grip = { ...grip, surface: undefined }
+        if (grip.props && !grip.holds) {
+          const span = HAND_SPAN * hand.matrixWorld.getMaxScaleOnAxis() * STEEPEST
+          const props = grip.props.filter(
+            ({ surface, toProp }) =>
+              surface(place(point.setFromMatrixPosition(hand.matrixWorld), toProp, point)) <= span,
+          )
+          grip = { ...grip, props: props.length ? props : undefined }
         }
+        if (grip.props) face(grip.props)
         const digits = [...fingers, thumb].map((segments, d) => {
           const [part, held] =
             d < fingers.length
@@ -406,7 +483,7 @@ export function addFingers(
           }
           // An empty hand is only as closed as its pose, and any hand opens as far as the prop needs.
           const pose =
-            grip.surface && !grip.holds
+            grip.props && !grip.holds
               ? between(
                   { bend: CURL[d < fingers.length ? 'finger' : 'thumb'], aside: 0 },
                   held,
@@ -422,27 +499,25 @@ export function addFingers(
           bend(segments, closed[d]!)
         })
       },
-      rest(surface, off) {
-        const middle = surface(point.copy(palmRound.center).applyMatrix4(hand.matrixWorld))
-        const size = palmRound.radius * hand.matrixWorld.getMaxScaleOnAxis()
-        if (middle > (size + REST_RANGE[1]) * STEEPEST) return REST_RANGE[0]
-        const skin = palmSkin.map((p) => p.clone().applyMatrix4(hand.matrixWorld))
-        // Moving the prop off the palm is moving the palm away from it.
-        const clear = (d: number) =>
-          skin.every((p) => surface(point.copy(p).addScaledVector(off, -d)) >= 0)
-        let [into, free]: [number, number] = [...REST_RANGE]
-        // The nearest it is clear from there on: from outside in, then halved.
-        if (!clear(free)) return free
-        let d = free
-        while (d > into && clear(d - 0.5)) d -= 0.5
-        if (d <= into) return into
-        ;[into, free] = [d - 0.5, d]
-        for (let k = 0; k < 6; k++) {
-          const mid = (into + free) / 2
-          if (clear(mid)) free = mid
-          else into = mid
+      rest({ surface, toProp }, off, at) {
+        const [into, free] = REST_RANGE
+        local.multiplyMatrices(toProp, at)
+        const size = palmRound.radius * at.getMaxScaleOnAxis()
+        if (surface(place(palmRound.center, local, point)) > (size + free) * STEEPEST) return into
+        // Moving the prop off the palm is moving the palm away from it, from outside in.
+        const away = off.clone().transformDirection(toProp).negate()
+        let rest: number = into
+        for (const p of palmSkin) {
+          place(p, local, skinPoint)
+          // No nearer than its surface says it is, so it can come in by that much at once.
+          for (let d: number = free; d > rest;) {
+            const out = surface(point.copy(skinPoint).addScaledVector(away, d))
+            if (out < REST_TOUCH) rest = d
+            else d -= out / STEEPEST
+          }
+          if (rest === free) break
         }
-        return free
+        return rest
       },
     })
   }

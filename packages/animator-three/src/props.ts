@@ -250,6 +250,9 @@ export function clubGeometry(p: ClubParams = LOOP_CLUB): THREE.BufferGeometry {
   return geo
 }
 
+// Math.hypot is many times slower than the square root.
+const hypot = (a: number, b: number) => Math.sqrt(a * a + b * b)
+
 /** A shape turned about +Z from the profile of a club, as `clubGeometry` places it: how far a point is outside it. */
 export function clubSurface(p: ClubParams = LOOP_CLUB): PropKind['surface'] {
   const profile = clubProfile(p)
@@ -257,11 +260,9 @@ export function clubSurface(p: ClubParams = LOOP_CLUB): PropKind['surface'] {
   // Its radius every quarter of a centimetre, as this is asked many times a frame.
   const steps = len * 4
   const radius = Array.from({ length: steps + 1 }, (_, i) => profileAt(profile, i / 4))
-  // Math.hypot is many times slower than the square root.
-  const hypot = (a: number, b: number) => Math.sqrt(a * a + b * b)
   return ({ x, y, z }) => {
     const h = z + CLUB_GRIP
-    const at = THREE.MathUtils.clamp(h * 4, 0, steps)
+    const at = Math.min(steps, Math.max(0, h * 4))
     const i = Math.min(Math.floor(at), steps - 1)
     const rise = radius[i + 1] - radius[i]
     const out = hypot(x, y) - radius[i] - rise * (at - i)
@@ -297,11 +298,9 @@ function ringGeometry(): THREE.BufferGeometry {
 
 /** How far a point is outside the ring's band. */
 function ringSurface({ x, y, z }: THREE.Vector3): number {
-  const across = Math.abs(Math.hypot(x, y - RING_GRIP) - RING_GRIP) - (RING_OUTER - RING_INNER) / 2
+  const across = Math.abs(hypot(x, y - RING_GRIP) - RING_GRIP) - (RING_OUTER - RING_INNER) / 2
   const through = Math.abs(z) - RING_THICKNESS / 2
-  return (
-    Math.hypot(Math.max(across, 0), Math.max(through, 0)) + Math.min(Math.max(across, through), 0)
-  )
+  return hypot(Math.max(across, 0), Math.max(through, 0)) + Math.min(Math.max(across, through), 0)
 }
 
 const BALL_RADIUS = 4.2

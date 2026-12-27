@@ -1,9 +1,8 @@
 import * as THREE from 'three'
-import { addFingers, HANDLE_AT, type HandGrip } from './fingers'
+import { addFingers, HANDLE_AT, type HandGrip, type PropAt } from './fingers'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   bodyFor,
-  restOffsets,
   side,
   HUMAN_PROPORTIONS,
   type Body,
@@ -48,11 +47,11 @@ export interface RiggedModel {
   handleAt: Vec3
   /**
    * Poses the figure, its fingers `ease` (0 to 1, all of it by default) of the
-   * way to `grips` (how each hand's are closed), or left as they are for null.
+   * way to `grips` (how each hand's are closed).
    */
-  update(pose: Pose, grips?: [HandGrip, HandGrip] | null, ease?: number): void
-  /** How far off its palm (cm) a hand, as last posed, has a prop to move to rest on it. */
-  rest(hand: 0 | 1, surface: NonNullable<HandGrip['surface']>): number
+  update(pose: Pose, grips?: [HandGrip, HandGrip], ease?: number): void
+  /** How far off its palm (cm) a hand posed so has a prop to move to rest on it. */
+  rest(hand: 0 | 1, pose: Pose, prop: PropAt): number
   dispose(): void
 }
 
@@ -65,7 +64,7 @@ const OPEN_HAND: HandGrip = { curl: 0.15, handle: 0 }
  * metres of the model. Tuned by eye so the ball is in the middle of the palm
  * with the fingers closed around it and the thumb beside it.
  */
-const GRIP_SHIFT = { along: -0.015, side: -0.02 }
+const GRIP_SHIFT = { along: -0.012, side: -0.017 }
 
 /** About the radius of a juggling ball, which is what the hand is drawn holding. */
 const HELD_PROP_RADIUS_CM = 4.2
@@ -183,7 +182,8 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
     const b = bone(name)
     b.parent!.getWorldQuaternion(parentQ)
     b.quaternion.copy(parentQ.invert().multiply(q))
-    b.updateMatrixWorld(true)
+    // Only its own: a bone further out is brought up to date when it is read.
+    b.updateWorldMatrix(false, false)
   }
   const turn = (name: string, child: string, dir: THREE.Vector3) => {
     const d = new THREE.Quaternion().setFromUnitVectors(restDir(name, child), dir.normalize())
@@ -201,7 +201,6 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         .add(rp(BONE.upLeg(1)))
         .multiplyScalar(0.5),
     )
-  const skeletonRest = restOffsets(body)
 
   // The skeleton's hand has a neutral pose: forearm forward, palm toward the
   // middle, thumb up. This model's rest pose is an arm hanging a little out from
@@ -233,9 +232,12 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
       neutral.multiply(rest.transpose()),
     )
     return {
-      // The shoulder at rest in the torso's frame, before any reach rotates
-      // the clavicle or moves the arm bone.
-      shoulder: bone(BONE.clavicle(s)).parent!.worldToLocal(rp(BONE.arm(s)).clone()),
+      upperArm: rp(BONE.fore(s)).distanceTo(rp(BONE.arm(s))),
+      /** Where the hand is from the elbow, in the forearm's own frame. */
+      hangs: rp(BONE.hand(s))
+        .clone()
+        .sub(rp(BONE.fore(s)))
+        .applyQuaternion(rq(BONE.fore(s)).clone().invert()),
       fore: toNeutral.clone().multiply(rq(BONE.fore(s))),
       hand: toNeutral.clone().multiply(rq(BONE.hand(s))),
     }
@@ -249,8 +251,9 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
   const hips = bone(BONE.hips)
   const tmp = new THREE.Vector3()
 
-  // The way off each palm, as last posed.
-  const offPalm = [new THREE.Vector3(), new THREE.Vector3()]
+  // The size of the hand bones in the scene, and a hand's place for `rest`.
+  const handScale = bone(BONE.hand(0)).getWorldScale(new THREE.Vector3())
+  const handAt = new THREE.Matrix4()
   return {
     group,
     body,
@@ -262,7 +265,7 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
       const hipsPos = v(pose.pelvis.pos).add(hipsOffset.clone().applyQuaternion(pr))
       setWorldQuat(BONE.hips, pr.clone().multiply(rq(BONE.hips)))
       hips.position.copy(hips.parent!.worldToLocal(tmp.copy(hipsPos)))
-      hips.updateMatrixWorld(true)
+      hips.updateWorldMatrix(false, false)
       delta(BONE.spine[0], pose.spine.rot)
       delta(BONE.spine[1], slerp(pose.spine.rot, pose.chest.rot, 0.5))
       delta(BONE.spine[2], pose.chest.rot)
@@ -272,16 +275,17 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
       for (const s of [0, 1] as const) {
         // Arm: the collarbone points at where the shoulder goes (a far reach
         // pulls it along), the arm bones aim along the pose's.
-        const shoulder = pose[side('shoulder', s)].pos
-        const cl = pose[side('clavicle', s)]
-        const restShoulder = v(cl.pos).add(
-          v(skeletonRest[side('shoulder', s)]).applyQuaternion(new THREE.Quaternion(...cl.rot)),
-        )
-        const pull = v(shoulder).sub(restShoulder)
         const clavicle = bone(BONE.clavicle(s))
-        const shoulderGoal = clavicle
-          .parent!.localToWorld(calibration[s].shoulder.clone())
-          .add(pull)
+        // The model's own arms are a few millimetres off the skeleton's, left and right
+        // each their own way: the shoulder makes up for it, so the hand is where the pose has it.
+        const P = (n: Parameters<typeof side>[0]) => v(pose[side(n, s)].pos)
+        const upperArm = P('elbow').sub(P('shoulder')).normalize()
+        const foreRot = new THREE.Quaternion(...pose[side('elbow', s)].rot).multiply(
+          calibration[s].fore,
+        )
+        const shoulderGoal = P('wrist')
+          .sub(calibration[s].hangs.clone().applyQuaternion(foreRot))
+          .addScaledVector(upperArm, -calibration[s].upperArm)
         turn(
           BONE.clavicle(s),
           BONE.arm(s),
@@ -289,19 +293,16 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         )
         const arm = bone(BONE.arm(s))
         arm.position.copy(arm.parent!.worldToLocal(shoulderGoal.clone()))
-        arm.updateMatrixWorld(true)
-        const P = (n: Parameters<typeof side>[0]) => v(pose[side(n, s)].pos)
-        turn(BONE.arm(s), BONE.fore(s), P('elbow').sub(P('shoulder')))
+        arm.updateWorldMatrix(false, false)
+        turn(BONE.arm(s), BONE.fore(s), upperArm)
         // Forearm and hand take the pose's rotation, as the skeleton's neutral
         // hand (palm toward the middle, thumb up, forearm forward) is turned
         // to this model's own: see `calibration` above.
-        const elbowRot = new THREE.Quaternion(...pose[side('elbow', s)].rot)
         const wristRot = new THREE.Quaternion(...pose[side('wrist', s)].rot)
-        setWorldQuat(BONE.fore(s), elbowRot.multiply(calibration[s].fore))
-        setWorldQuat(BONE.hand(s), wristRot.clone().multiply(calibration[s].hand))
+        setWorldQuat(BONE.fore(s), foreRot)
+        setWorldQuat(BONE.hand(s), wristRot.multiply(calibration[s].hand))
 
-        offPalm[s].set(s === 0 ? -1 : 1, 0, 0).applyQuaternion(wristRot)
-        if (grips) fingers[s].close(grips[s], ease)
+        fingers[s].close(grips[s], ease)
 
         // Leg.
         turn(BONE.upLeg(s), BONE.leg(s), P('knee').sub(P('hip')))
@@ -310,7 +311,13 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         delta(BONE.toe(s), pose[side('toe', s)].rot)
       }
     },
-    rest: (hand, surface) => fingers[hand].rest(surface, offPalm[hand]),
+    rest(hand, pose, prop) {
+      const { pos, rot } = pose[side('wrist', hand)]
+      const turned = new THREE.Quaternion(...rot)
+      const off = new THREE.Vector3(hand === 0 ? -1 : 1, 0, 0).applyQuaternion(turned)
+      handAt.compose(tmp.set(...pos), turned.multiply(calibration[hand].hand), handScale)
+      return fingers[hand].rest(prop, off, handAt)
+    },
     dispose() {
       root.traverse((o) => {
         const m = o as THREE.Mesh
