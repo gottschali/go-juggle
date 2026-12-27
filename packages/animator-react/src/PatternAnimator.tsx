@@ -212,13 +212,13 @@ export interface PatternAnimatorProps {
    * throws, an elbow over or under), applied after the movement, the
    * modifiers and `styles`, and also on `choreoEdit`'s document.
    */
-  rules?: Rule[]
+  rules?: readonly Rule[]
   /**
    * Keys into animator-presets' MODIFIERS, applied to the preset or `choreo`
    * (reverse, inverted, ...). Not to `choreoEdit`'s document, which is
    * drawn as it is edited.
    */
-  modifiers?: string[]
+  modifiers?: readonly string[]
   /** Dwell: the share of its time a hand holds a prop, in percent (dwellPctToBeats). */
   dwellPct: number
   /** Physical juggling pace (beats/s); drives the sim's actual throw physics. */

@@ -1,13 +1,13 @@
 import { ActionIcon, Box, useComputedColorScheme } from '@mantine/core'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { CameraFrame, Layers } from '@gojuggle/animator-three'
+import type { CameraFrame } from '@gojuggle/animator-three'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Trick } from '../api/types'
 import { useMotionGate } from '../hooks/useMotionGate'
 import { PauseIcon, PlayIcon } from '../icons'
-import { animatorPalette, animatorPropColors } from '../colors'
-import { AVATAR_URL, fromTrickAnimation, throwStylesOf } from '../lib/animatorSettings'
+import { fromTrickAnimation } from '../lib/animatorSettings'
+import { embeddedAnimator } from '../lib/embeddedAnimator'
 
 /** Whether a computed color lets what is behind it show through: no color, or alpha 0. */
 const isClear = (color: string) => !color || color === 'transparent' || /,\s*0\)$/.test(color)
@@ -21,9 +21,6 @@ function backdropOf(el: Element | null): string | undefined {
   return undefined
 }
 
-// The juggler and the props, without the traces' clutter on a card.
-const LAYERS: Layers = { props: true, hands: true, traces: false, body: true }
-
 // The juggler head to feet, not only the pattern.
 const FRAME: CameraFrame = { body: true }
 
@@ -35,17 +32,10 @@ const FRAME: CameraFrame = { body: true }
  * head to feet. Draws nothing when the animator cannot.
  */
 export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; pattern: string }) {
-  const settings = useMemo(() => fromTrickAnimation(trick.animation, trick.prop), [trick])
-  const prop = useMemo(
-    () => ({
-      type: settings.prop,
-      spins: settings.spin ? { [settings.prop]: settings.spin } : undefined,
-      colors: animatorPropColors,
-      overrides: {},
-    }),
-    [settings.prop, settings.spin],
+  const animator = useMemo(
+    () => embeddedAnimator(pattern, fromTrickAnimation(trick.animation, trick.prop)),
+    [trick, pattern],
   )
-  const styles = useMemo(() => throwStylesOf(settings), [settings])
   const { t } = useTranslation()
   const { reduced, playing, toggle } = useMotionGate()
   const colorScheme = useComputedColorScheme('dark')
@@ -65,22 +55,9 @@ export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; p
     >
       <PatternAnimator
         key={pattern}
-        figureUrl={AVATAR_URL}
+        {...animator}
         frame={FRAME}
-        pattern={pattern}
-        preset={settings.preset}
-        choreo={settings.choreo ?? undefined}
-        modifiers={settings.modifiers}
-        rules={settings.rules}
-        styles={styles}
-        dwellPct={settings.dwellPct}
-        tempo={settings.tempo}
-        speed={settings.speed}
         playing={playing}
-        layers={LAYERS}
-        prop={prop}
-        palette={animatorPalette}
-        overlay={false}
         background={background}
         dark={colorScheme === 'dark'}
         onError={setError}

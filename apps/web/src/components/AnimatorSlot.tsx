@@ -21,20 +21,19 @@ import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, SettingsIcon } from '
 import { propIcons } from '../iconSets'
 import { propLabels, type PropKind } from '../lib/props'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { Layers, PropStyle, PropType, Spin } from '@gojuggle/animator-three'
-import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
+import type { PropType } from '@gojuggle/animator-three'
+import { neutralColor } from '../colors'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import {
   ANIMATOR_DEFAULTS,
-  AVATAR_URL,
   patternAnimatorHref,
   presetsFor,
-  throwStylesOf,
   withPreset,
   type AnimatorSettings,
 } from '../lib/animatorSettings'
+import { embeddedAnimator } from '../lib/embeddedAnimator'
 import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackModal'
@@ -43,9 +42,6 @@ import { useTranslation } from 'react-i18next'
 import { useMotionGate } from '../hooks/useMotionGate'
 import { noun } from '../lib/noun'
 
-// The juggler and the props, without the orbits' lines, as the full animator
-// starts; layers and the camera are its to change.
-const LAYERS: Layers = { props: true, hands: true, traces: false, body: true }
 const STAGE_HEIGHT = 340
 
 /** The props the animator draws, as the log form's prop picker shows them. */
@@ -68,15 +64,6 @@ const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
       </Tooltip>
     ),
   }
-})
-
-const propStyle = (type: PropType, spin: Spin | null, orbitOrder?: number[]): PropStyle => ({
-  type,
-  spins: spin ? { [type]: spin } : undefined,
-  colors:
-    orbitOrder?.map((orbit) => animatorPropColors[orbit % animatorPropColors.length]) ??
-    animatorPropColors,
-  overrides: {},
 })
 
 interface AnimatorSlotProps {
@@ -225,18 +212,12 @@ export function AnimatorSlot({
     speed: SLOT_SPEED,
     ...initial,
   })
-  const prop = useMemo(
-    () => propStyle(settings.prop, settings.spin, orbitOrder),
-    [settings.prop, settings.spin, orbitOrder],
+  const animator = useMemo(
+    () => embeddedAnimator(pattern, settings, orbitOrder),
+    [pattern, settings, orbitOrder],
   )
-  const styles = useMemo(() => throwStylesOf(settings), [settings])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
-  // A preset written for another pattern does not fit this one: back to the
-  // default rather than animate it badly.
-  const preset = presetsFor(pattern).some((p) => p.value === settings.preset)
-    ? settings.preset
-    : ANIMATOR_DEFAULTS.preset
 
   return (
     <Stack gap="xs">
@@ -267,24 +248,11 @@ export function AnimatorSlot({
         <Box ref={stageRef} className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}
-            figureUrl={AVATAR_URL}
-            pattern={pattern}
-            preset={preset}
-            choreo={settings.choreo ?? undefined}
-            modifiers={settings.modifiers}
-            rules={settings.rules}
-            styles={styles}
-            dwellPct={settings.dwellPct}
-            tempo={settings.tempo}
-            speed={settings.speed}
+            {...animator}
             playing={playing}
             start={entry?.isIntersecting ? start : undefined}
             entry={withEntry}
             onStartRest={setResting}
-            layers={LAYERS}
-            prop={prop}
-            palette={animatorPalette}
-            overlay={false}
             background={bodyColor}
             dark={colorScheme === 'dark'}
             onError={setError}
@@ -304,7 +272,7 @@ export function AnimatorSlot({
               <Tooltip label={t('animator.slot.openPatternAnimator')}>
                 <ActionIcon
                   component={Link}
-                  to={patternAnimatorHref(pattern, { ...settings, preset }, trick)}
+                  to={patternAnimatorHref(pattern, { ...settings, preset: animator.preset }, trick)}
                   color={neutralColor}
                   size="sm"
                   aria-label={t('animator.slot.openPatternAnimator')}
