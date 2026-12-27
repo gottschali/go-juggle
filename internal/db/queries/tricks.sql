@@ -192,6 +192,24 @@ WHERE t.deleted_at IS NULL AND t.published_at IS NULL
 ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
 LIMIT 1;
 
+-- name: GetCommunityTrickBySource :one
+SELECT t.* FROM tricks t
+JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source' AND source.is_public
+WHERE t.deleted_at IS NULL AND t.owner_id = sqlc.arg(community)::uuid AND source.url = sqlc.arg(source_url)::text
+ORDER BY t.id
+LIMIT 1;
+
+-- name: ListTricksHoldingName :many
+-- The tricks that keep a built-in one from being called so: the catalog's of
+-- that prop count, and the community account's private one of any count.
+SELECT * FROM tricks
+WHERE deleted_at IS NULL AND (
+    (visibility = 'public' AND lower(name) = lower(sqlc.arg(name)::text)
+        AND COALESCE(num_props, 0) = sqlc.arg(num_props)::smallint)
+    OR (visibility = 'private' AND owner_id = sqlc.arg(community)::uuid AND name = sqlc.arg(name)::text)
+)
+ORDER BY visibility DESC, id;
+
 -- name: PromoteBuiltinCommunityTrick :execrows
 UPDATE tricks t
 SET owner_id = sqlc.arg(community)::uuid, visibility = 'public',

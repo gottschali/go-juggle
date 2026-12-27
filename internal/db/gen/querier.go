@@ -193,6 +193,7 @@ type Querier interface {
 	// User publications have a publication time even if the author deletes their account.
 	GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error)
 	GetCommunityAccount(ctx context.Context, email pgtype.Text) (pgtype.UUID, error)
+	GetCommunityTrickBySource(ctx context.Context, arg GetCommunityTrickBySourceParams) (Trick, error)
 	GetEdgeEvent(ctx context.Context, edgeEventID int32) (EdgeEvent, error)
 	GetEdgeGeocode(ctx context.Context, addressHash string) (GetEdgeGeocodeRow, error)
 	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
@@ -434,6 +435,9 @@ type Querier interface {
 	ListTrickReviewsForTricks(ctx context.Context, arg ListTrickReviewsForTricksParams) ([]TrickReview, error)
 	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
+	// The tricks that keep a built-in one from being called so: the catalog's of
+	// that prop count, and the community account's private one of any count.
+	ListTricksHoldingName(ctx context.Context, arg ListTricksHoldingNameParams) ([]Trick, error)
 	// The facts about a pattern and its rotations: built-in ones first (in
 	// the data's order of notation), then admins' oldest first.
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)

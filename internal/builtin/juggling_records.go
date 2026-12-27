@@ -225,31 +225,31 @@ func (s *Seeder) variantTrick(ctx context.Context, e recordsEntry, base, communi
 	if err != nil {
 		return pgtype.UUID{}, err
 	}
-	trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
-		OwnerID: community, Community: community, Name: e.Name, SourceUrl: e.URL, RequireName: true,
-	})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return pgtype.UUID{}, fmt.Errorf("look up %q: %w", e.Name, err)
-	}
 	// A spin is one prop's; a reverse cascade is any prop's.
 	prop := dbgen.NullPropKind{}
 	if e.Animation.Spin != nil {
 		prop = dbgen.NullPropKind{PropKind: dbgen.PropKind(e.Prop), Valid: true}
 	}
-	// The name alone may be another's: 3 and 5 both have a Cascade in
-	// doubles, and clubs and rings one in flat fronts. Of two that share the
-	// prop count too, the catalog takes the first; the other stays private on
-	// its list.
+	// Its source is what tells it from the others: names repeat.
+	trick, err := s.Q.GetCommunityTrickBySource(ctx, dbgen.GetCommunityTrickBySourceParams{Community: community, SourceUrl: e.URL})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return pgtype.UUID{}, fmt.Errorf("look up %q: %w", e.Name, err)
+	}
 	if err != nil || trick.SiteswapID != siteswapID || trick.Prop != prop {
-		if trick, err = s.Trick(ctx, community, e.Name, siteswapID, e.Difficulty, &e.Props); err != nil {
+		if trick, err = s.namedVariant(ctx, e, siteswapID, prop, community); err != nil {
 			return pgtype.UUID{}, err
 		}
 	}
-	if err := s.Q.SetBuiltinTrickProp(ctx, dbgen.SetBuiltinTrickPropParams{ID: trick.ID, Prop: prop}); err != nil {
-		return pgtype.UUID{}, fmt.Errorf("prop: %w", err)
+	// A juggler's publication keeps what its author said.
+	if !trick.PublishedAt.Valid {
+		if err := s.Q.SetBuiltinTrickProp(ctx, dbgen.SetBuiltinTrickPropParams{ID: trick.ID, Prop: prop}); err != nil {
+			return pgtype.UUID{}, fmt.Errorf("prop: %w", err)
+		}
 	}
-	if err := s.animation(ctx, trick, *e.Animation); err != nil {
-		return pgtype.UUID{}, fmt.Errorf("animation: %w", err)
+	if !trick.PublishedAt.Valid || trick.Animation == nil {
+		if err := s.animation(ctx, trick, *e.Animation); err != nil {
+			return pgtype.UUID{}, fmt.Errorf("animation: %w", err)
+		}
 	}
 	if _, err := s.promoted(ctx, community, trick.ID); err != nil {
 		return pgtype.UUID{}, fmt.Errorf("publish: %w", err)
@@ -269,6 +269,36 @@ func (s *Seeder) variantTrick(ctx context.Context, e recordsEntry, base, communi
 		return pgtype.UUID{}, fmt.Errorf("link: %w", err)
 	}
 	return trick.ID, s.variation(ctx, community, base, trick.ID)
+}
+
+// namedVariant finds the catalog's trick that is the variant already, or
+// makes one under the first name that is free. Names repeat: clubs and rings
+// both have a Cascade in flat fronts, 3 and 5 one in doubles, and a juggler may
+// have published any of them. The last name is of one entry only, so there
+// is always one to take.
+func (s *Seeder) namedVariant(
+	ctx context.Context, e recordsEntry, siteswapID pgtype.UUID, prop dbgen.NullPropKind, community pgtype.UUID,
+) (dbgen.Trick, error) {
+	var name string
+	for _, name = range []string{
+		e.Name, fmt.Sprintf("%s (%s)", e.Name, e.Prop), fmt.Sprintf("%s (%d %s)", e.Name, e.Props, e.Prop),
+	} {
+		holding, err := s.Q.ListTricksHoldingName(ctx, dbgen.ListTricksHoldingNameParams{
+			Name: name, NumProps: e.Props, Community: community,
+		})
+		if err != nil {
+			return dbgen.Trick{}, fmt.Errorf("who is called %q: %w", name, err)
+		}
+		for _, t := range holding {
+			if t.SiteswapID == siteswapID && t.Prop == prop {
+				return t, nil
+			}
+		}
+		if len(holding) == 0 {
+			break
+		}
+	}
+	return s.Trick(ctx, community, name, siteswapID, e.Difficulty, &e.Props)
 }
 
 // variation makes sure base lists the trick under its variations.

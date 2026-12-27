@@ -131,6 +131,47 @@ func (q *Queries) GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTric
 	return i, err
 }
 
+const getCommunityTrickBySource = `-- name: GetCommunityTrickBySource :one
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop FROM tricks t
+JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source' AND source.is_public
+WHERE t.deleted_at IS NULL AND t.owner_id = $1::uuid AND source.url = $2::text
+ORDER BY t.id
+LIMIT 1
+`
+
+type GetCommunityTrickBySourceParams struct {
+	Community pgtype.UUID `json:"community"`
+	SourceUrl string      `json:"source_url"`
+}
+
+func (q *Queries) GetCommunityTrickBySource(ctx context.Context, arg GetCommunityTrickBySourceParams) (Trick, error) {
+	row := q.db.QueryRow(ctx, getCommunityTrickBySource, arg.Community, arg.SourceUrl)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
+		&i.Popularity,
+		&i.Prop,
+	)
+	return i, err
+}
+
 const getOwnedTrickForSiteswap = `-- name: GetOwnedTrickForSiteswap :one
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity, prop FROM tricks
 WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
@@ -705,6 +746,65 @@ SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, crea
 
 func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error) {
 	rows, err := q.db.Query(ctx, listTricksByOwner, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Trick{}
+	for rows.Next() {
+		var i Trick
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerID,
+			&i.Name,
+			&i.SiteswapID,
+			&i.Description,
+			&i.Difficulty,
+			&i.NumProps,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Animation,
+			&i.Visibility,
+			&i.PublishedBy,
+			&i.PublishedAt,
+			&i.MergedIntoID,
+			&i.Popularity,
+			&i.Prop,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTricksHoldingName = `-- name: ListTricksHoldingName :many
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity, prop FROM tricks
+WHERE deleted_at IS NULL AND (
+    (visibility = 'public' AND lower(name) = lower($1::text)
+        AND COALESCE(num_props, 0) = $2::smallint)
+    OR (visibility = 'private' AND owner_id = $3::uuid AND name = $1::text)
+)
+ORDER BY visibility DESC, id
+`
+
+type ListTricksHoldingNameParams struct {
+	Name      string      `json:"name"`
+	NumProps  int16       `json:"num_props"`
+	Community pgtype.UUID `json:"community"`
+}
+
+// The tricks that keep a built-in one from being called so: the catalog's of
+// that prop count, and the community account's private one of any count.
+func (q *Queries) ListTricksHoldingName(ctx context.Context, arg ListTricksHoldingNameParams) ([]Trick, error) {
+	rows, err := q.db.Query(ctx, listTricksHoldingName, arg.Name, arg.NumProps, arg.Community)
 	if err != nil {
 		return nil, err
 	}
