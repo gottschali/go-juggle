@@ -2,11 +2,10 @@ import { Box, Group, Paper, Stack, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { addCommunityTrick, trickQueries } from '../../api/tricks'
-import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
 import { invalidateTrickLibrary } from '../../lib/invalidate'
 import { failedText } from '../../lib/translationText'
 import { CommunityLibraryAction } from '../CommunityLibraryAction'
-import { PatternPreview } from '../PatternPreview'
+import { TrickPatternPreview } from '../TrickPatternPreview'
 import stretched from '../StretchedLink.module.css'
 import { TrickCard } from '../TrickCard'
 import { useTranslation } from 'react-i18next'
@@ -45,12 +44,7 @@ export function TrickOfTheWeek({ loading = null }: { loading?: ReactNode }) {
           {trick.siteswap ? (
             // Above the card on a phone, centred there.
             <Box mx={{ base: 'auto', sm: 0 }}>
-              <PatternPreview
-                pattern={trick.siteswap}
-                motion={fromTrickAnimation(trick.animation, trick.prop)}
-                prop={trickAnimatorProp(trick.animation, trick.prop)}
-                size={140}
-              />
+              <TrickPatternPreview trick={trick} size={140} />
             </Box>
           ) : null}
           <Box flex={1} miw={220}>

@@ -4,10 +4,9 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Trick } from '../api/types'
-import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import { HoverPreview } from './HoverPreview'
-import { PatternPreview } from './PatternPreview'
+import { TrickPatternPreview } from './TrickPatternPreview'
 
 interface TrickPreviewProps {
   /** The trick the link opens. */
@@ -56,12 +55,7 @@ function TrickPreviewCard({ trickId, listId, trick }: Omit<TrickPreviewProps, 'c
       </Text>
       {shown.siteswap ? (
         <>
-          <PatternPreview
-            pattern={shown.siteswap}
-            motion={fromTrickAnimation(shown.animation, shown.prop)}
-            prop={trickAnimatorProp(shown.animation, shown.prop)}
-            size={128}
-          />
+          <TrickPatternPreview trick={shown} size={128} />
           {shown.name ? <Text size="xs">{shown.siteswap}</Text> : null}
         </>
       ) : null}

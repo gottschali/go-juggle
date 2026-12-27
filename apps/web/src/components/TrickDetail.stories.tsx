@@ -85,13 +85,18 @@ export const ThrownInDoubles: Story = {
   },
 }
 
-/** Opened from a list of club tricks, a trick done with anything is shown with clubs. */
+/** Opened from a list of club tricks, a trick done with anything is shown, and shared, with clubs. */
 export const FromAClubList: Story = {
   args: { listProp: 'clubs' },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get('/tricks/{id}', ({ response }) =>
-        response(200).json({ ...communityTrick, prop: null, animation: undefined }),
+        response(200).json({
+          ...communityTrick,
+          name: 'Three Ball Cascade',
+          prop: null,
+          animation: undefined,
+        }),
       ),
     )
   },
@@ -101,6 +106,20 @@ export const FromAClubList: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const animator = await body.findByRole('menuitem', { name: 'Pattern Animator' })
     await expect(animator.getAttribute('href')).toContain('prop=club')
+    await userEvent.keyboard('{Escape}')
+
+    // what is shared opens it with clubs too, under the name on the page
+    const share = fn(async (_data?: ShareData) => {})
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    try {
+      await userEvent.click(canvas.getByRole('button', { name: 'Share' }))
+    } finally {
+      Reflect.deleteProperty(navigator, 'share')
+    }
+    const shared = share.mock.calls[0][0]!
+    await expect(shared.title).toBe('Three Club Cascade')
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent(shared.title!)
+    await expect(new URL(shared.url!).searchParams.get('prop')).toBe('clubs')
   },
 }
 

@@ -62,7 +62,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { TrickTags } from './TrickTags'
-import { PatternPreview } from './PatternPreview'
+import { TrickPatternPreview } from './TrickPatternPreview'
 import { PassingInfo, SiteswapInfoTable } from './SiteswapInfoTable'
 import { isPassingNotation } from '../lib/passingInterface'
 import { uuidv7 } from '../lib/uuid'
@@ -197,9 +197,10 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
 /**
  * What sharing a trick sends: its name, then the siteswap and prop count
  * and the start of its description, the bits that say what it is at a
- * glance in a chat message.
+ * glance in a chat message. `prop` is the one its link shows it with, if it
+ * does not name its own.
  */
-function trickShareContent(trick: Trick, listId?: string) {
+function trickShareContent(trick: Trick, listId?: string, prop?: PropKind) {
   const facts = [
     trick.siteswap && trick.siteswap !== trick.name
       ? i18next.t('tricks.siteswap', { siteswap: trick.siteswap })
@@ -218,17 +219,25 @@ function trickShareContent(trick: Trick, listId?: string) {
   return {
     title: trickLabel(trick),
     text: [trickLabel(trick), facts.join(', '), short].filter(Boolean).join('\n'),
-    url: new URL(trickHref(trick.id, listId), window.location.origin).href,
+    url: new URL(trickHref(trick.id, listId, prop), window.location.origin).href,
   }
 }
 
 /** Shares the public URL or the list link that makes a trick readable. */
-function TrickShareButton({ trick, listId }: { trick: Trick; listId?: string }) {
+function TrickShareButton({
+  trick,
+  listId,
+  listProp,
+}: {
+  trick: Trick
+  listId?: string
+  listProp?: PropKind
+}) {
   const { t } = useTranslation()
   const { publicLink, sharedListId } = useTrickVisibility(trick)
   if (publicLink || sharedListId || !trick.owned) {
     const fromList = publicLink ? undefined : (sharedListId ?? listId)
-    return <ShareButton size={16} content={() => trickShareContent(trick, fromList)} />
+    return <ShareButton size={16} content={() => trickShareContent(trick, fromList, listProp)} />
   }
   return (
     <Tooltip multiline w={240} label={t('tricks.detail.seeTrickPut')}>
@@ -578,7 +587,16 @@ export function TrickDetail({
   onDeleted: () => void
 }) {
   const { t } = useTranslation()
+  // The trick as saved, which its form starts from.
   const trickQuery = useQuery(trickQueries.detail(trickId, listId))
+  // The page itself shows it with the prop of the list it was opened from:
+  // resolved here once, so its name, previews and links all agree.
+  const shownQuery = useQuery({
+    ...trickQueries.detail(trickId, listId),
+    select: (trick) => shownWith(trick, listProp),
+  })
+  // That prop, for a link to the trick, unless the trick has its own.
+  const shownProp = trickQuery.data?.prop ? undefined : listProp
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const user = useCurrentUser().data
@@ -647,19 +665,19 @@ export function TrickDetail({
   return (
     <EntityPage
       model={trickModel}
-      query={trickQuery}
+      query={shownQuery}
       onDeleted={onDeleted}
       icon={(trick) => (editing ? null : <TrickPropCount trick={trick} />)}
-      title={editing ? undefined : (trick) => <TrickTitle trick={shownWith(trick, listProp)} />}
+      title={editing ? undefined : (trick) => <TrickTitle trick={trick} />}
       badges={(trick) =>
         trick.siteswap && !editing ? <TrickSiteswapBadge siteswap={trick.siteswap} /> : null
       }
       actions={(trick) => (
         <>
-          <TrickShareButton trick={trick} listId={listId} />
+          <TrickShareButton trick={trick} listId={listId} listProp={shownProp} />
           {editing ? null : canPractice ? (
             <>
-              <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick, listProp)} />
+              <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
               {membershipPending && trick.community ? (
                 <Button size="xs" loading aria-label={t('tricks.detail.checkingLibrary')}>
                   {t('common.add')}
@@ -702,7 +720,7 @@ export function TrickDetail({
               component={Link}
               to={patternAnimatorHref(
                 trick.siteswap,
-                fromTrickAnimation(trick.animation, shownWith(trick, listProp).prop),
+                fromTrickAnimation(trick.animation, trick.prop),
                 trick.id,
               )}
               leftSection={<AnimatorIcon size={14} />}
@@ -760,7 +778,7 @@ export function TrickDetail({
           ) : null}
         </>
       )}
-      deleteWhat={trickQuery.data ? `"${trickLabel(trickQuery.data)}"` : undefined}
+      deleteWhat={shownQuery.data ? `"${trickLabel(shownQuery.data)}"` : undefined}
       deleteNote={() => t('tricks.detail.leavesLibrary')}
       renderError={(error) =>
         loggedIn ? (
@@ -780,52 +798,46 @@ export function TrickDetail({
       {(trick) => (
         <>
           {editing ? (
-            <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
+            <TrickEditForm
+              key={trick.updatedAt}
+              trick={trickQuery.data ?? trick}
+              onDone={() => setEditing(false)}
+            />
           ) : (
             // On a phone the figure stays beside short text and wraps below
             // what needs the width, a description or a video.
             <Flex wrap={{ base: 'wrap', sm: 'nowrap' }} align="flex-start" gap="sm">
               <Stack gap="md" flex={{ base: '1 1 auto', sm: 1 }} miw={0}>
-                <TrickSummary
-                  trick={shownWith(trick, listProp)}
-                  loggedIn={showPersonal}
-                  listId={listId}
-                />
+                <TrickSummary trick={trick} loggedIn={showPersonal} listId={listId} />
                 <TrickLinks trick={trick} editing={false} listId={listId} />
               </Stack>
               {trick.siteswap ? (
                 // the light 2D preview the cards use, not the full animator
                 <Box mx="auto">
-                  <PatternPreview
-                    pattern={trick.siteswap}
-                    motion={fromTrickAnimation(trick.animation, trick.prop)}
-                    prop={trickAnimatorProp(trick.animation, shownWith(trick, listProp).prop)}
-                    figure
-                    size={144}
-                  />
+                  <TrickPatternPreview trick={trick} figure size={144} />
                 </Box>
               ) : null}
             </Flex>
           )}
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
           {editing ? <TrickLinks trick={trick} editing listId={listId} /> : null}
-          <TrickReferences trick={shownWith(trick, listProp)} editing={editing} listId={listId} />
+          <TrickReferences trick={trick} editing={editing} listId={listId} />
           <TrickPassing trick={trick} />
-          {canPractice ? <SamePatternTricks trick={shownWith(trick, listProp)} /> : null}
+          {canPractice ? <SamePatternTricks trick={trick} /> : null}
           {showPersonal ? (
             <>
               <TrickNoteSection trickId={trick.id} />
               <TrickProgress
                 trickId={trick.id}
-                listProp={trick.prop ? undefined : listProp}
+                listProp={shownProp}
                 props={trick.props}
                 siteswap={trick.siteswap}
               />
               <TrickReview trick={trick} />
             </>
           ) : null}
-          <TrickSiteswap trick={shownWith(trick, listProp)} listId={listId} />
-          {editing ? null : <TrickAnimation trick={shownWith(trick, listProp)} />}
+          <TrickSiteswap trick={trick} listId={listId} />
+          {editing ? null : <TrickAnimation trick={trick} />}
           {editing ? null : <TrickOwnerCredit trick={trick} />}
           <FeedbackModal
             opened={reporting}

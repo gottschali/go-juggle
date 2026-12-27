@@ -13,8 +13,7 @@ import {
 import type { CommunityCatalogItem, Trick } from '../api/types'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
-import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
-import { PatternPreview } from './PatternPreview'
+import { TrickPatternPreview } from './TrickPatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TablePager } from './TablePager'
 import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
@@ -193,13 +192,7 @@ export function CommunityCatalogPanel({
             />
           )}
           renderCardAside={({ trick }) =>
-            trick.siteswap ? (
-              <PatternPreview
-                pattern={trick.siteswap}
-                motion={fromTrickAnimation(trick.animation, trick.prop)}
-                prop={trickAnimatorProp(trick.animation, trick.prop)}
-              />
-            ) : null
+            trick.siteswap ? <TrickPatternPreview trick={trick} /> : null
           }
           fetching={catalog.isPlaceholderData}
           sortStatus={sort}
