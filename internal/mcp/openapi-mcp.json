@@ -1784,6 +1784,21 @@
             "description": "Whether the owner's profile is public",
             "type": "boolean"
           },
+          "prop": {
+            "description": "The prop the list is for: a trick on it that is done with anything is shown with this one",
+            "enum": [
+              "balls",
+              "clubs",
+              "rings",
+              "diabolo",
+              "poi",
+              "hoop",
+              "bounce",
+              "plates",
+              "other"
+            ],
+            "type": "string"
+          },
           "relativeCompletion": {
             "description": "Mean of the goals' progress, 0 to 1",
             "format": "double",
@@ -2005,6 +2020,48 @@
           "prechac",
           "jugglers",
           "props"
+        ],
+        "type": "object"
+      },
+      "PropSpin": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "What it turns about; left out for a flat (no spin)",
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "type": "string"
+          },
+          "orient": {
+            "description": "Where the prop's axis points at release: a club's body, the face of a ring",
+            "enum": [
+              "+x",
+              "-x",
+              "+y",
+              "-y",
+              "+z",
+              "-z"
+            ],
+            "type": "string"
+          },
+          "reverse": {
+            "description": "Turns the other way",
+            "type": "boolean"
+          },
+          "turns": {
+            "description": "Turns in the air, a double 2; left out to follow the throw's height",
+            "format": "double",
+            "maximum": 6,
+            "minimum": 0.5,
+            "multipleOf": 0.5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "orient"
         ],
         "type": "object"
       },
@@ -2513,6 +2570,10 @@
             "maximum": 2,
             "minimum": 0.1,
             "type": "number"
+          },
+          "spin": {
+            "$ref": "#/components/schemas/PropSpin",
+            "description": "How the prop turns in the air: singles, flats, pancakes; left out for its usual spin"
           },
           "tempo": {
             "description": "Juggling pace in beats per second",
