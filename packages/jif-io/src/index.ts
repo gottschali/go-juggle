@@ -11,6 +11,7 @@ export {
 } from './schema'
 export { parseJif, JifError } from './parse'
 export { serializeJif } from './serialize'
+export { jifToSiteswap } from './siteswap'
 export {
   parseJlHands,
   serializeJlHands,

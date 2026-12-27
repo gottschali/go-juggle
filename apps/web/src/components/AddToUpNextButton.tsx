@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 
 /**
  * Puts a trick on the "Up next" queue: the undated plan, created on
- * first use. #136's queue needs no table of its own, so queueing a trick
+ * first use. The queue needs no table of its own, so queueing a trick
  * is appending to that plan. It knows whether the trick is queued already
  * and says so; clicking it then moves the trick to the front of the queue,
  * to be the next one practised.

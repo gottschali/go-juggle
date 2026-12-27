@@ -39,7 +39,7 @@ interface TrainingConstraintsProps {
 }
 
 /**
- * A practice session's or routine's training constraints (#147): the
+ * A practice session's or routine's training constraints: the
  * filters its suggestions keep to, such as at most five balls or a throw
  * of 4. A button among the plan's actions, with how many are set, and the
  * trick library's own filters in a dialog. Review slots, the practice

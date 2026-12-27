@@ -46,19 +46,12 @@ export function goalSummary(goal: GoalShape): string {
  * Where a stat goal's stat stands, e.g. "57 catches"'s "57", or null for a
  * custom goal and a stat goal without logs. A value read through the
  * catches/time conversion (a duration meeting a catches goal, say) is
- * prefixed with "~": it is an estimate at the trick's rate, not a count
- * (#203).
+ * prefixed with "~": it is an estimate at the trick's rate, not a count.
  */
 export function goalCurrent(goal: Goal): string | null {
   if (!isStatGoal(goal) || goal.current == null) return null
   const value = formatMetricValue(goal.metric, goal.current, goal.stat === 'mean' ? 1 : 0)
   return goal.estimated ? `~${value}` : value
-}
-
-/** A goal with its trick, e.g. "753: best ≥ 100 catches". */
-export function goalLabel(goal: Goal): string {
-  const trick = goal.trick.name ?? goal.trick.siteswap ?? 'Trick'
-  return `${trick}: ${goalSummary(goal)}`
 }
 
 /** A ready-made goal, offered with one click. All are "best ≥ target". */

@@ -1,4 +1,4 @@
-// The guided tour of the app's core flow (#151): what each step asks for,
+// The guided tour of the app's core flow: what each step asks for,
 // where it happens, and which event completes it. The app reports those
 // events here: mutations tag themselves with `meta: { tourEvent }`, which
 // the query client's mutation cache passes on, and the few steps that

@@ -1,4 +1,4 @@
-import type { Sim, Vec3 } from '@gojuggle/animator-core'
+import type { Sim, Vec3, WaitingProp } from '@gojuggle/animator-core'
 import type { AnimatorSettings } from './animatorSettings'
 
 // What a card's preview is made of: shared by the building of it, in a worker
@@ -35,6 +35,8 @@ export interface PreviewModel {
   spread: number
   /** Each ball's site orbit, for its color. */
   orbits: number[]
+  /** How each ball waits in a hand when the pattern is played from its start. */
+  waiting: WaitingProp[]
   /** The pace it was built at (beats/s), which it plays back at. */
   tempo: number
   /** Where each hand rests, for one that never throws. */

@@ -42,8 +42,9 @@ import {
   type GeneratorFilters,
 } from './generatorFilters'
 import { isGraphAlgorithmId, type GraphAlgorithmId } from './graphAlgorithms'
+import { goalOrderOptions, type GoalOrder } from './goals'
 import { listOrderOptions, type ListOrder } from './listSort'
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from './paging'
+import { ALL_ROWS, DEFAULT_PAGE_SIZE, DEFAULT_TABLE_PAGE_SIZE } from './paging'
 import {
   emptyPatternFilter,
   patternFilterFromJson,
@@ -71,6 +72,12 @@ const parseAsWholeNumber = (min: number, max = Number.MAX_SAFE_INTEGER) =>
     serialize: String,
   })
 const parseAsCount = parseAsWholeNumber(1)
+
+/** Rows per page: a count, or `all`. */
+const parseAsPageSize = createParser({
+  parse: (v) => (v === 'all' ? ALL_ROWS : parseAsCount.parse(v)),
+  serialize: (n: number) => (n === ALL_ROWS ? 'all' : String(n)),
+})
 
 /** An inclusive range of whole numbers, `3-5`. */
 const parseAsRange = createParser<[number, number]>({
@@ -229,7 +236,6 @@ export const PROFILE_TABS = [
   'settings',
 ] as const
 export const MATRIX_MODES = ['pattern', 'permutation'] as const
-export const GENERATOR_VIEWS = ['list', 'table'] as const
 export const PLZ_VIEWS = ['plz', 'siteswap'] as const
 export const DISCOVER_SORTS = ['popular', 'recent'] as const
 
@@ -250,7 +256,7 @@ export const urlParams = {
   /** The page of a paginated list or table, from 1. */
   page: param('page', parseAsCount, 1),
   /** Rows per page of a table. */
-  pageSize: param('size', parseAsCount, 25),
+  pageSize: param('size', parseAsPageSize, DEFAULT_TABLE_PAGE_SIZE),
   /** A table's sort column and direction. */
   sort: param('sort', parseAsSort, { columnAccessor: 'name', direction: 'asc' } as SortStatus),
 
@@ -298,6 +304,12 @@ export const urlParams = {
     parseAsStringLiteral(listOrderOptions.map((o) => o.value)),
     'progress' as ListOrder,
   ),
+  /** The order of the profile's goals; not `order`, which is its lists'. */
+  goalOrder: param(
+    'goalOrder',
+    parseAsStringLiteral(goalOrderOptions.map((o) => o.value)),
+    'progress' as GoalOrder,
+  ),
   /** A pathway list shown as its graph (`?view=graph`) rather than the list. */
   listPathView: param('view', parseAsStringLiteral(['graph'] as const), null),
   discoverSort: param('sort', parseAsStringLiteral(DISCOVER_SORTS), 'popular'),
@@ -324,8 +336,7 @@ export const urlParams = {
   generatorSorters: param('sorters', parseAsSorters, DEFAULT_SORTERS),
   /** Pick one matching pattern at random instead of listing them all. */
   generatorRandom: param('random', parseAsBoolean, false),
-  generatorView: param('view', parseAsStringLiteral(GENERATOR_VIEWS), 'list'),
-  generatorPageSize: param('size', parseAsStringLiteral(PAGE_SIZES), DEFAULT_PAGE_SIZE),
+  generatorPageSize: param('size', parseAsPageSize, DEFAULT_PAGE_SIZE),
   /** Polyrhythms of a rhythm (`3:2`); none for vanilla and sync patterns. */
   rhythm: param('rhythm', parseAsRhythm, ''),
 

@@ -1,4 +1,5 @@
 import { HTTPError } from 'ky'
+import { DEFAULT_TABLE_PAGE_SIZE } from '../lib/paging'
 import type { SortStatus } from '../lib/urlState'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
@@ -62,6 +63,7 @@ export interface CommunityCatalogFilters {
   props: number[]
   difficulty: [number, number]
   page: number
+  pageSize: number
   /** By a table column (name, siteswap, props, difficulty) or popularity; most popular first without it. */
   sort?: SortStatus
 }
@@ -74,13 +76,11 @@ export const defaultCommunityFilters: CommunityCatalogFilters = {
   props: [],
   difficulty: emptyTrickFilter.difficulty,
   page: 1,
+  pageSize: DEFAULT_TABLE_PAGE_SIZE,
 }
 
-export const communityPageSize = 24
-
 const fetchCommunityCatalog = (
-  { q, props, difficulty, page, sort = communityDefaultSort }: CommunityCatalogFilters,
-  pageSize: number,
+  { q, props, difficulty, page, pageSize, sort = communityDefaultSort }: CommunityCatalogFilters,
   signal: AbortSignal,
 ): Promise<CommunityCatalog> =>
   apiClient
@@ -183,9 +183,6 @@ export const unpublishTrick = (id: string): Promise<Trick> =>
 
 export const mergeIntoCommunityTrick = (id: string, targetId: string): Promise<Trick> =>
   apiClient.post(`tricks/${id}/use-community`, { json: { targetId } }).json<Trick>()
-
-export const renameTrick = async (id: string, name: string): Promise<Trick> =>
-  apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
 
 /** Replaces every editable field; omitted fields are cleared. */
 export const updateTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
@@ -314,10 +311,10 @@ export const trickQueries = {
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
   library: () =>
     queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
-  community: (filters: CommunityCatalogFilters, pageSize = communityPageSize) =>
+  community: (filters: CommunityCatalogFilters) =>
     queryOptions({
-      queryKey: [...key, 'community', filters, pageSize],
-      queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
+      queryKey: [...key, 'community', filters],
+      queryFn: ({ signal }) => fetchCommunityCatalog(filters, signal),
     }),
   weekly: () =>
     queryOptions({
@@ -381,7 +378,7 @@ export const trickQueries = {
     queryOptions({ queryKey: [...key, id, 'stats'], queryFn: () => fetchTrickStats(id) }),
   pattern: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'pattern'], queryFn: () => fetchTrickPattern(id) }),
-  /** The catches-per-minute rate a duration and a catch count convert at (#203). */
+  /** The catches-per-minute rate a duration and a catch count convert at. */
   rate: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'rate'], queryFn: () => fetchTrickRate(id) }),
   records: (id: string) =>

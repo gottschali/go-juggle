@@ -304,25 +304,28 @@ SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, ma
 WHERE user_id = $1 AND deleted_at IS NULL
   AND (performed_at, id) < ($2::timestamptz, $3::uuid)
 ORDER BY performed_at DESC, id DESC
-LIMIT $4
+LIMIT $5 OFFSET $4
 `
 
 type ListLogsByUserParams struct {
-	UserID   pgtype.UUID        `json:"user_id"`
-	Before   pgtype.Timestamptz `json:"before"`
-	BeforeID pgtype.UUID        `json:"before_id"`
-	RowLimit int32              `json:"row_limit"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Before    pgtype.Timestamptz `json:"before"`
+	BeforeID  pgtype.UUID        `json:"before_id"`
+	RowOffset int32              `json:"row_offset"`
+	RowLimit  int32              `json:"row_limit"`
 }
 
 // A page of a user's logs, newest first, from just before a cursor: the
 // profile's table of every log. The cursor is the (performed_at, id) of
 // the last log on the previous page, since logs can share a time; the nil
-// UUID as before_id takes every log before the time.
+// UUID as before_id takes every log before the time. row_offset skips
+// ahead of there, for a pager that jumps to a page.
 func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) ([]PracticeLog, error) {
 	rows, err := q.db.Query(ctx, listLogsByUser,
 		arg.UserID,
 		arg.Before,
 		arg.BeforeID,
+		arg.RowOffset,
 		arg.RowLimit,
 	)
 	if err != nil {

@@ -1,5 +1,5 @@
 // recordsync scrapes the ball, club or ring patterns of juggling-records.com into a local
-// JSON file (#320): per pattern its canonical siteswap, modifier text,
+// JSON file: per pattern its canonical siteswap, modifier text,
 // number of distinct jugglers and the top three records.
 //
 //	recordsync [-prop clubs] [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE] [-seed FILE]

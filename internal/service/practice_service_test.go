@@ -273,7 +273,7 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 	var all []dbgen.PracticeLog
 	before, beforeID := start.Add(time.Hour), pgtype.UUID{}
 	for {
-		page := must.OK(logs.ListByUser(ctx, owner.ID, before, beforeID, 2))(t, "ListByUser")
+		page := must.OK(logs.ListByUser(ctx, owner.ID, before, beforeID, 2, 0))(t, "ListByUser")
 		if len(page) == 0 {
 			break
 		}
@@ -294,8 +294,12 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 	assert.Equal(t, want, minutes)
 
 	// A time alone takes only the logs before it.
-	page := must.OK(logs.ListByUser(ctx, owner.ID, start.Add(time.Minute), pgtype.UUID{}, 10))(t, "ListByUser (time only)")
+	page := must.OK(logs.ListByUser(ctx, owner.ID, start.Add(time.Minute), pgtype.UUID{}, 10, 0))(t, "ListByUser (time only)")
 	assert.Len(t, page, 2)
+
+	// An offset opens a page by its number.
+	page = must.OK(logs.ListByUser(ctx, owner.ID, start.Add(time.Hour), pgtype.UUID{}, 2, 2))(t, "ListByUser (offset)")
+	assert.Equal(t, all[2:4], page)
 }
 
 func TestPracticeSessionService_AttachLogs(t *testing.T) {

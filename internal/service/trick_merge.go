@@ -17,22 +17,13 @@ import (
 // MaxMergeSources caps how many tricks one merge folds into another.
 const MaxMergeSources = 20
 
-// Merge folds sources into target, all tricks owner owns: e.g. 1663 and
-// 3166, imported as two tricks, become one. Everything that hangs off a
-// source moves to the target (practice logs, goals, tags, links,
-// references, places on lists, notes, review schedules, criteria, plan
-// and template entries) and the sources are
-// deleted. f replaces the target's own fields, so the caller decides
-// where the tricks disagreed.
+// Merge combines the owner's source tricks into target, applies f and
+// retires the sources. When both tricks appear on a list, keep the target's
+// position and combine notes, prerequisites and ticks. Prefer achieved goals
+// when deduplicating and combine conflicting logs into a session summary.
 //
-// What the target already has wins where only one can stay: a link, tag
-// or reference it already makes. List entries keep the target position
-// when both exist and combine their notes, prerequisites and ticks. Equal
-// goals of a user become one (an achieved one if any is). Logs of the
-// same session and metric that can't sit side by side on one trick (a
-// summary and anything else) become one summary of them all. Each user's
-// notes on the tricks are joined; their own difficulty rating is the
-// target's, else the first source's that has one.
+// Merge each user's notes separately. Keep their target rating or the first
+// available source rating.
 func (s *TrickService) Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
 	if len(sources) == 0 || len(sources) > MaxMergeSources {
 		return dbgen.Trick{}, fmt.Errorf("%w: merge 1 to %d tricks at once", ErrInvalidMerge, MaxMergeSources)

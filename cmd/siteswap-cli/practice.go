@@ -197,13 +197,14 @@ func addTrickFor(cmd *cobra.Command, c *client, siteswap string) (string, error)
 
 func newPracticeListCmd() *cobra.Command {
 	var trick, before string
-	var limit int
+	var limit, offset int
 	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List the latest practice logs.",
 		Long: `List the latest practice logs, newest first: of every trick, or of one with
---trick. --before lists those before a time, to page back.`,
+--trick. --before lists those before a time, and --offset skips the latest
+few, to page back.`,
 		Args:        cobra.NoArgs,
 		Annotations: mirrors("beforeId=-", "list-practice-logs", "list-trick-logs"),
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -217,6 +218,9 @@ func newPracticeListCmd() *cobra.Command {
 				if before != "" {
 					return errors.New("--before lists every trick's logs; leave out --trick")
 				}
+				if offset != 0 {
+					return errors.New("--offset skips through every trick's logs; leave out --trick")
+				}
 				id, err := resolveTrick(cmd.Context(), c, trick)
 				if err != nil {
 					return err
@@ -229,6 +233,9 @@ func newPracticeListCmd() *cobra.Command {
 					return err
 				}
 				q.Set("before", t.UTC().Format(time.RFC3339Nano))
+			}
+			if offset != 0 {
+				q.Set("offset", strconv.Itoa(offset))
 			}
 			var logs []apiwire.PracticeLogBody
 			var raw []byte
@@ -258,6 +265,7 @@ func newPracticeListCmd() *cobra.Command {
 	f.StringVar(&trick, "trick", "", "Only this trick's logs: its id or siteswap")
 	f.StringVar(&before, "before", "", "Only logs before this time: 2006-01-02 15:04, or RFC 3339")
 	f.IntVarP(&limit, "limit", "l", 20, "How many logs, up to 500")
+	f.IntVar(&offset, "offset", 0, "How many of the latest logs to skip")
 	addJSONFlag(cmd, &asJSON)
 	return cmd
 }

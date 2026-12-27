@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// TrickConstraints is what a practice session's suggestions keep to
-// (#147): the trick library's filters without the text search. The web
+// TrickConstraints is what a practice session's suggestions keep to:
+// the trick library's filters without the text search. The web
 // app's lib/patternFilter.ts and lib/trickFilter.ts match the same JSON
 // in the browser; testdata/trick_constraints_cases.json runs through both,
 // so the two stay one filter.

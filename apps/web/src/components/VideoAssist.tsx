@@ -80,12 +80,6 @@ export function BallLayer({
   )
 }
 
-/** The part of the clip to look at, in seconds. */
-export interface TimeRange {
-  start?: number
-  end?: number
-}
-
 /**
  * Helping the tracker find the balls, optional: point at a ball to say
  * what colour they are. Without it the tracker finds the colour itself.

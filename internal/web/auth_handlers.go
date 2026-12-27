@@ -90,6 +90,9 @@ func accountErr(err error, what string) error {
 // loginErr is the status of a failed login, which says no more about which
 // accounts exist than the service does.
 func loginErr(err error) error {
+	if _, ok := errors.AsType[limits.RateError](err); ok {
+		return serviceErrStatus(err)
+	}
 	switch {
 	case errors.Is(err, service.ErrInvalidCredentials):
 		return huma.Error401Unauthorized("invalid email or password")
@@ -131,12 +134,16 @@ func saveNewsEmails(ctx context.Context, settings settingsService, user pgtype.U
 // registerAuthRoutes registers the email/password auth endpoints.
 func registerAuthRoutes(api huma.API, auth authService, settings settingsService, guests guestMerger) {
 	api = tagged(api, "Auth")
+	// Each budget is shared by the routes that do the same thing.
+	registrationLimit := networkRateLimit(api, limits.Registration)
+	logins := newLimitedLogins(auth)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "register",
 		Method:      http.MethodPost,
 		Path:        "/auth/register",
 		Summary:     "Create an account and log in",
+		Middlewares: registrationLimit,
 	}, func(ctx context.Context, input *registerInput) (*loginOutput, error) {
 		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
 		if err != nil {
@@ -180,7 +187,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Path:        "/auth/upgrade",
 		Summary:     "Make a guest an account",
 		Description: "Sets an email, a username and a password on the signed-in guest. Everything it made stays where it is.",
-		Middlewares: requireAuth(api, auth),
+		Middlewares: append(requireAuth(api, auth), registrationLimit...),
 	}, func(ctx context.Context, input *struct {
 		Session string `cookie:"session"`
 		Body    struct {
@@ -208,7 +215,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Path:        "/auth/merge-guest",
 		Summary:     "Log a guest into an existing account",
 		Description: "Logs the signed-in guest into an existing account. With `keep`, everything the guest made moves to the account (a trick both have becomes one, the account's settings stay); without it the guest's data is dropped. Either way the guest is gone and the response signs in the account.",
-		Middlewares: requireAuth(api, auth),
+		Middlewares: append(requireAuth(api, auth), withClientIP),
 	}, func(ctx context.Context, input *struct {
 		Body struct {
 			Email    string `json:"email" format:"email" doc:"Account email"`
@@ -220,7 +227,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		if !guest.IsGuest {
 			return nil, huma.Error409Conflict("this account is not a guest")
 		}
-		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
+		user, token, err := logins.Login(ctx, input.Body.Email, input.Body.Password)
 		if err != nil {
 			return nil, loginErr(err)
 		}
@@ -235,8 +242,9 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Method:      http.MethodPost,
 		Path:        "/auth/login",
 		Summary:     "Log in",
+		Middlewares: huma.Middlewares{withClientIP},
 	}, func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
-		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
+		user, token, err := logins.Login(ctx, input.Body.Email, input.Body.Password)
 		if err != nil {
 			return nil, loginErr(err)
 		}

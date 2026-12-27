@@ -1,5 +1,5 @@
 {
-  "comment": "Training constraints (#147), matched by service.TrickConstraints (Go) and lib/trickFilter.ts (TypeScript). Both suites run every case, so the two filters keep to one meaning. `fields` is every pattern field key both sides must know.",
+  "comment": "Training constraints, matched by service.TrickConstraints (Go) and lib/trickFilter.ts (TypeScript). Both suites run every case, so the two filters keep to one meaning. `fields` is every pattern field key both sides must know.",
   "fields": [
     "async", "sync", "multiplex", "passing", "prime", "excited", "scramblable",
     "period", "props", "maxHeight", "multiplexSize", "jugglers", "orbits", "primeParts",
@@ -58,7 +58,7 @@
       "keep": ["cascade", "531", "744", "box", "multiplex", "long", "mills mess", "no props"]
     },
     {
-      "name": "at most five balls and a 4 in the pattern (#147's example)",
+      "name": "at most five balls and a 4 in the pattern",
       "constraints": { "props": [1, 2, 3, 4, 5], "pattern": { "heights": { "4": "must" } } },
       "keep": ["744", "box"]
     },

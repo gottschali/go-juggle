@@ -22,7 +22,7 @@ var ErrInvalidTemplate = errors.New("invalid practice template")
 var ErrTemplateNameTaken = errors.New("you already have a template by that name")
 
 // TemplateService wraps practice_template and its entries: the blueprint
-// a recurring session is stamped out of (#119). A template
+// a recurring session is stamped out of. A template
 // mirrors a plan without the run state, so its entries are the same
 // kinds, carry the same per-entry bar, and order the same way.
 type TemplateService struct {
@@ -452,7 +452,7 @@ func (s *TemplateService) createWithEntries(
 	return template, nil
 }
 
-// SetConstraints sets the training constraints (#147) the template's plans
+// SetConstraints sets the training constraints the template's plans
 // start with. Nil, or constraints that keep nothing out, clears them.
 func (s *TemplateService) SetConstraints(
 	ctx context.Context, owner, id pgtype.UUID, c *TrickConstraints,

@@ -8,23 +8,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Response bodies (trickBody, tagBody, userOutput, ...) deliberately use
-// plain Go types rather than embedding dbgen's pgtype.UUID/Text/Timestamptz
-// fields directly, even though that would cut out the field-by-field
-// conversion below. pgtype's types round-trip correctly through
-// encoding/json (they implement MarshalJSON), but huma's OpenAPI schema
-// generation reflects a type's Go struct shape rather than sniffing its
-// MarshalJSON output, and none of them implement huma.SchemaProvider or
-// encoding.TextUnmarshaler either. Response bodies built from them would
-// document (and any client generated from that spec would type) `id` as
-// `{Bytes: string, Valid: boolean}` instead of a plain UUID string, while
-// still serializing correctly at runtime — a schema/reality mismatch that
-// would only surface once something starts trusting the docs.
-//
-// pgText and the others below centralize the conversion instead. Uuids
-// and timestamps are the exception: ID and Time (internal/apiwire) are pgtype's types
-// documenting themselves as a uuid and a date-time string, so bodies carry
-// them as they are.
+// Huma derives OpenAPI schemas from Go fields, ignoring MarshalJSON. Convert
+// pgtype values to plain wire types or generated clients will expect structs
+// such as {Bytes, Valid} for UUID strings. apiwire.ID and apiwire.Time
+// already declare their string schemas.
 
 // handSideOptional is a log's or goal's side as JSON, nil when unset.
 func handSideOptional(s dbgen.NullHandSide) *string {

@@ -2,11 +2,11 @@
 # line to whoever wrote it rather than to the reformat. Add a line here
 # whenever a commit reformats without changing behaviour.
 #
-# `make hooks-install` runs the one-time setup this file needs:
+# Run this once for `git blame` to use it:
 #
 #     git config blame.ignoreRevsFile .git-blame-ignore-revs
 #
 # GitHub reads the file on its own.
 
 # style: reformat the TypeScript workspace with prettier (#74)
-dc21c0f0cc87be282e4262971047dd6fffcb0c7c
+7d70a97d70beb24b396d64c0047a919dee629b6e

@@ -15,7 +15,7 @@ import (
 // values.
 var ErrInvalidGrade = errors.New("invalid review grade")
 
-// ReviewService is the storage half of spaced repetition (#84): it reads
+// ReviewService is the storage half of spaced repetition: it reads
 // and writes trick_review and the trick_review_event history, and leaves
 // the arithmetic to NextSchedule and GradeFor. A grade is recorded either by hand or derived from a
 // session's logs against the trick's baseline criterion.
@@ -97,7 +97,7 @@ func (s *ReviewService) DueCount(ctx context.Context, owner pgtype.UUID, at time
 	return n, nil
 }
 
-// DueConstrained is Due kept to a session's training constraints (#147):
+// DueConstrained is Due kept to a session's training constraints:
 // the first limit due tricks that fit, rather than the first limit due.
 func (s *ReviewService) DueConstrained(
 	ctx context.Context, owner pgtype.UUID, at time.Time, limit int32, c *TrickConstraints,
@@ -280,24 +280,11 @@ func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.U
 	return s.Get(ctx, owner, trickID, defaultReviewHistory)
 }
 
-// FillReviewSlots resolves a plan's empty review slots from the review
-// queue, in order, one trick each. On demand rather than at session
-// start: the scheduler proposing entries is one thing, a plan rewriting
-// itself the moment it is opened is another.
-//
-// Tricks already named by an entry of this plan are passed over, so
-// filling the slots cannot ask for the same trick twice. A filled slot
-// becomes an ordinary trick entry, so it can be reordered, given a bar
-// or dropped like any other.
-//
-// Slots the review queue cannot fill are taken from the "Up next" queue
-// instead, oldest first, and the trick leaves that queue as it arrives
-// here: a user who saved tricks for their next session means them to be
-// practised, and an empty review queue is no reason to leave the slots
-// blank. Slots left over after both stay empty.
-//
-// A session with training constraints (#147) takes only the tricks that
-// keep to them, from either source.
+// FillReviewSlots fills empty slots on request so opening a plan never
+// changes it. Take eligible tricks in review order, then consume the oldest
+// eligible "Up next" entries. Respect session constraints and skip tricks
+// already in the plan. Filled slots become ordinary entries. Leave unmatched
+// slots empty.
 func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error) {
 	session, err := ownedSession(ctx, s.q, owner, sessionID)
 	if err != nil {

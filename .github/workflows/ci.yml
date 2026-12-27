@@ -7,16 +7,14 @@ on:
   pull_request:
     branches:
       - main
-    # ready_for_review: draft PRs run nothing (see `changes`), so marking one
-    # ready is what starts its CI.
     types: [opened, synchronize, reopened, ready_for_review]
-  # A manual run (`gh workflow run ci.yml --ref <branch>`) tests any branch
-  # and pushes its image, tagged with the branch name, without a PR.
+  # Manual runs also publish a branch-tagged image.
   workflow_dispatch:
 
-# A new push to a PR cancels the run it supersedes. Pushes to main each get
-# their own group (by sha), so every merge runs to the end and publishes its
-# coverage and image.
+permissions:
+  contents: read
+
+# Each main commit publishes its own coverage and image.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -27,12 +25,7 @@ env:
   GO_VERSION: '1.27'
 
 jobs:
-  # Which jobs a PR needs, from the files it touches: a docs-only PR runs
-  # none, a frontend-only PR skips go-test. (e2e is its own workflow, e2e.yml,
-  # gated on a label.) Billing rounds every job up to a
-  # whole minute, so this job costs one; skipping go-test saves five, the
-  # whole pipeline about eighteen. Pushes to main and manual runs always run
-  # everything.
+  # PRs run affected jobs. Main and manual runs test everything.
   changes:
     if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
@@ -49,11 +42,10 @@ jobs:
         uses: dorny/paths-filter@v4
         with:
           filters: |
-            # The web jobs run on either output: the wasm module comes
-            # from pkg/siteswap and the API types from internal/web. Only
-            # go-test can tell the two apart.
+            # Go changes affect both the wasm module and generated API types.
             shared: &shared
               - .github/workflows/ci.yml
+              - '.github/actions/**'
               - Makefile
               - scripts/tinygo.sh
             go:
@@ -61,7 +53,7 @@ jobs:
               - 'cmd/**'
               - 'internal/**'
               - 'pkg/**'
-              - 'data/**'
+              - 'tools/sqlc.*'
               - 'static/**'
               - go.mod
               - go.sum
@@ -78,7 +70,11 @@ jobs:
               - tsconfig.base.json
               - .oxlintrc.json
               - .oxfmtrc.json
-              - 'lint/**'
+              - 'tools/lint/**'
+              - 'tools/api-types/**'
+              - scripts/build-wasm.sh
+              - scripts/wasm-key.sh
+              - .node-version
 
   go-lint:
     needs: changes
@@ -88,23 +84,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # golangci-lint's action caches only its own analysis (about 1MB); the
-      # packages it type-checks come from the Go build cache, which without
-      # this were compiled from scratch on every run (most of its 70s).
       - name: Set up Go
         uses: ./.github/actions/go
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-key: go-lint
 
-      # The action runs `golangci-lint run` itself.
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
 
-  # sqlc is built from source (about two minutes cold), so its
-  # modfile's checksums key the Go build cache here as well as go.sum.
   sqlc:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -133,14 +123,7 @@ jobs:
       contents: write # push main's coverage to the coverage branch
       pull-requests: write # comment coverage on PRs
 
-    # The Postgres-backed tests (internal/db, internal/service,
-    # internal/builtin) skip without DATABASE_URL. Image, credentials and
-    # database name match cmd/devdb's container and the Makefile's
-    # TEST_DATABASE_URL, so what passes against `make test` passes here.
-    # Postgres is started by a step in the background rather than as a
-    # service container: a service is pulled and started before the first
-    # step, about 20s the job spent waiting, where this way it starts while
-    # Go sets up and compiles. Durability is off; the data is thrown away.
+    # Start disposable Postgres during compilation. Without DATABASE_URL, database tests skip.
     env:
       DATABASE_URL: postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
 
@@ -172,18 +155,11 @@ jobs:
             sleep 1
           done
 
-      # One run for the tests and the coverage profile. -coverpkg counts
-      # the library and internal packages whichever package's tests run
-      # them, so code without tests of its own (the generated sqlc queries
-      # in internal/db/gen) is credited for what the service tests use of
-      # it, and cmd/ (thin mains and one-off data tools) is left out. `set`
-      # mode, not `atomic`: the report only asks whether a statement ran,
-      # and atomic's counters made the siteswap tests several times slower.
+      # Count cross-package coverage. Set mode avoids atomic counters in search loops.
       - name: Run tests with coverage
         run: go test -covermode=set -coverpkg=./pkg/...,./internal/... -coverprofile=cover.out ./...
 
-      # main's latest profile and badge live on the orphan `coverage`
-      # branch (written below on every push to main); a PR compares to it.
+      # Compare PRs with the latest profile on the coverage branch.
       - name: Fetch main's coverage
         if: github.event_name == 'pull_request'
         run: |
@@ -192,8 +168,7 @@ jobs:
           fi
 
       - name: Report coverage
-        # Writes the report before failing the step on a total below -min,
-        # so the summary and the PR comment show it either way.
+        # Publish the summary even when coverage falls below the threshold.
         run: |
           status=0
           go run ./cmd/coverage-report -profile cover.out -base base.out \
@@ -202,7 +177,6 @@ jobs:
           exit "$status"
 
       - name: Comment coverage on the PR
-        # Fork PRs get a read-only token.
         if: >-
           !cancelled() && github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
@@ -227,8 +201,7 @@ jobs:
           git commit -q -m "coverage of ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" coverage
 
-  # The wasm module is built with TinyGo, where int is 32 bits wide. No
-  # database needed, so this runs beside go-test rather than after it.
+  # Catch 32-bit int assumptions before they reach TinyGo.
   go-test-386:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -246,13 +219,7 @@ jobs:
       - name: Run the siteswap tests with a 32-bit int
         run: GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
 
-  # The web jobs below all run on a Go or web change: the wasm module comes
-  # from pkg/siteswap and the API types from internal/web. Each is its own
-  # job so the slowest of them, not their sum, is what a PR waits for.
-
-  # The wasm module, built once (or taken from the cache) and handed to the
-  # jobs that load it. Each of them used to build it itself, so a change to
-  # its sources paid for five TinyGo builds of about a minute side by side.
+  # Share one wasm artifact across the browser jobs.
   wasm:
     needs: changes
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.web == 'true'
@@ -304,8 +271,6 @@ jobs:
       - name: Check generated MCP schema and tools are up to date
         run: make mcp-check
 
-      # Each script runs in every workspace package (apps/* and packages/*)
-      # that defines it.
       - name: Lint
         run: pnpm run lint
 
@@ -330,7 +295,6 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 
-      # siteswap-core's tests load the module.
       - name: Download the wasm module
         uses: actions/download-artifact@v7
         with:
@@ -340,14 +304,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # --no-sort: tests don't need dependency order, so the packages run
-      # side by side instead of one after another (about 100s serially).
       - name: Unit test
         run: pnpm -r --no-sort run test
 
-  # Every story, and its play function, as a vitest test in headless
-  # Chromium (the `storybook` project in apps/web/vite.config.ts), split
-  # over three runners.
   web-storybook:
     needs: [changes, wasm]
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.web == 'true'
@@ -379,9 +338,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Chromium is cached with its path keyed on the Playwright version.
-      # No --with-deps: the runner image already has the libraries Chromium
-      # needs (it ships Chrome), and installing them took ~15s of apt.
       - name: Get Playwright version
         id: playwright
         working-directory: apps/web
@@ -433,8 +389,6 @@ jobs:
         working-directory: apps/web
         run: pnpm run build
 
-      # Keeps a heavy dependency from quietly landing in the first load
-      # again; the budget lives in apps/web/scripts/check-bundle-size.mjs.
       - name: Check the first-load JavaScript budget
         working-directory: apps/web
         run: pnpm run size
@@ -482,8 +436,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # The app shows its build in the sidebar; .git isn't in the
-          # Docker context, so the commit is passed in.
           build-args: |
             GIT_SHA=${{ github.sha }}
           cache-from: type=gha

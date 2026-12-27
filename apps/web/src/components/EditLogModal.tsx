@@ -31,7 +31,7 @@ export function EditLogModal({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [value, setValue] = useState<number | ''>(log.maxValue ?? '')
-  // A catches log may carry the time of its run too (#203); clearing it
+  // A catches log may carry the time of its run too; clearing it
   // leaves a log of catches alone.
   const [seconds, setSeconds] = useState<number | ''>(log.durationSeconds ?? '')
   const [at, setAt] = useState(toLocalInput(log.performedAt))

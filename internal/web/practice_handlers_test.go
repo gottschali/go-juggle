@@ -32,7 +32,7 @@ type logsCall struct {
 	owner         pgtype.UUID
 	id            pgtype.UUID // the trick, the log, or beforeId
 	after, before time.Time
-	limit         int32
+	limit, offset int32
 	create        *service.CreateLogParams
 }
 
@@ -43,8 +43,8 @@ type fakeLogs struct {
 	calls []logsCall
 }
 
-func (f *fakeLogs) ListByUser(_ context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error) {
-	f.calls = append(f.calls, logsCall{method: "ListByUser", owner: owner, id: beforeID, before: before, limit: limit})
+func (f *fakeLogs) ListByUser(_ context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit, offset int32) ([]dbgen.PracticeLog, error) {
+	f.calls = append(f.calls, logsCall{method: "ListByUser", owner: owner, id: beforeID, before: before, limit: limit, offset: offset})
 	return nil, f.err
 }
 
@@ -106,6 +106,11 @@ func TestPracticeLogRoutes(t *testing.T) {
 			path:   "/practice-logs?before=2026-10-01T12:00:00Z&beforeId=" + testLog + "&limit=10",
 			status: http.StatusOK,
 			call:   &logsCall{method: "ListByUser", id: mustID(testLog), before: before, limit: 10},
+		},
+		{
+			name: "every log, by page number", method: http.MethodGet, path: "/practice-logs?limit=25&offset=50",
+			status: http.StatusOK,
+			call:   &logsCall{method: "ListByUser", before: soon, limit: 25, offset: 50},
 		},
 		{
 			name: "beforeId without before", method: http.MethodGet, path: "/practice-logs?beforeId=" + testLog,

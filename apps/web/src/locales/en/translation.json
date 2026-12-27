@@ -61,7 +61,6 @@
     "banned": "Banned",
     "copyPassword": "Copy password",
     "joined": "Joined",
-    "joinedSeenLastSeen": "Joined {{joined}} · seen {{lastSeen}} · {{tricks}} {{trickName}} · {{logs}} {{logName}}",
     "last30Days": "in the last 30 days, {{guestsActiveMonth}} of them guests",
     "last52Weeks": "The last 52 weeks; weeks start on Monday (UTC).",
     "last7Days": "in the last 7 days, {{guestsActiveWeek}} of them guests",
@@ -125,6 +124,7 @@
     "dwellDwellPct": "Dwell: {{dwellPct}}%",
     "dwellHeldBeats": "Held {{beats}} of the hand's 2 beats",
     "enterValidTraceable": "Enter a valid, traceable siteswap for the current props/height.",
+    "go": "Go!",
     "metronome": "Metronome on",
     "metronomeOff": "Metronome off",
     "patternAnimate": "Pattern to animate",
@@ -598,6 +598,7 @@
     "newVersionGo": "A new version of Go Juggle is ready",
     "next": "Next up",
     "nextTrick": "Next trick",
+    "no": "No",
     "noEntityYet": "No {{entity}} yet.",
     "noMatchingSiteswaps": "No matching siteswaps",
     "noRecords": "No records",
@@ -611,6 +612,14 @@
     "nowNewFeatures": "Now and then, about new features. Your address is never shared with third parties.",
     "onlyYouCanSee": "Only you can see this {{noun}}.",
     "order": "Order",
+    "pager": {
+      "all": "All",
+      "nextPage": "Next page",
+      "previousPage": "Previous page",
+      "resultsPerPage": "Results per page",
+      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
+      "valuePage": "{{value}} / page"
+    },
     "passingInterface": "Passing interface",
     "passingInterfaceValue": "Passing interface {{passing}}",
     "pastePatterns": "Paste patterns",
@@ -660,6 +669,7 @@
     "showFewer": "Show fewer",
     "showLearningPath": "Show as learning path",
     "showLess": "Show less",
+    "showList": "Show as list",
     "showMore": "Show more",
     "showTable": "Show as table",
     "siteswap": "Siteswap",
@@ -696,6 +706,7 @@
     "viewPhotoVideo": "View photo or video",
     "when": "When",
     "whichTrick": "Which trick?",
+    "yes": "Yes",
     "zenMode": "Zen mode",
     "failed": {
       "add": "Could not add {{what}}",
@@ -1071,7 +1082,6 @@
     "generatedSiteswaps": "Generated siteswaps",
     "generatingPatternsLength": "Generating patterns... {{length}} found",
     "lengthRhythmSiteswaps": "{{length}} {{rhythm}}siteswaps for {{props}} props (height {{height}}, period {{period}})",
-    "listView": "List view",
     "noSiteswapsFound": "No siteswaps found matching the criteria.",
     "noSiteswapsMatch": "No siteswaps match “{{search}}”.",
     "oneRandomSiteswap": "One random siteswap",
@@ -1081,30 +1091,13 @@
     "pickingPattern": "Picking a pattern...",
     "printResults": "Print results",
     "randomPickOn": "Random pick: on",
-    "results": {
-      "maxHeight": "max height {{max_height}}",
-      "multiplex": "multiplex {{multiplex}}",
-      "no": "No",
-      "passingInterface": "passing {{passing_interface}}",
-      "yes": "Yes"
-    },
-    "resultsPager": {
-      "all": "All",
-      "noResults": "No results",
-      "resultsPerPage": "Results per page",
-      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
-      "valuePage": "{{value}} / page"
-    },
     "saveResultsList": "Save results to a list",
     "savedSiteswapGenerator": "Saved from the Siteswap Generator.",
     "searchStoppedEarly": "Search stopped early; these are the patterns found so far.",
     "searching": "Searching...",
     "singleOrbit": "Single orbit",
     "stoppedLimitPatterns": "Stopped at the limit of {{limit}} patterns - raise the result limit to search further.",
-    "switchListView": "Switch to list view",
-    "switchTableView": "Switch to table view",
     "syncPeriodsCount": "Sync periods count pairs of throws, each two beats, so capped at 5.",
-    "tableView": "Table view",
     "valPropsHeight": "{{val}}{{props}} props, height {{height}}, period {{period}}"
   },
   "goals": {
@@ -2232,8 +2225,6 @@
       "sessionStillRunning": "{{session}} is still running. Starting a new one asks when it ended.",
       "setMapPin": "Set map pin",
       "setWhenEnded": "Set when it ended",
-      "showNewerLogs": "Show newer logs",
-      "showOlderLogs": "Show older logs",
       "snoozeHideLength": "Snooze: hide it here for {{length}}",
       "thisSession": "this session",
       "trickSnoozedUntil": "{{trick}} snoozed until {{date}}.",
@@ -2331,6 +2322,14 @@
     "installGoJuggle": "Install Go Juggle",
     "openHomeScreen": "Open Go Juggle from your Home Screen.",
     "openStartMenu": "Open Go Juggle from the Windows Start menu."
+  },
+  "openJif": {
+    "choose": "Choose a file",
+    "intro": "Choose a JIF file to see its siteswap.",
+    "notJif": "This is not a valid JIF file.",
+    "title": "Open a JIF file",
+    "unreadable": "Couldn’t read this file. Try choosing it again.",
+    "unsupported": "This pattern can’t be written as a siteswap Go Juggle can open."
   },
   "profile": {
     "acrossCountEntity": "Across {{count}} {{entity}}",
@@ -2505,6 +2504,7 @@
     "youreNewestVersion": "You're on the newest version."
   },
   "siteswap": {
+    "diagramCredit": "This layout is inspired by <2>siteswap-diagram</2> by oisincar. For n the maximum height and k the number of props, Go Juggle optimized its O(n!) state generation to O(n choose k), one step per state.",
     "diagramNoun": "diagram",
     "drawingDiagram": "Drawing the diagram",
     "fullPeriod": "Full period",
@@ -2520,6 +2520,7 @@
       "closePassing": "End a passing group",
       "closePolyHand": "End a polyrhythm hand",
       "closeTwoHand": "End a two-hand beat",
+      "copyPattern": "Copy pattern",
       "cross": "Cross to the other hand",
       "customFraction": "Custom fraction",
       "decimal": "Enter a decimal",
@@ -2550,6 +2551,8 @@
       "openPolyHand": "Start a polyrhythm hand",
       "openTwoHand": "Start a two-hand beat",
       "pass": "Pass to another juggler",
+      "pastePattern": "Paste pattern",
+      "pastePatternFailed": "Could not paste the pattern",
       "presetFraction": "Use {{numerator}} over {{denominator}}",
       "presetFractions": "Preset fractions",
       "separateHands": "Separate throws or hands",
@@ -2561,6 +2564,7 @@
       "spaceBetweenThrows": "Space between throws",
       "suggestions": "Suggestions",
       "supportedNotation": "Supported notation",
+      "systemKeyboard": "System keyboard",
       "tabKey": "Tab",
       "swapHands": "Repeat with hands swapped",
       "throwHeight": "Throw height {{height}}",
@@ -2613,6 +2617,7 @@
       "countCycles_one": "{{count}} cycle",
       "countCycles_other": "{{count}} cycles",
       "decomposition": "Decomposition",
+      "directStart": "Or start with <throws>{{notation}}</throws>",
       "dual": "Dual",
       "entry": "Entry",
       "excitedEntryExit": "<term>Excited</term>: enter with <throws>{{entry}}</throws>, exit with <throws>{{exit}}</throws>",
@@ -2630,7 +2635,6 @@
       "jugglingCards": "Juggling cards",
       "ladderDiagram": "Ladder diagram",
       "maxHeightNa": "max height {{na_ize}}",
-      "no": "No",
       "naIzeProps": "{{na_ize}} props",
       "noStateGraphMultiplex": "State graph is not available for multiplex patterns.",
       "noStateGraphPolyrhythm": "State graph is not available for polyrhythms.",
@@ -2643,6 +2647,8 @@
       "passes": "Passes",
       "passing": "Passing",
       "periodNaIze": "period {{na_ize}}",
+      "playEntry": "Show the entry {{entry}}",
+      "playStart": "Show the start of {{notation}}",
       "polyrhythm": "Polyrhythm",
       "prechac": "Prechac",
       "prechacNoLadder": "Its jugglers throw a fraction of a beat apart, which only Prechac notation writes, so it has no ladder diagram yet.",
@@ -2661,8 +2667,7 @@
       "tricksLength": "In your tricks ({{length}})",
       "vanillaNotation": "Vanilla",
       "writtenAs": "Written as {{notation}}",
-      "writtenIn": "Notation",
-      "yes": "Yes"
+      "writtenIn": "Notation"
     },
     "matrix": {
       "cellsShowValues": "Cells show the values reduced modulo the period (Probert's validity check).",
@@ -2783,6 +2788,7 @@
       "pass": "{{catcher}}, {{way}}",
       "right": "R",
       "start": "Starts with {{right}} in the right hand, {{left}} in the left",
+      "startRightFirst": "Starts with {{right}} in the right hand, {{left}} in the left; the right hand throws first",
       "straight": "straight",
       "throw": "Throw",
       "title": "Juggler by juggler"
@@ -2904,7 +2910,6 @@
       "targetKeepsCatalog": "{{target}} keeps its catalog details and publication credit. Old links to {{source}} open the surviving trick."
     },
     "detail": {
-      "animationSettingsTodo": "To do: animation settings for the trick, such as club spins",
       "anyProp": "Anything",
       "archive": "Archive",
       "checkingLibrary": "Checking your library",

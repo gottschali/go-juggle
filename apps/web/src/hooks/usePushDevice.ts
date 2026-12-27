@@ -35,7 +35,7 @@ export interface PushDevice {
   testSent: number | null
 }
 
-/** This browser's push subscription, and turning it on and off (#224). */
+/** This browser's push subscription, and turning it on and off. */
 export function usePushDevice(): PushDevice {
   const keyQuery = useQuery(pushQueries.key())
   // undefined while looking, null for none.

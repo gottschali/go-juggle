@@ -117,7 +117,7 @@ export const setPlanEntryState = async (
     .post(`practice-plan-entries/${id}/state`, { json: { ...state, skippedAt: null } })
     .json<PlanEntry>()
 
-/** Sets a trick entry up as a pyramid (#556), or with null takes the pyramid away. */
+/** Sets a trick entry up as a pyramid, or with null takes the pyramid away. */
 export const setPlanEntryPyramid = async (
   id: string,
   pyramid: PyramidSettings | null,

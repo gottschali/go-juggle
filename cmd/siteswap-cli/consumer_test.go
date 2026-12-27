@@ -39,7 +39,7 @@ var notInCLI = map[string]string{
 }
 
 // TestEveryServiceMethodHasACommand is the CLI's side of what wasmapi's
-// test does for the browser (#52): every SiteswapService method is called
+// test does for the browser: every SiteswapService method is called
 // by some command, or notInCLI says why not.
 func TestEveryServiceMethodHasACommand(t *testing.T) {
 	called := map[string]bool{}

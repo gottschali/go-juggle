@@ -1,5 +1,5 @@
-// Command vapidkey makes the key pair the server sends web push with
-// (#224), printed as the environment the server reads it from.
+// Command vapidkey makes the key pair the server sends web push with,
+// printed as the environment the server reads it from.
 //
 //	go run ./cmd/vapidkey
 package main

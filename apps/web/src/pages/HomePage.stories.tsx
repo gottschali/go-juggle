@@ -16,6 +16,7 @@ type Story = StoryObj<typeof meta>
 export const SignedOut: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByRole('heading', { level: 1, name: 'Go Juggle' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Explore tricks and lists' })).toBeVisible()
     // The sections further down come as the page is scrolled, or with a key press.
     await expect(
       await canvas.findByText('Try a siteswap', undefined, { timeout: 10_000 }),
@@ -37,7 +38,7 @@ export const SignedIn: Story = {
     await expect(
       await canvas.findByRole('heading', { name: 'Your practice' }, { timeout: 10_000 }),
     ).toBeVisible()
-    await expect(canvas.queryByRole('heading', { name: 'Go Juggle' })).toBeNull()
+    await expect(canvas.queryByRole('heading', { level: 1, name: 'Go Juggle' })).toBeNull()
     await expect(canvas.queryByRole('heading', { name: 'Use it your way' })).toBeNull()
     await userEvent.keyboard('{Tab}')
     await expect(

@@ -1,4 +1,4 @@
-import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
 import type { PropKind } from '../lib/props'
 import type { NewOutboxEntry } from '../lib/outbox/types'
@@ -32,7 +32,7 @@ const logGroup = async (logId: string): Promise<string> => {
 
 /**
  * Stores a write for the signed-in user and tries to send it. Signed out, a
- * guest is started first (#446): an entry belongs to a user, and one stored
+ * guest is started first: an entry belongs to a user, and one stored
  * for nobody would never be sent. That needs the server, so offline and
  * signed out a write fails.
  */
@@ -131,7 +131,7 @@ export const updatePlanDetails = async (
 ): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}`, { json: fields }).json<PracticeSession>()
 
-/** Sets a session's training constraints (#147), planned or running; undefined clears them. */
+/** Sets a session's training constraints, planned or running; undefined clears them. */
 export const setSessionConstraints = async (
   id: string,
   constraints: TrickConstraints | undefined,
@@ -147,15 +147,12 @@ export const deletePracticeSession = async (id: string): Promise<void> => {
 export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]> =>
   apiClient.get(`practice-sessions/${sessionId}/logs`).json<PracticeLog[]>()
 
-/** A page of every one of the user's logs, newest first, performed before before (an ISO time) if given. */
-export const fetchLogs = async (
-  before?: string,
-  limit = 100,
-  beforeId?: string,
-): Promise<PracticeLog[]> =>
-  apiClient
-    .get('practice-logs', { searchParams: before ? { before, beforeId, limit } : { limit } })
-    .json<PracticeLog[]>()
+/** Some of the user's logs, newest first: past the first offset, or performed before an ISO time. */
+export const fetchLogs = async (searchParams: {
+  limit: number
+  offset?: number
+  before?: string
+}): Promise<PracticeLog[]> => apiClient.get('practice-logs', { searchParams }).json<PracticeLog[]>()
 
 /** The user's logs that belong to no session, performed in [after, before), oldest first. */
 export const fetchSessionlessLogs = async (after: string, before: string): Promise<PracticeLog[]> =>
@@ -190,7 +187,7 @@ export interface LogPracticeInput {
   /**
    * On a catches log: the time the same run took, for a run measured
    * both ways. One log, so it deletes and counts as one run; the ratio is
-   * what the user's own catches-per-minute is measured from (#203).
+   * what the user's own catches-per-minute is measured from.
    */
   durationSeconds?: number
   /** The pyramid run and row (0 the base) a made rep or a top run was logged in. */
@@ -220,7 +217,7 @@ export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog>
 }
 
 /**
- * Saves a pyramid run whole, as it stands after an attempt (#556). Through
+ * Saves a pyramid run whole, as it stands after an attempt. Through
  * the outbox like the logs, in the session's group, so the run is stored
  * before the logs that point at it, online or not.
  */
@@ -330,18 +327,12 @@ export const practiceQueries = {
     queryKey.length === 4 && queryKey[1] === 'sessions' && queryKey[3] === 'logs',
   /** Every read of the whole-account log feed, page size and window alike. */
   allLogs: () => [...key, 'logs'],
-  /** The newest logs first, a page at a time. */
-  logFeed: (pageSize: number) =>
-    infiniteQueryOptions({
-      queryKey: [...key, 'logs', 'feed', pageSize],
-      queryFn: ({ pageParam }: { pageParam: Pick<PracticeLog, 'performedAt' | 'id'> | null }) =>
-        fetchLogs(pageParam?.performedAt, pageSize + 1, pageParam?.id),
-      initialPageParam: null,
-      getNextPageParam: (last: PracticeLog[]) => {
-        if (last.length <= pageSize) return undefined
-        const { performedAt, id } = last[pageSize - 1]
-        return { performedAt, id }
-      },
+  /** One page of every log, newest first, by its number from 1. */
+  logPage: (page: number, pageSize: number) =>
+    queryOptions({
+      queryKey: [...key, 'logs', 'page', page, pageSize],
+      queryFn: () =>
+        fetchLogs({ limit: pageSize, offset: Math.min((page - 1) * pageSize, 2_147_483_647) }),
     }),
   /** The logs in a time window that belong to no session. */
   sessionlessLogs: (after: string, before: string) =>
@@ -353,6 +344,6 @@ export const practiceQueries = {
   logsBefore: (before: string, limit: number) =>
     queryOptions({
       queryKey: [...key, 'logs', 'before', before, limit],
-      queryFn: () => fetchLogs(before, limit),
+      queryFn: () => fetchLogs({ before, limit }),
     }),
 }

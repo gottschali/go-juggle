@@ -61,9 +61,8 @@ var passkeyProviders = func() map[string]string {
 	return m
 }()
 
-// PasskeyService signs in with passkeys and manages an account's passkeys
-// (#543). It sits beside the password flows of AuthService, whose sessions
-// it hands out.
+// PasskeyService signs in with passkeys and manages an account's passkeys.
+// It uses the same sessions as AuthService.
 type PasskeyService struct {
 	q    *dbgen.Queries
 	db   TxBeginner

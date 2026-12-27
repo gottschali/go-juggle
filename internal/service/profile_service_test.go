@@ -146,7 +146,7 @@ func TestExplorationBadgesProgressAndAnnouncementClaims(t *testing.T) {
 	user := createTestUser(t, q)
 	profiles := NewProfileService(q)
 	stats := must.OK(profiles.Stats(ctx, user.ID))(t)
-	catalog := must.OK(BadgeCatalog(stats.Highlights, user.CreatedAt.Time))(t)
+	catalog := must.OK(profiles.BadgeCatalog(ctx, user.ID, stats.Highlights, user.CreatedAt.Time))(t)
 	assert.Contains(t, catalog, BadgeProgress{ID: "first-goal", Target: 1})
 
 	tricks := NewTrickService(q, pool)
@@ -162,7 +162,7 @@ func TestExplorationBadgesProgressAndAnnouncementClaims(t *testing.T) {
 	require.NoError(t, profiles.RecalculateBadges(ctx))
 
 	stats = must.OK(profiles.Stats(ctx, user.ID))(t)
-	catalog = must.OK(BadgeCatalog(stats.Highlights, user.CreatedAt.Time))(t)
+	catalog = must.OK(profiles.BadgeCatalog(ctx, user.ID, stats.Highlights, user.CreatedAt.Time))(t)
 	assert.Contains(t, catalog, BadgeProgress{ID: "first-goal", Target: 1, Value: 1})
 	pending := must.OK(profiles.PendingBadgeAnnouncements(ctx, user.ID))(t)
 	assert.Subset(t, pending, []string{"first-trick", "first-list", "first-goal"})

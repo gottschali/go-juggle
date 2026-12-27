@@ -1,25 +1,15 @@
-// Package flow solves minimum-cost flow problems on directed networks with
-// integer capacities and costs.
+// Package flow solves integer minimum-cost flow by successive shortest
+// paths. Augment each cheapest residual path up to its bottleneck or the
+// requested limit. Each intermediate flow has minimum cost for its value.
+// Without a limit the result is a minimum-cost maximum flow.
 //
-// The algorithm is successive shortest paths: starting from zero flow, it
-// repeatedly sends flow along a cheapest source-to-sink path of the residual
-// network, as much as that path's tightest arc allows. Each path is found by
-// Dijkstra on reduced costs c(u,v) + π(u) - π(v), where the node potentials π
-// (Johnson's trick) keep every residual arc non-negative; after each search π
-// becomes the shortest distance, which preserves that. Negative arc costs are
-// allowed: one Bellman-Ford pass sets the first potentials, and fails if the
-// source reaches a negative cycle.
+// Dijkstra uses reduced costs c(u,v) + π(u) - π(v). Updating potentials by
+// shortest distances keeps these costs nonnegative on reachable residual
+// arcs, certifying optimality. For negative costs, Bellman-Ford initializes
+// potentials and rejects reachable negative cycles.
 //
-// The flow is integral, and after k paths it is a cheapest flow of its
-// value, so stopping at any limit gives a min-cost flow of that size; with
-// no limit it is a min-cost maximum flow. Running time is
-// O(P (A + N) log N) for P augmenting paths, A arcs and N nodes, plus
-// O(N A) for Bellman-Ford when some cost is negative. P is at most the flow
-// value, and usually far less when capacities are large.
-//
-// The potentials are the LP dual: when Solve returns, every residual arc
-// between nodes the source still reaches has c(u,v) + π(u) - π(v) >= 0, which
-// certifies the cost as optimal.
+// For P augmentations, A arcs and N nodes, time is O(P (A + N) log N) plus
+// O(N A) when Bellman-Ford is needed.
 package flow
 
 import (

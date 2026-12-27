@@ -1,51 +1,21 @@
 import type { ChoreoEvent, EventChoreo, Vec3 } from '@gojuggle/animator-core'
 
-// Juggling Lab's JML patterns -> EventChoreo.
+// Convert Juggling Lab's event-based JML to EventChoreo. Keep imports
+// type-only so Node extraction scripts can load this module.
 //
-// A JML pattern written event by event (`<line notation="jml">` in Juggling
-// Lab's pattern lists) moves its hands through the positions of its events,
-// at their times: richer than a `hands=` table (jlChoreo.ts), which is all
-// the siteswap lines and a JML pattern's <basepattern> have. This module
-// reads one, applies its symmetries to get both hands over a whole loop, and
-// fits the events onto the beats of its base siteswap, so the movement plays
-// on our animator as a choreography. Only type imports, so a plain node
-// script can run it.
+// JML events give hand positions in cm and times in seconds. A transition
+// throws, catches or holds a prop. An event without transitions is a via
+// point. Expand delay by one loop and switchdelay by half a loop, mirroring
+// x and swapping hands for switchdelay. Apply each path permutation to match
+// throws to catches.
 //
-// ## JML in brief (Juggling Lab's jml/ package)
+// JML has no beat grid. Fit the loop's period count and phase to the base
+// siteswap using throw times and flight lengths. Sample the hand position
+// for beats without a throw event (0 or a held 2).
 //
-// An <event> is a hand at (x, y, z) cm and time t seconds, x lateral (the
-// right hand's side positive), y front/back, z up from the hand's rest
-// height. Its transitions say what the hand does there: throw, catch
-// (softcatch, grabcatch) or holding a path; an event with none is a point
-// the hand passes. The listed events are the primary ones; the symmetries
-// make the rest. `delay` repeats everything `delay` seconds later with the
-// paths permuted by its pperm (one loop). `switchdelay` (jperm `(1,1*)`)
-// repeats every event half a loop later in the other hand, x mirrored, paths
-// permuted by its pperm. Paths only matter here for following a prop from
-// its throw to its catch.
-//
-// ## Beats
-//
-// Our choreography has one event per hand per beat of that hand: buildSim
-// asks for hand h's n-th slot at beat 2n + h, its throw position, the catch
-// before it, and the points between. A JML pattern has no beats, so they
-// come from the base siteswap: a loop holds a whole number of its periods
-// (usually one, or two for an odd asynchronous period, but the Yo-Yo's holds
-// two of (4,2), and a Library of Juggling GIF of a 3 six), so N beats, a
-// beat every loop/N seconds. How many periods (up to MAX_PERIODS),
-// and the time t0 of the first beat, are fitted so the throw events land on
-// the beats whose throws they are, with flights as long as those throws'
-// heights. A beat whose throw has no event (a held 2, a 0) takes the hand's
-// position at its time.
-//
-// ## Hands
-//
-// Our hand 0 makes the first throw of the siteswap. Asynchronous, Juggling
-// Lab's right hand does too, so it is hand 0, positions unchanged.
-// Synchronous, Juggling Lab gives a pair (a,b)'s a to the left hand, so the
-// whole pattern is mirrored: the left hand is hand 0, x negated. A pattern
-// edited away from that (the Yo-Yo's right hand throws (4,2)'s 4) is fitted
-// the other way round, so either JML hand can be hand 0.
+// Hand 0 throws first. Juggling Lab usually starts async patterns on the
+// right and sync pairs on the left. Try both orientations for edited
+// patterns, mirroring x when the left hand starts.
 
 export type JmlHand = 'left' | 'right'
 export type JmlTransitionType = 'throw' | 'catch' | 'softcatch' | 'grabcatch' | 'holding'

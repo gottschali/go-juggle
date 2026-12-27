@@ -25,7 +25,7 @@ var ErrInvalidPushSubscription = errors.New("invalid push subscription")
 // cannot push.
 var ErrPushDisabled = errors.New("push notifications are not set up on this server")
 
-// PushService sends web push notifications (#224) to the browsers users
+// PushService sends web push notifications to the browsers users
 // turned them on in. Who sets off which push:
 //   - a user: only the test (SendTest), and only to their own browsers;
 //   - an admin: an announcement, by writing one (AnnouncementService.Create

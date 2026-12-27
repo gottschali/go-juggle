@@ -47,3 +47,37 @@ export const AddAsGuest: Story = {
     await expect(canvas.getByRole('link', { name: 'Cascade' })).toBeVisible()
   },
 }
+
+/** Clearing the filters leaves the rows per page as chosen. */
+export const ClearFilters: Story = {
+  args: { filters: { ...defaultCommunityFilters, q: 'cascade', pageSize: 100 } },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Clear filters' }))
+    const { q, props, difficulty } = defaultCommunityFilters
+    await expect(args.onChange).toHaveBeenCalledWith({ q, props, difficulty })
+  },
+}
+
+/** The picker leaves out archived tricks: a page of nothing else still has the pager. */
+export const PageWithNothingToSelect: Story = {
+  args: { selection: { onPick: fn() } },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/community', ({ response }) =>
+        response(200).json({
+          tricks: communityTrickExamples.map((item) => ({
+            ...item,
+            inLibrary: true,
+            archived: true,
+          })),
+          total: 60,
+        }),
+      ),
+    )
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next page' }))
+    await expect(args.onChange).toHaveBeenCalledWith({ page: 2 })
+    await expect(canvas.queryByText('Cascade')).not.toBeInTheDocument()
+  },
+}

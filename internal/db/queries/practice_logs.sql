@@ -28,12 +28,13 @@ LIMIT $3;
 -- A page of a user's logs, newest first, from just before a cursor: the
 -- profile's table of every log. The cursor is the (performed_at, id) of
 -- the last log on the previous page, since logs can share a time; the nil
--- UUID as before_id takes every log before the time.
+-- UUID as before_id takes every log before the time. row_offset skips
+-- ahead of there, for a pager that jumps to a page.
 SELECT * FROM practice_log
 WHERE user_id = sqlc.arg(user_id) AND deleted_at IS NULL
   AND (performed_at, id) < (sqlc.arg(before)::timestamptz, sqlc.arg(before_id)::uuid)
 ORDER BY performed_at DESC, id DESC
-LIMIT sqlc.arg(row_limit);
+LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: UpdateLog :one
 UPDATE practice_log

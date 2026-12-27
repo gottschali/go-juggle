@@ -119,7 +119,7 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 }
 
 // A duration goal is met by catch counts and the other way round, read at
-// the trick's rate and flagged as an estimate (#203).
+// the trick's rate and flagged as an estimate.
 func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
@@ -169,7 +169,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 }
 
 // A run logged both ways is one log, and a total goal counts it once in
-// either metric: by its own reading, not again through the rate (#203).
+// either metric: by its own reading, not again through the rate.
 func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)

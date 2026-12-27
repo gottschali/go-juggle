@@ -37,7 +37,7 @@ import { withColon } from '../lib/translationText'
 
 /**
  * A trick's catches-per-minute rate: what a duration and a catch count
- * convert into each other at (#203). Shown with where it comes from,
+ * convert into each other at. Shown with where it comes from,
  * since a rate read off the user's own runs says more than the pattern's
  * default, and editable for the juggler who knows their own tempo.
  */
@@ -224,7 +224,7 @@ function perMetric(stats: MetricStats[], read: (s: MetricStats) => string | null
 
 /**
  * A trick's records as one card: catches and time are two readings of a
- * run (#203), so the best is the longer run on the rate's scale, with its
+ * run, so the best is the longer run on the rate's scale, with its
  * reading in the other metric beside it.
  */
 export function TrickRecordCard({
@@ -327,7 +327,7 @@ export function TrickRecordCard({
 
 /**
  * A flag on a trick whose record has stood for weeks of practice without
- * the days climbing towards it (#276): a cue to practise it differently.
+ * the days climbing towards it: a cue to practise it differently.
  */
 function PlateauMark({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) {
   const { t } = useTranslation()

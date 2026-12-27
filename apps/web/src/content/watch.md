@@ -4,6 +4,8 @@ Logging your juggling practice is annoying. Many people don't do it. However, if
 
 This is a work in progress. I'm testing with a prototype. If you have ideas or want to help, please reach out!
 
+It builds on [CatchCounter](https://github.com/YAWNICK/CatchCounter) by YAWNICK, a university project that counts catches from the accelerometer of a Garmin watch.
+
 ## Time Stopping
 
 Otherwise, jugglers use traditional stopwatches, e.g., analogue ones, their smartphones, or [the stopwatch built in Go Juggle](app:practice-log).

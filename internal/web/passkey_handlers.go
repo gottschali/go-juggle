@@ -108,7 +108,7 @@ func ceremonyResponse(c service.Ceremony, err error) (*output[ceremonyBody], err
 }
 
 // registerPasskeyRoutes registers signing in with a passkey, signing up
-// with one, and managing an account's passkeys (#543).
+// with one, and managing an account's passkeys.
 func registerPasskeyRoutes(api huma.API, passkeys *service.PasskeyService, auth authenticator, settings settingsService, guests guestMerger) {
 	api = tagged(api, "Auth")
 	ceremonyLimit := networkRateLimit(api, limits.PasskeyCeremonies)

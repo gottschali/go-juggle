@@ -26,7 +26,7 @@ import { useUrlState } from '../lib/urlState'
 import type { Remark } from './EventTimelinePanel'
 import PatternAnimatorHarness from './PatternAnimatorHarness'
 
-// The review page for the Library of Juggling tricks' animations (#366), in
+// The review page for the Library of Juggling tricks' animations, in
 // the Dev menu: the pattern animator on one trick at a time, with a bar over
 // it to pick the trick and approve it or say what is wrong. Its GIF is in the
 // animator's clip panel, remarks on single events on its timeline. A review

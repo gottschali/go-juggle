@@ -130,6 +130,13 @@ func printInfo(o *printer, result *siteswap.Siteswap) error {
 	if len(result.Exit) > 0 {
 		line("Exit:", "%s", result.Exit)
 	}
+	start := "Start:"
+	if result.IsExcited {
+		start = "Or start:"
+	}
+	for _, s := range result.DirectStarts {
+		line(start, "%s with %d in the right hand, %d in the left", s.Notation, s.Hands[0], s.Hands[1])
+	}
 	line("Composition:", "%s", strings.Join(result.Composition, ", "))
 	line("Site orbits:", "%s", strings.Join(result.SiteOrbits, ", "))
 	line("Span:", "%d", result.Span)

@@ -20,7 +20,7 @@ import { throwToChar } from './siteswapNotation'
 import { emptyTrickFilter, isFiltering, MAX_DIFFICULTY, type TrickFilter } from './trickFilter'
 import i18next from 'i18next'
 
-// Training constraints (#147) are a trick table's filter without its text
+// Training constraints are a trick table's filter without its text
 // search, stored on a practice session or template. The server matches
 // them in Go (internal/service/trick_constraints.go); the shared cases in
 // internal/service/testdata/trick_constraints_cases.json keep the two the

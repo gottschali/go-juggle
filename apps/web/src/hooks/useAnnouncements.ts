@@ -7,7 +7,7 @@ import i18next from 'i18next'
 const DISMISSED_KEY = 'announcements-dismissed'
 
 /**
- * The admins' announcements showing now (#225), and dismissing one. Signed
+ * The admins' announcements showing now, and dismissing one. Signed
  * in, a dismissal is kept by the server, for every device; a visitor's is
  * kept in this browser.
  */

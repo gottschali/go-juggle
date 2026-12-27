@@ -1172,8 +1172,6 @@ export function ListEntries({
               </Stack>
             ),
           }}
-          withTableBorder
-          verticalSpacing="xs"
           columns={[
             {
               accessor: 'name',

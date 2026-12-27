@@ -172,7 +172,7 @@ func profileHighlights(ctx context.Context, profiles *service.ProfileService, p 
 	body := ProfileHighlightsBody{Stats: toHighlights(stats, linked), Badges: []badgeBody{}}
 	if p.ShowBadges {
 		if linked && !registeredAt.IsZero() {
-			body.BadgeCatalog, err = service.BadgeCatalog(stats.Highlights, registeredAt)
+			body.BadgeCatalog, err = profiles.BadgeCatalog(ctx, p.UserID, stats.Highlights, registeredAt)
 			if err != nil {
 				return ProfileHighlightsBody{}, err
 			}

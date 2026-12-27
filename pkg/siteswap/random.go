@@ -2,24 +2,14 @@ package siteswap
 
 import "math/bits"
 
-// RandomVanilla builds one random vanilla siteswap of the given period and
-// props in O(period), without searching for it. It reports false when this
-// draw does not fit (callers draw again): a pattern needs a landing
-// permutation that carries few enough props, and room under maxHeight for
-// the rest.
+// RandomVanilla draws a pattern in O(period). It returns false for invalid
+// parameters or an infeasible draw. With valid inputs, retry to sample a
+// different landing permutation. intn must return a value in [0, n).
 //
-// The pattern is made the way generateLift does: a landing permutation P of
-// the beats gives the base throws r[i] = (P[i]-i) mod period, which carry c
-// props between them, and adding a multiple of the period to a throw
-// carries one more. So choosing P at random, and then spreading the
-// remaining props-c over the throws, reaches every vanilla siteswap.
-//
-// The draw is random but not uniform over patterns: periods, permutations
-// and lifts are each drawn evenly, which weights patterns by how many ways
-// they arise. intn returns a number in [0, n).
-//
-// The result is in canonical rotation, and is not reduced: 3 3 3 stays at
-// period 3 when asked for it.
+// As in generateLift, start with (P[i]-i) mod period and distribute extra
+// props by adding whole periods to throws. Every pattern is reachable, but
+// permutations admit different numbers of lifts, so the draw is nonuniform.
+// Return the canonical rotation without reducing the requested period.
 func RandomVanilla(props, period int, maxHeight Height, intn func(n int) int) (*VanillaSiteswap, bool) {
 	if props < 1 || period < 1 || maxHeight < Height(props) {
 		return nil, false
@@ -82,19 +72,14 @@ func RandomVanilla(props, period int, maxHeight Height, intn func(n int) int) (*
 // for the walks from the ground state alone.
 const maxWeightStates = 600
 
-// VanillaPeriodWeights says how many vanilla siteswaps of each period there
-// are, so that a random period can be drawn in proportion to them: drawing it
-// evenly would pick the lone pattern of period 1 as often as the thousands of
-// period 7. The result is indexed by period (index 0 is unused), and it is
-// nil when the heights are too large to count (the caller then draws evenly).
+// VanillaPeriodWeights estimates pattern counts by period (index 0 unused).
+// Return nil when heights preclude counting, so callers can sample periods
+// uniformly.
 //
-// A pattern of period p is a closed walk of p throws in the state graph, once
-// for each of its p rotations, so the number of patterns is the number of
-// closed walks over all states, trace(A^p), divided by p. (A pattern that
-// repeats a shorter one counts for a fraction, which is negligible.) For a
-// graph too big to do that, the walks from the ground state alone are
-// counted: cheaper, and close enough at the longer periods, where nearly all
-// the patterns are.
+// Each closed walk of length p contributes to trace(A^p). Divide by p for
+// rotations, accepting fractional weights for repeats of shorter patterns.
+// On large graphs approximate the distribution using only walks from the
+// ground state.
 func VanillaPeriodWeights(props int, maxHeight Height, maxPeriod int) []float64 {
 	h := int(maxHeight)
 	if props < 1 || h < props || h > 62 || maxPeriod < 1 {

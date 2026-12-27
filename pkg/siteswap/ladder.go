@@ -26,6 +26,7 @@ type Ladder struct {
 	Beats      int      `json:"beats" example:"6" doc:"How many beats the throws cover. A throw can land after them"`
 	Throws     []Flight `json:"throws" nullable:"false" doc:"Every throw in those beats, by beat then hand"`
 	Incoming   []Flight `json:"incoming" nullable:"false" doc:"The throws made before beat 0 that are still in the air at it, at their negative beats: the pattern coming in from the left, for a diagram that shows it going on forever"`
+	Entry      []Flight `json:"entry,omitempty" nullable:"false" doc:"For an excited solo pattern, the throws that lead into it from the ground state, at the negative beats before it, each with the prop it carries"`
 }
 
 // LadderLength is how long a ladder runs. Beats, when set, is that many
@@ -124,6 +125,7 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 		Beats:      beats,
 		Throws:     throws,
 		Incoming:   incoming,
+		Entry:      p.entryFlights(),
 	}, nil
 }
 

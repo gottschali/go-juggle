@@ -22,8 +22,7 @@ var ErrInvalidPlanItem = errors.New("invalid plan entry")
 var ErrUpNextTaken = errors.New("you already have an Up next plan: give this one a day, or move or start that one first")
 
 // PlanService is the plan side of a practice session: a session that has
-// not started yet, and the ordered entries saying what it means to do
-// (#119, #136). The undated plan is the "Up next" queue.
+// not started yet, and the ordered entries saying what it means to do. The undated plan is the "Up next" queue.
 type PlanService struct {
 	db     TxBeginner
 	q      *dbgen.Queries

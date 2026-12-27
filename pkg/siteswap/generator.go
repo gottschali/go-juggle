@@ -319,18 +319,11 @@ func generateFunc(
 	gen(0, budget, covered, history, maxHeight, open)
 }
 
-// generateLift is an alternative to generate that builds vanilla siteswaps from
-// landing permutations rather than by recursive search. For a permutation P,
-// the base throws are r[i] = (P[i] - i) mod period; keeping only bases that are
-// already their own greatest rotation picks one permutation per rotation class,
-// and lifting each base to props (adding multiples of the period,
-// quotiented by the base's rotational symmetry) yields every pattern of that
-// class exactly once. Results are filtered to allowedHeights, put in the
-// canonical rotation (normalizeRotation) as generate's are, and sorted by
-// notation.
-//
-// It produces the same set of patterns (up to rotation) as generate; the two
-// can be benchmarked against each other to pick the faster path per parameters.
+// generateLift enumerates landing permutations P with base heights (P[i]-i)
+// mod period. Keep the greatest rotation of each base, then add whole
+// periods to reach the prop count. Account for the base's rotational
+// symmetries to emit each pattern once. Filter by allowedHeights, normalize
+// rotations and sort by notation.
 func generateLift(props, period uint, allowedHeights []Height) []*VanillaSiteswap {
 	return generateLiftFiltered(props, period, allowedHeights, nil, nil)
 }
@@ -434,11 +427,7 @@ func generateLiftFunc(
 	}
 }
 
-// generateNum calculcates the number of vanilla siteswaps for the given number of props, period, and maximum height.
-// this avoids allocating memory for the siteswaps themselves, but only counts them.
-// TODO: could refactor with the above as an iterator?
-// By the combinatioral observation (Number of necklaces of sets of beads containing a total of n beads.)
-// can use the direct formula
+// generateNum counts vanilla patterns without allocating each result.
 func generateNum(props, period uint, maxHeight Height) (num int) {
 	if props < 1 {
 		return 0
@@ -529,8 +518,6 @@ func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (stat
 func generateMultiplexWalks(
 	props, period uint, maxHeight Height, multiplex uint, startState *State,
 ) []*pattern {
-	// TODO: there are a lot of different starting states
-	// should have a way to prune them early
 	if startState != nil {
 		return generateMultiplexSequence(*startState, *startState, period, multiplex)
 	}
@@ -566,15 +553,12 @@ func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, sta
 // rotations of the same pattern are deduplicated, each pattern is reported
 // in its canonical rotation (pattern.canonicalRotation), the one a plain
 // pattern among them gets from the vanilla generator too.
-//
-// TODO(#50): deduplicating after the fact is wasteful; generate each pattern
-// only once (e.g. only emit walks that are already in canonical rotation).
 func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
 	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
 	swaps := make([]*Siteswap, 0, len(res))
 	for _, p := range res {
 		// read back, so a pattern without a multiplex is a VanillaSiteswap
-		// with the analyses only vanilla has (orbits, entry and exit, ...)
+		// with the analyses only vanilla has (name, difficulty, inverse, ...)
 		ss, err := New(p.canonicalRotation().String())
 		if err != nil {
 			continue
@@ -624,9 +608,7 @@ func generateMultiplexSequence(start, end State, period uint, multiplex uint) (r
 			return nil
 		}
 	}
-	// backtracking approach
-	// TODO: prune branches early once the partial picks can no longer reach
-	// the end state (would need column-by-column instead of row-by-row picking)
+	// Picking rows fixes the landing capacities before we assign throws.
 	choices := make([][]Height, period)
 	var gen func(depth, startWidth int)
 	gen = func(depth, startWidth int) {

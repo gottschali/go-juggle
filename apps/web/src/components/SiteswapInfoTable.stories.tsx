@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import type { SiteswapInfo } from '../api/types'
 
@@ -49,7 +49,7 @@ export const Normalized: Story = {
   },
 }
 
-/** An excited pattern, 51: the first line says the throws that get in and out of it. */
+/** An excited pattern, 51: the first lines say the throws that get in and out of it, and how to start it without them. */
 export const Excited: Story = {
   args: {
     info: {
@@ -59,6 +59,7 @@ export const Excited: Story = {
       is_excited: true,
       entry: '4',
       exit: '2',
+      direct_starts: [{ hands: [1, 2], notation: '51' }],
       states: ['1101', '10101'],
       composition: ['51'],
       site_orbits: ['51'],
@@ -71,6 +72,47 @@ export const Excited: Story = {
     await expect(canvas.getByText(/enter with/)).toHaveTextContent(
       'Excited: enter with 4, exit with 2',
     )
+    await expect(canvas.getByText(/Or start/)).toHaveTextContent('Or start with 51')
+    await expect(
+      canvas.getByRole('img', { name: /1 in the right hand, 2 in the left; the right/ }),
+    ).toBeVisible()
+  },
+}
+
+/** An excited sync pattern with two ways to hold the props at the start; on the Info page a button plays each. */
+export const ExcitedSync: Story = {
+  args: {
+    info: {
+      ...exampleInfo,
+      flags: { Multiplex: true, Sync: true, Passing: false, Polyrhythm: false, Prechac: false },
+      notation: '(4x,2)([4x4x],2x)*',
+      props: 4,
+      period: 4,
+      max_height: 4,
+      multiplex: 2,
+      is_excited: true,
+      entry: '([42],[4x2])',
+      exit: '(2x,2)',
+      direct_starts: [
+        { hands: [2, 2], notation: '([4x4x],2x)(2,4x)*' },
+        { hands: [3, 1], notation: '(4x,2)([4x4x],2x)*' },
+      ],
+      states: ['12|10', '20|11', '10|12', '11|20'],
+      composition: ['(4x,2)([4x4x],2x)*'],
+    },
+    onPlayStart: fn(),
+    playingStart: { notation: '([4x4x],2x)(2,4x)*' },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Show the start of (4x,2)([4x4x],2x)*' }),
+    )
+    await expect(args.onPlayStart).toHaveBeenCalledWith({ notation: '(4x,2)([4x4x],2x)*' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Show the entry ([42],[4x2])' }))
+    await expect(args.onPlayStart).toHaveBeenLastCalledWith({
+      notation: '(4x,2)([4x4x],2x)*',
+      entry: true,
+    })
   },
 }
 

@@ -287,7 +287,7 @@ export default function SiteswapTransformPanel() {
       {tool === 'prechac' && prechac.isSuccess ? <PrechacCard result={prechac.data} /> : null}
       {/* Jugglers throwing together are a passing siteswap, whose ladder
           says who holds and throws what. Jugglers taking turns show as a
-          vanilla siteswap, whose ladder is a solo one (#505). */}
+          vanilla siteswap, whose ladder is a solo one. */}
       {tool === 'prechac' && prechac.data?.siteswap && (prechac.data.siteswap.jugglers ?? 1) > 1 ? (
         <JugglerSheets pattern={prechac.data.siteswap.notation} />
       ) : null}

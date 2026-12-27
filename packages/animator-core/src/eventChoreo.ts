@@ -1,18 +1,9 @@
 import { lcm } from './math'
 import type { ChoreoEvent, ChoreoFn, Vec3 } from './types'
 
-// EventChoreo: the editable/serializable form of a choreography, so a
-// preset and an editor document share one format. A ChoreoFn is opaque code; this is the same
-// information as plain data so the choreography editor can show and move the
-// control points, then hand buildSim an equivalent fn via choreoFromEvents.
-//
-// buildSim only ever queries a ChoreoFn at (hand, beat) with
-// beat % 2 === hand (sim.ts' choreoBeat: a hand's n-th slot is asked about
-// beat 2n + hand, async or sync), so a fn with
-// choreoPeriod `period` has exactly lcm(period, 2) / 2 distinct events per
-// hand. `events[hand][slot]` covers the beat class
-// beat ≡ hand + 2 * slot (mod period); `period` here is always the even
-// effective period, doubled from an odd choreoPeriod if needed.
+// EventChoreo stores editable control points for a ChoreoFn. For both sync
+// and async patterns, buildSim queries hand h at beats h + 2*slot. Double an
+// odd period so each slot repeats on the same hand.
 export interface EventChoreo {
   period: number
   events: ChoreoEvent[][]

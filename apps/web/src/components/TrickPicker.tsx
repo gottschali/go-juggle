@@ -42,7 +42,7 @@ interface TrickPickerProps {
   /** Tricks to leave out: the ones a plan or template already names. */
   exclude?: ReadonlySet<string>
   /**
-   * The session's or routine's training constraints (#147): the tricks
+   * The session's or routine's training constraints: the tricks
    * that keep to them come first and fill the chips; the rest stay
    * pickable, marked as outside them.
    */

@@ -6,16 +6,8 @@ import type { HandStyle } from './pose'
 import { slotBeats, type MultiplexStyle, type ThrowStyles } from './sim'
 import type { ChoreoEvent, ChoreoFn, SimInput, SimThrow, Vec3 } from './types'
 
-// The choreography model of doc/adr/0015-choreography-model.md: a document
-// of rules (ChoreoDoc), the library its rules refer to, and the spec they
-// compile to for a pattern (AnimationSpec), which is all buildSim reads.
-//
-// Built so far: selectors, the precedence of narrower and later rules,
-// place / via / offset / pose / multiplex / transform ops at the anchors of
-// an event, library entries applied by reference (and the doc's own defs),
-// and named positions. Not yet: parameters, the wider hand pose, elbows,
-// the root track, timed via points (keys keep their order, the spline still
-// spaces them), the compiler's defaults and the avoidance pass.
+// Compile ordered ChoreoDoc rules and library references into the
+// pattern-specific AnimationSpec consumed by buildSim (ADR 0015).
 
 /**
  * Which events a rule applies to: every field set must match. `beat` counts
@@ -276,6 +268,8 @@ export interface AnimationSpec {
    */
   eventCycle: number
   events: [ResolvedEvent[], ResolvedEvent[]]
+  /** The events of the input's entry, at their negative beats. */
+  entry?: [ResolvedEvent[], ResolvedEvent[]]
   /** Rules that could not be applied (an unknown entry, an op at an anchor it has no meaning at). */
   problems: string[]
 }
@@ -997,6 +991,20 @@ function handOffs(pending: Map<number, Pending>[], cycle: number, unit: number) 
  * the library.
  */
 export function compileChoreo(doc: ChoreoDoc, input: SimInput, library: Library): AnimationSpec {
+  if (input.entry?.length) {
+    const { entry, ...pattern } = input
+    const spec = compileChoreo(doc, pattern, library)
+    // The entry as a pattern of its own, moved on by whole cycles so its
+    // beats keep their place in the presets' count.
+    const first = Math.min(...entry.map((t) => t.beat))
+    const by = spec.cycle * Math.ceil(-first / spec.cycle)
+    const throws = entry.map((t) => ({ ...t, beat: t.beat + by }))
+    const own = compileChoreo(doc, { ...pattern, period: by, fullPeriod: by, throws }, library)
+    const events = own.events.map((es) =>
+      es.filter((e) => e.beat < by).map((e) => ({ ...e, beat: e.beat - by })),
+    ) as [ResolvedEvent[], ResolvedEvent[]]
+    return { ...spec, entry: events }
+  }
   const problems: string[] = []
   const steps = flatten(doc, library, problems)
   const { period, eventCycle } = periodsOf(steps, input.fullPeriod)

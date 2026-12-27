@@ -24,7 +24,7 @@ const (
 	maxAnnouncementLink  = 500
 )
 
-// AnnouncementService holds the news admins write for everyone (#225):
+// AnnouncementService holds the news admins write for everyone:
 // writing and withdrawing them is for admins, reading the live ones and
 // dismissing them for anyone.
 type AnnouncementService struct {

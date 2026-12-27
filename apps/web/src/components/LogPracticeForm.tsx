@@ -95,7 +95,7 @@ export function LogPracticeForm({
   const [value, setValue] = useState<number | ''>('')
   // The same run measured the other way too, once the user asks for
   // the second field: entering both is what tells us their own catches
-  // per minute for this trick (#203). null means the field is not open.
+  // per minute for this trick. null means the field is not open.
   const [second, setSecond] = useState<number | '' | null>(null)
   // Kept between logs: several in a row are usually on the same side.
   const [side, setSide] = useState<HandSide | ''>('')

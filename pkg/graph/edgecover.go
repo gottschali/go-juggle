@@ -7,52 +7,22 @@ import (
 	"github.com/gottschali/go-juggle/pkg/flow"
 )
 
-// Shortest edge cover: the directed Chinese Postman Problem.
+// Directed Chinese postman problem. A closed walk must balance each vertex.
+// Duplicating a path adds one outgoing edge at its start and one incoming
+// edge at its end. Route in(v)-out(v) units of surplus to deficit vertices
+// at unit cost per edge. Integral min-cost flow gives the fewest duplicates.
+// Hierholzer's algorithm then finds a circuit of length |E| + cost.
 //
-// A walk that uses every edge of a directed graph at least once has at least
-// |E| steps, and exactly |E| when it is an Eulerian circuit (closed) or trail
-// (open). That needs every node balanced: out(v) = in(v) for a circuit, or
-// all balanced except a start with one more out-edge and an end with one more
-// in-edge for a trail.
+// An open walk from s to t becomes a circuit with one free edge t -> s.
+// Model any such edge with a zero-cost hub of capacity one. If the flow
+// bypasses the hub, the closed optimum is also optimal for an open walk.
 //
-// When the graph is not balanced, the walk must repeat edges. Repeating the
-// edges of a path u ~> v adds one out-edge at u and one in-edge at v and
-// leaves the inner nodes balanced. So pick a multiset of extra edge copies x_e
-// that balances every node:
+// Both variants require strong connectivity after ignoring isolated
+// vertices. State graphs satisfy this even though some other graphs admit an
+// open cover without it.
 //
-//	for every v:  in(v) - out(v) = sum_{e out of v} x_e - sum_{e into v} x_e
-//
-// and minimise sum x_e. A node with in(v) > out(v) has to supply in(v)-out(v)
-// extra out-edges and a node with out(v) > in(v) has to absorb out(v)-in(v)
-// extra in-edges: that is a min-cost flow from the surplus nodes to the
-// deficit nodes, every edge of the graph an arc of unbounded capacity and
-// cost 1. In a strongly connected graph the balanced multigraph is connected,
-// so it has an Eulerian circuit (Hierholzer), which is a shortest closed
-// cover of length |E| + cost. The flow is integral, so this is exact, not an
-// approximation.
-//
-// The open variant (start and end anywhere) is the same problem with one
-// free edge allowed: an open cover from s to t plus a free edge t -> s is a
-// closed cover. The flow network gets a hub Z_in -> Z_out of capacity 1 and
-// cost 0, reachable from every node and reaching every node at cost 0. If the
-// optimal flow uses the hub, from t into Z_in and from Z_out to s, the
-// balanced multigraph has an Eulerian trail from s to t; if it does not, the
-// closed cover is also a shortest open one.
-//
-// Both variants need the graph strongly connected (ignoring nodes without
-// edges): a closed walk cannot leave a strongly connected component it cannot
-// return to. The open variant would also work on some graphs that are not,
-// but those do not come up as state graphs, which are strongly connected.
-//
-// For the vanilla state graph with b props and maximum height h,
-// out(v) = h-b+1 if a prop lands now and 1 (the empty beat) otherwise, and
-// in(v) = 1 if a prop lands at h and b+1 otherwise. The graph is therefore balanced only
-// in degenerate cases (h = b, b = 0, and b = 1 with h = 2), so in general the
-// cover repeats transitions. A closed cover is a siteswap that performs every
-// transition between the states at least once.
-//
-// Running time: the flow augments at most F = sum |in(v)-out(v)|/2 times,
-// each a Dijkstra on the residual network, O(F (E + V) log V).
+// At most F = sum |in(v)-out(v)|/2 augmentations give O(F (E + V) log V)
+// time.
 
 // ErrNotStronglyConnected is why a graph has no edge cover: some of its nodes
 // cannot get back to the others.

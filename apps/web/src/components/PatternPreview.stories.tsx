@@ -26,3 +26,6 @@ export const WithFigure: Story = { args: { figure: true } }
 export const ClubsWithFigure: Story = {
   args: { pattern: '531', heights: [5, 3, 1], prop: 'club', figure: true },
 }
+
+/** From Siteswap Info's play button: 561 begins with three balls in the right hand and one in the left, then goes on. */
+export const FromStart: Story = { args: { pattern: '561', heights: [5, 6, 1], start: 1 } }

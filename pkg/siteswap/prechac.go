@@ -1,22 +1,16 @@
 package siteswap
 
-// Prechac notation writes a symmetric passing pattern, one every juggler
-// juggles the same way at a different time, as the throws of one juggler:
-// the 3-count is 4.5p 3 3. Of n jugglers each is p/n beats behind the one
-// before, p being the period, so a throw's height, counted in the thrower's
-// own beats, is a multiple of 1/n, and a pass with index i goes to the
-// juggler i·p/n beats behind its thrower. A throw of height h lands on a
-// beat its catcher throws on only if h - i·p/n is a whole number. The idea is
-// Christophe Prechac's; the notation follows PrechacThis, by Jochen Pfeiffer
-// and flowma (http://prechacthis.org), and its MIT licensed rewrite
-// prechac_this (https://github.com/jjochen/prechac_this).
+// Prechac notation describes one juggler in a symmetric passing pattern. For
+// period p and n jugglers, catcher i throws i·p/n beats after the sender. A
+// pass of height h can land there only if h - i·p/n is integral.
 //
-// Counted in beats of the whole pattern, n to one of a juggler's, a Prechac
-// pattern has its jugglers on the beats i·p, modulo n. With p and n coprime
-// they take every beat in turn, and the pattern is a vanilla siteswap of n
-// times the heights: 4.5p 3 3 is 966. With n dividing p they all throw
-// together, and it is a passing siteswap: 3p 3 is <3p3|33p>. In between,
-// with jugglers a fraction of a beat apart, it is neither.
+// With p and n coprime the jugglers alternate on a grid of n ticks per beat
+// (4.5p 3 3 gives 966). If n divides p they throw together (3p 3 gives
+// <3p3|33p>). Other offsets require fractional timing.
+//
+// Christophe Prechac's idea, following PrechacThis by Jochen Pfeiffer and
+// flowma (http://prechacthis.org) and the MIT-licensed rewrite
+// https://github.com/jjochen/prechac_this.
 
 import (
 	"cmp"

@@ -115,15 +115,6 @@ export const ballColors = {
   preview: 'blue.4',
   off: 'gray.4',
 } as const satisfies Record<string, MantineColor>
-/** The juggling cards: throws and their arcs, other props, the card being thrown from. */
-export const cardColors = {
-  throw: 'red.6',
-  prop: 'gray.6',
-  active: 'blue.6',
-} as const satisfies Record<string, MantineColor>
-
-/** A trick's published difficulty. */
-export const difficultyColor: MantineColor = 'orange'
 /** In the trick graph, a trick that is someone else's (yours are the primary color). */
 export const sharedTrickColor: MantineColor = 'gray.5'
 /** Shared with others: a public list, a shared project. */
@@ -273,7 +264,7 @@ export const milestoneColor = themeVar('orange.6')
 export const timeSeriesColor: MantineColor = 'blue'
 
 /**
- * A trick's progression chart (#276): each day's best in the primary color
+ * A trick's progression chart: each day's best in the primary color
  * like the other time series, the record it adds up to in teal, and the
  * trend through them, a dashed gray, since it is a guide rather than data,
  * and the trick's goals in a hue of their own.

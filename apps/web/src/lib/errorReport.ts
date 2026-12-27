@@ -1,7 +1,7 @@
 import { isRouteErrorResponse } from 'react-router-dom'
 import i18next from 'i18next'
 
-/** Where error reports go (issue #247). */
+/** Where error reports go. */
 export const reportAddress = 'post@juggle.ch'
 
 /** An error as the error pages show it. */

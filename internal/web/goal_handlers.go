@@ -28,7 +28,7 @@ type goalBody struct {
 	ListID         ID            `json:"listId" nullable:"true" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
-	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)"`
+	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
 	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
 	CreatedAt      Time          `json:"createdAt"`

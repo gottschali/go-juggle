@@ -1,6 +1,6 @@
 import { apiClient } from './client'
 
-/** Feedback from anyone (#98): a signed-in sender's account is attached by the server. */
+/** Feedback from anyone: a signed-in sender's account is attached by the server. */
 export const sendFeedback = async (feedback: {
   id: string
   message: string

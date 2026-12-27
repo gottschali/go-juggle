@@ -143,7 +143,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
 
 /**
  * The profile's reminders and notifications, in one card: the practice
- * reminder in the app (#104), and what the server pushes (#224) to each
+ * reminder in the app, and what the server pushes to each
  * browser notifications are on in (the daily notification,
  * announcements), with this browser's own state and the button to turn
  * it on. Without push on the server, only the practice reminder shows.

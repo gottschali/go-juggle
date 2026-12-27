@@ -1,16 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// The app as it is deployed: the frontend built into static/app (run
-// `pnpm run build` first; `make e2e` and CI's e2e job do) and served, with
-// the API, by the Go server. Faster to load than the Vite dev server, which
-// compiles each module on first request, and the service worker and the
-// server's Content-Security-Policy apply as in production.
-//
-// An E2E-only port, deliberately different from the normal dev port (8080),
-// so a server left running from `make run` never collides with (or gets
-// mistakenly reused by) a test run. Playwright starts the server itself and
-// stops it when the run ends; locally, reuseExistingServer lets repeated
-// runs reuse a still-running e2e server instead of failing on "port in use".
+// Build static/app first (make e2e does this). The Go server applies
+// production headers and serves the built assets. A dedicated port keeps
+// reuseExistingServer from picking up a running dev server.
 const PORT = 8099
 
 export default defineConfig({

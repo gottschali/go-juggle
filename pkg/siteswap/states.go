@@ -97,7 +97,7 @@ func CmpState(a, b State) int {
 // to, _ == from.Transition(TransitionBetween(from, to)...)
 // Precondition: from.Props() == to.Props()
 // Note: does not necessarily return the minimal set of throws.
-// TODO: broken for multiplex
+// Multiplex transitions are unsupported.
 func TransitionBetween(from, to State) []Throw {
 	ts := make([]Throw, 0)
 	c := Sequence[int](to.Normalize())

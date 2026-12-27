@@ -132,7 +132,7 @@ export { WatchIcon as SmartwatchIcon } from '@phosphor-icons/react/dist/icons/Wa
 // A trick's tempo: catches per unit of time, which converts one metric into the other.
 export { GaugeIcon as RateIcon } from '@phosphor-icons/react/dist/icons/Gauge'
 export { TimerIcon } from '@phosphor-icons/react/dist/icons/Timer'
-// A trick's progress over time (#276): its chart, and a record that has stopped moving.
+// A trick's progress over time: its chart, and a record that has stopped moving.
 export { ChartLineUpIcon as ProgressionIcon } from '@phosphor-icons/react/dist/icons/ChartLineUp'
 export { ArrowsHorizontalIcon as PlateauIcon } from '@phosphor-icons/react/dist/icons/ArrowsHorizontal'
 // The full-screen practice timer, for logging run after run on a phone.
@@ -171,7 +171,7 @@ export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/i
 export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
 export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
 export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
-/** A plan entry practised as a pyramid (#556): many short runs up to one long one. */
+/** A plan entry practised as a pyramid: many short runs up to one long one. */
 export { PyramidIcon } from './components/PyramidIcon'
 /** A pyramid rep made, and one dropped. */
 export { CheckIcon as MadeRepIcon } from '@phosphor-icons/react/dist/icons/Check'
@@ -185,7 +185,7 @@ export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 // Views
 export { TableIcon as TableViewIcon } from '@phosphor-icons/react/dist/icons/Table'
 export { SquaresFourIcon as CardsViewIcon } from '@phosphor-icons/react/dist/icons/SquaresFour'
-export { ListIcon as ListViewIcon } from '@phosphor-icons/react/dist/icons/List'
+export { ListBulletsIcon as ListViewIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { ListBulletsIcon as OpenAsListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
@@ -341,7 +341,7 @@ export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/
 export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/FileCode'
 
 // Navigation groups
-// Phosphor has no Swiss army knife (#322), so this one is drawn.
+// Phosphor has no Swiss army knife, so this one is drawn.
 export { PocketKnifeIcon as SiteswapToolsIcon } from './components/PocketKnifeIcon'
 export { BarbellIcon as PracticeIcon } from '@phosphor-icons/react/dist/icons/Barbell'
 

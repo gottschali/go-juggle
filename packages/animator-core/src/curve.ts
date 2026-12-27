@@ -21,21 +21,13 @@ export function flightVel(seg: FlightSeg, at: 'start' | 'end', beatDur: number):
 // length. maxDist = (1.7 + 1.0 - 0.4) hu * 21 cm/hu.
 export const MAX_TANGENT_OFFSET_CM = 48.3
 
-// Chord-aware handle ceiling. passist damps to arm reach alone, on a single
-// long catch->throw span. Our carries are now single-span by default too (the
-// clean scoop comes from the down-pulling velocity handles, passist-style),
-// but a carry *may* carry interior `carryVia` points (factory drag, JL data,
-// the editor); those shorten the end sub-segments, and a chord-agnostic
-// ceiling would let a large low-tempo flight velocity grow an end handle ~2x
-// its sub-chord -- a textbook Bezier overshoot showing up as an S-bump.
-// The offset stays identity up to `knee` (an exact
-// velocity match) then saturates C1-smoothly toward `ceiling`, both a multiple
-// of the local chord. knee 0.85 sits just above the natural high-tempo scoop
-// ratio (~0.79) so default scoops keep exact C1; ceiling 1.5 lets the scoop
-// deepen with throw energy (a 7 dips ~10cm lower than a 3) while the lowered
-// (shorter-leg) shoulder keeps even the deepest low-tempo scoop within arm
-// reach. On a long chord `k*chord` exceeds arm reach so `min` with it recovers
-// passist's reach-only damping.
+// Via points shorten the end segments of a carry. A handle limited only by
+// arm reach can overshoot a short segment and create an S-bend. Scale the
+// limit by the local chord too.
+//
+// The 0.85 knee preserves exact velocity matching for normal scoops (~0.79).
+// Ease smoothly toward 1.5 chords so higher throws can deepen the scoop. Arm
+// reach still caps long segments.
 export const CARRY_HANDLE_KNEE_FACTOR = 0.85
 export const CARRY_HANDLE_CEIL_FACTOR = 1.5
 const carryKnee = (chordCm: number) =>

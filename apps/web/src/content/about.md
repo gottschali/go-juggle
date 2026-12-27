@@ -3,6 +3,7 @@
 Go Juggle is the Swiss Army knife for jugglers: siteswap tools to analyse, generate, and visualise patterns, and a practice companion to keep track of your tricks, goals, and progress.
 
 It is free to use.
+The [source code](https://github.com/gottschali/go-juggle) is public and free for noncommercial use.
 
 For jugglers, by a juggler: Go Juggle is a labour of love. Ever since I started juggling, I have closely followed juggling software, and eventually built my own.
 I made it free and publicly accessible to give back to the community.

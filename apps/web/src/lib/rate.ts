@@ -4,7 +4,7 @@ import i18next from 'i18next'
 
 /**
  * Catches and a duration are two readings of one run, and a trick's rate
- * in catches per minute converts between them (#203, doc/adr/0003). The
+ * in catches per minute converts between them (doc/adr/0003). The
  * server decides which rate applies; this is how it reads on screen.
  *
  * Two bounds keep the conversion honest, and both come from the server
@@ -93,7 +93,7 @@ export function defaultRate(rate: TrickRate): { perMinute: number; from: string 
 
 /**
  * A warning for a hand-set rate that is probably a typo: under half or
- * over double what the default says (#203). Juggling tempo varies, but
+ * over double what the default says. Juggling tempo varies, but
  * not by that much for one trick. Null when it looks plausible, or when
  * there is nothing to compare it with.
  */

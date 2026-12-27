@@ -38,17 +38,10 @@ const combos = [
   ),
 ]
 
-// Reach and hand speed are budgets of a preset's quality, not guarantees of
-// the construction, so a preset can be exempt, each for a reason:
-// - `factory` drags a ball overhead and across the body (hand1's carryVia
-//   reaches the far side at z~176), beyond one arm's reach by design.
-// - The other exemptions are Juggling Lab layouts with wide or high hand
-//   positions, tuned for their own pattern (3, or `auto.pattern`): on some
-//   patterns, dwells and tempos they exceed the reach or hand-speed budget.
-//   `burkes` (for 423) carries over the top:
-//   on a pattern with a 1, the catching hand reaches up to take the 1 from
-//   it (a hand-off), which at the longest dwell is too fast.
-// Every other preset, including new ones, has to stay within budget.
+// Factory's overhead drag intentionally exceeds arm reach. Juggling Lab
+// layouts target specific patterns and can exceed reach or speed limits on
+// others. For example, burkes targets 423 and its high handoff is too fast
+// for a 1 at long dwell. New presets must meet both budgets.
 const UNBUDGETED_PRESETS = new Set([
   'factory',
   'arches',

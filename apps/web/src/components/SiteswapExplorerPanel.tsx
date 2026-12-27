@@ -85,7 +85,7 @@ export default function SiteswapExplorerPanel() {
   const [view, setView] = useState<ViewMode>('circle')
   const { anim, animT, setAnim } = useSwapAnimation()
   const [playback, setPlayback] = useState<Playback | null>(null)
-  // The last derive or fill, to show as a temporary list (#92).
+  // The last derive or fill, to show as a temporary list.
   const [result, setResult] = useState<Pick<
     TemporaryList,
     'title' | 'description' | 'patterns'

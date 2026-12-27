@@ -65,7 +65,7 @@ func runBadgeRecalculation(ctx context.Context, profiles *service.ProfileService
 	}
 }
 
-// vapidFromEnv reads the web push key (#224) from VAPID_PRIVATE_KEY and
+// vapidFromEnv reads the web push key from VAPID_PRIVATE_KEY and
 // its contact from VAPID_SUBJECT (a mailto: or https: URL); `go run
 // ./cmd/vapidkey` makes a key. Without them the server pushes nothing.
 func vapidFromEnv() *webpush.VAPID {
@@ -173,8 +173,7 @@ func run() error {
 	}
 
 	// DATABASE_URL is optional: without it, the server still serves the
-	// siteswap-only endpoints, just none of the DB-backed routes. Local dev
-	// and CI don't run a Postgres service today.
+	// siteswap-only endpoints, just none of the DB-backed routes.
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
 		ctx := context.Background()
 

@@ -68,7 +68,7 @@ const domains = {
     practiceQueries.sessions(),
     practiceQueries.sessionLogs(ID),
     practiceQueries.allLogs(),
-    practiceQueries.logFeed(50),
+    practiceQueries.logPage(1, 50),
     practiceQueries.logsBefore('2026-10-20T00:00:00Z', 50),
   ],
   profile: [
@@ -168,7 +168,7 @@ describe('the query key factories', () => {
   })
 
   /**
-   * The splits this refactor closed (#219): each pair used to be two cache
+   * The splits this refactor closed: each pair used to be two cache
    * entries under unrelated keys, which most call sites invalidated only one
    * of. One invalidation has to reach both now.
    */

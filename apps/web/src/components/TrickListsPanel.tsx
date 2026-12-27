@@ -8,7 +8,6 @@ import {
   Loader,
   Menu,
   Modal,
-  Pagination,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -64,6 +63,7 @@ import { AccountAvatar } from './UserAvatar'
 import { dangerColor, neutralColor } from '../colors'
 import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
 import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp'
+import { TablePager } from './TablePager'
 import { useTranslation, Trans } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { noun } from '../lib/noun'
@@ -178,7 +178,6 @@ function PublicLists() {
     placeholderData: keepPreviousData,
   })
   const total = query.data?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / DISCOVER_PAGE_SIZE))
 
   return (
     <Stack gap="xs" data-tour="builtin-lists">
@@ -235,11 +234,12 @@ function PublicLists() {
           ))}
         </SimpleGrid>
       ) : null}
-      {pages > 1 ? (
-        <Group justify="center">
-          <Pagination size="sm" total={pages} value={page} onChange={(p) => void setPage(p)} />
-        </Group>
-      ) : null}
+      <TablePager
+        total={total}
+        page={page}
+        onPageChange={(p) => void setPage(p)}
+        pageSize={DISCOVER_PAGE_SIZE}
+      />
     </Stack>
   )
 }
@@ -627,14 +627,14 @@ function ListsOrDetail() {
 }
 
 /**
- * Trick lists (#9): the user's library (own, saved, and built-in lists),
+ * Trick lists: the user's library (own, saved, and built-in lists),
  * a paginated directory of other users' public lists to save or copy,
  * and a per-list page (/apps/lists/<id>) to add, remove, and drag tricks into
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).
  */
 export default function TrickListsPanel() {
-  // A temporary list (#92) needs no account: it's never stored.
+  // A temporary list needs no account: it's never stored.
   const location = useLocation()
   const [view] = useUrlState('listsView')
   const temporary = temporaryListFromState(location.state)

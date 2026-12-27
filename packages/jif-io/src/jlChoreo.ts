@@ -1,38 +1,15 @@
 import type { ChoreoEvent, ChoreoFn, EventChoreo, Vec3 } from '@gojuggle/animator-core'
 import type { JlHandsJuggler } from './jlHands'
 
-// JL hands-table <-> ChoreoFn conversion.
+// Juggling Lab writes hands= coordinates as (x,z,y). parseJlHands restores
+// [x,y,z] in cm relative to hand home. Add base for absolute engine
+// positions and mirror x for the left hand.
 //
-// ## Plane mapping
-//
-// A `hands=` coordinate is textually `(x[, z[, y]])` in cm: x lateral,
-// z vertical, y front/back -- mostly 2D points in the lateral-vertical
-// juggling plane. Components left out are 0, and serializeJlHands writes
-// the shortest form, so choreoToJlHands' output drops them too.
-// parseJlHands reorders a coordinate to the JML event frame `[x, y, z]`
-// (z up). This module maps JML frame -> engine frame:
-//
-//   engine = [ base.x ± x,  base.y + y,  base.z + z ]
-//
-// The engine's Vec3 is the same axis order (x lateral, y depth, z up) but
-// *absolute*: JL coords are offsets from the juggler's hand home position,
-// so they ride on `base` (default [0, 0, 100] -- hands ~100 cm up, matching
-// the hand height the animator-presets choreographies and the
-// animator-three rig assume). The `±` is the JL convention that tables are
-// authored for the right hand and the left hand mirrors x (hand 1 here;
-// buildSim throws with hand = beat % 2, right hand on even beats, matching
-// JL's rightOnEven default).
-//
-// ## Beat-table semantics
-//
-// Entry b describes one full cycle of the hand that throws at beat b:
-// coords[0] is that throw's position; coords 1..catchIndex-1 are via points
-// for the now-empty hand; coords[catchIndex] is where it catches the next
-// incoming prop (the catch *preceding its next throw at beat b+2*); coords
-// after catchIndex carry that prop toward the beat-b+2 throw. Hence for the
-// ChoreoEvent at beat b, the catch and carry-via points come from entry
-// (b - 2) mod period, while throw and empty-via points come from entry b.
-// `null` coords mean "let the curve interpolate" and simply drop out.
+// A table entry starts at a throw and ends just before that hand's next
+// throw. A ChoreoEvent starts at the preceding catch. For beat b, take the
+// catch and carry points from entry b-2 (mod period), and the throw and
+// empty-hand points from b. Skip null coordinates to let the curve
+// interpolate.
 export interface JlChoreo {
   fn: ChoreoFn
   /** buildSim choreoPeriod: table period, doubled if odd so hand parity realigns. */

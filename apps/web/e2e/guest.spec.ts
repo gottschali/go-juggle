@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')
 
 test('a guest keeps its practice when it adds an email', async ({ page, context }) => {
-  // Signed out, the log itself, empty, with nothing to sign up for (#446).
+  // Signed out, the log itself, empty, with nothing to sign up for.
   await page.goto('/apps/practice-log')
   await expect(page.getByText(/^No account needed/)).toBeVisible()
   expect(

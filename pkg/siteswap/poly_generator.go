@@ -6,18 +6,11 @@ import (
 	"slices"
 )
 
-// PolyGenerator generates the polyrhythms of a rhythm (ADR 0006): every
-// pattern of the given props whose hands throw at the rhythm's rates, the
-// first hand the faster, over a number of cycles, with values up to a
-// maximum.
-//
-// It searches the rhythm's grid as the vanilla generator searches beats: in
-// time order every site (a beat a hand throws on) sends its prop to a site
-// no other prop lands on, of either hand, at most the maximum value later;
-// the heights add up to the props times the period. No site is empty: a 0
-// is a beat its hand leaves out, and the hands throw in another rhythm.
-// Each pattern is reported once, in its canonical form, and a pattern of
-// fewer cycles repeated is left to its own number of cycles.
+// PolyGenerator enumerates canonical patterns for the requested rhythm,
+// cycles, props and height limit, with the fast hand first (ADR 0006).
+// Assign each throw a unique landing on the rhythm grid. Heights must sum to
+// props times period. Exclude zeros because skipping a throw changes the
+// rhythm, and omit repetitions of shorter patterns.
 type PolyGenerator struct {
 	rhythm      Polyrhythm
 	props       int

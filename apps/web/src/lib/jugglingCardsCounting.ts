@@ -1,16 +1,10 @@
+// Count patterns by transfer matrix and Möbius inversion (Butler, Choi, Kim
+// and Seo, “Enumerating Multiplex Juggling Patterns”, J. Integer Seq. 22,
+// 2019, Observation 7 and Theorems 8 and 12).
 //
-// Counts distinct juggling patterns derivable from a card set, via the
-// transfer matrix method (Butler-Choi-Kim-Seo, "Enumerating Multiplex
-// Juggling Patterns", J. Integer Seq. 22 (2019), Theorem 8 / Observation 7)
-// combined with Mobius inversion over divisors of the period (Theorem 12).
-//
-// This mirrors the paper's methodology but is applied directly to this app's
-// capacity-`multiplex` card graph (enumerateCards), rather than the paper's
-// unrestricted-capacity graph A_b. In particular we skip the paper's
-// exact-vs-at-most-b-balls correction (Theorem 8's subtracted sum): a closed
-// walk here counts as one pattern even if some of the `balls` tracks are
-// never actually thrown (the app already surfaces that case separately as
-// the "balls parked aloft" mismatch warning in JugglingCardsSequence).
+// Use enumerateCards' capacity-limited graph. Skip the exact-ball correction
+// because closed walks with idle tracks count here. JugglingCardsSequence
+// warns about parked balls separately.
 
 import { enumerateCards, type JugglingCard } from './jugglingCards'
 

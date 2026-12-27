@@ -17,11 +17,11 @@ export type RunLog =
 const DEFAULT_MIN_SECONDS = 3
 
 /**
- * The Audio Counter's practice mode (#118): the picked trick, the noise
+ * The Audio Counter's practice mode: the picked trick, the noise
  * floor, and what became of each completed run. Feed every run to onRun.
  * A run is logged as its duration: the counter times runs reliably and only
  * estimates their catches, and the trick's rate turns the one into the other
- * wherever catches are wanted (#203). Without a session (enabled false) it
+ * wherever catches are wanted. Without a session (enabled false) it
  * does nothing.
  */
 export function useAudioPracticeLog(enabled: boolean) {

@@ -6,6 +6,7 @@ import {
   lcm,
   sampleTrack,
   simInputFromLadder,
+  waitingProps,
   type SimInput,
 } from '@gojuggle/animator-core'
 import { PRESETS, specFor } from '@gojuggle/animator-presets'
@@ -182,13 +183,14 @@ export function buildPreview(
     ballR,
     spread,
     orbits: sim.balls.map((b) => b.orbit),
+    waiting: waitingProps(sim),
     tempo,
     rest: [0, 1].map((hand) => PRESETS[preset].fn(hand, 0).cat),
   }
 }
 
-/** What to build a preview of: throw heights, or a pattern's ladder. */
-export type PreviewSource = { heights: number[] } | { ladder: Ladder }
+/** What to build a preview of: throw heights, or a pattern's ladder, with the throws into it (`entry`) or not. */
+export type PreviewSource = { heights: number[] } | { ladder: Ladder; entry: boolean }
 
 export interface BuildRequest {
   id: number
@@ -203,7 +205,9 @@ export type BuildReply = { id: number } & ({ model: PreviewModel | null } | { er
 export function answerBuild({ id, source, motion, figure }: BuildRequest): BuildReply {
   try {
     const input =
-      'heights' in source ? vanillaInput(source.heights) : simInputFromLadder(source.ladder)
+      'heights' in source
+        ? vanillaInput(source.heights)
+        : simInputFromLadder(source.ladder, source.entry)
     return { id, model: buildPreview(input, motion, figure) }
   } catch (err) {
     return { id, error: err instanceof Error ? err.message : String(err) }

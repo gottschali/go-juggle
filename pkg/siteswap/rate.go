@@ -2,34 +2,12 @@ package siteswap
 
 import "math"
 
-// How fast a pattern runs, in catches per minute. Time and catches are
-// two readings of the same run, and a pattern's rate is what converts
-// one into the other ("2 minutes of 441" is about as much juggling as
-// "370 catches of 441").
+// Estimate tempo from flight time. A throw of height h spends h - 2*Dwell
+// beats in flight. Higher patterns need disproportionately more clearance,
+// so hang time grows faster than the square root of height.
 //
-// The model is the usual juggling arithmetic, in two steps.
-//
-// A throw of height h is in the air for (h - 2*Dwell) beats, where Dwell
-// is the fraction of a beat a hand holds a prop. How long a beat lasts
-// follows from how long that flight takes in seconds: the juggler throws
-// to a comfortable height, and the higher the pattern, the higher they
-// throw. Hang time therefore grows with the pattern, as a power of its
-// height (AirtimeExponent): faster than the square root a fixed throw
-// height would give, because a juggler of more props throws them
-// disproportionately higher to make room. Both constants are fitted to
-// the run records on juggling-records.com, in catches per second: 3
-// balls 2.84, 4 balls 3.30, 5 balls 3.68, 6 balls 3.97, 7 balls 4.66.
-//
-// The second step is counting: one period of the pattern makes
-// CatchesPerPeriod catches and takes its beats, so the catches per
-// minute is the beat rate scaled by the catches a beat makes.
-//
-// The result is a default, not a measurement. It reads those five
-// records to within 5% (3 balls 167 a minute, 5 balls 228, 7 balls
-// 267), in the right order, which is what a conversion between the two
-// metrics needs. A juggler who has timed their own runs knows better, and
-// their own rate (or a rate they set by hand) takes precedence over this
-// one.
+// ReferenceAirtime and AirtimeExponent fit juggling-records.com runs for 3
+// through 7 balls (2.84, 3.30, 3.68, 3.97 and 4.66 catches per second).
 const (
 	// Dwell is how much of a beat a prop spends in the hand, in beats.
 	// Half a beat is the usual working figure.

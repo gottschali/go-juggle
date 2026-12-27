@@ -36,3 +36,33 @@
   right: 12px;
   z-index: 1;
 }
+
+/* As a start begins: above the hands, so the props in them show. */
+.go {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  text-align: center;
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .go {
+    animation: go 0.9s ease-out;
+  }
+}
+
+@keyframes go {
+  from {
+    transform: scale(1.4);
+  }
+
+  to {
+    opacity: 0.3;
+  }
+}

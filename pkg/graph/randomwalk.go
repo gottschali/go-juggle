@@ -9,20 +9,14 @@ import (
 // length from the start, or none that comes back to it.
 var ErrNoWalk = errors.New("no such walk")
 
-// RandomWalk makes a random walk of the given number of steps from start. It
-// returns steps+1 nodes, start first. rnd returns a number in [0, 1).
+// RandomWalk returns steps+1 nodes starting at start. rnd must return a
+// value in [0, 1). An open walk chooses random outgoing edges in O(steps)
+// and returns ErrNoWalk at a dead end.
 //
-// An open walk takes a random edge out of every node it reaches, which costs
-// O(steps) and fails (ErrNoWalk) only on a node without edges.
-//
-// A closed walk has to end at start after exactly that many steps, which a
-// random edge each time would miss most of the time, or paint itself into a
-// corner. So it is counted first: ways[k][v] is the number of walks of k steps
-// from v back to start, and at a node with k steps left an edge to w is taken
-// with probability ways[k-1][w] / (the same summed over the edges out of the
-// node). Every closed walk of that length is then equally likely, an edge
-// listed twice counting twice. This is O(steps · edges) time and
-// O(steps · nodes) memory.
+// For a closed walk, weight each edge by the number of ways to return to
+// start in the remaining steps. This samples closed walks uniformly,
+// counting parallel edges separately, in O(steps · edges) time and O(steps ·
+// nodes) space.
 func (g *Graph[T]) RandomWalk(start T, steps int, closed bool, rnd func() float64) ([]T, error) {
 	if steps < 1 {
 		return nil, fmt.Errorf("a walk needs at least one step, got %d", steps)

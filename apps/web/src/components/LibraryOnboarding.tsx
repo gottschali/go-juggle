@@ -17,7 +17,7 @@ export function LibraryOnboarding({
   onBrowse: () => void
 }) {
   const { t } = useTranslation()
-  const { data } = useQuery(trickQueries.community(defaultCommunityFilters, 4))
+  const { data } = useQuery(trickQueries.community({ ...defaultCommunityFilters, pageSize: 4 }))
   return (
     <Stack gap="md">
       <Paper p="lg" radius="md">

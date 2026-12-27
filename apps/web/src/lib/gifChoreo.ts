@@ -9,21 +9,11 @@ import {
   type JmlTransition,
 } from '@gojuggle/jif-io'
 
-// A Juggling Lab GIF (the Library of Juggling's animations) read back into a
-// movement for the animator's choreography editor.
-//
-// Juggling Lab draws on white: the props as discs of one colour, the
-// juggler as black outlines, a head and a torso that never move and two
-// arms, each two straight lines from a shoulder through the elbow to the
-// hand. A held ball is drawn where the hand is, so the balls alone give the
-// hands' way while they hold one, and a ball's flight (a steady fall, the
-// same every frame) says when it was thrown and caught. Which hand holds it
-// comes from the siteswap's beats and from which shoulder's arm reaches it.
-// The catches, holds and throws become a JML pattern's events, which
-// jmlToChoreo fits onto the siteswap's beats as it does a JML pattern.
-//
-// What a GIF cannot say: depth (it is drawn from the front), and the empty
-// hand's way between a throw and the next catch (left to the animator).
+// Recover hand motion from front-view Juggling Lab GIFs. A held disc marks
+// the hand. Gravity identifies flights, and the shoulder outlines and
+// siteswap identify the hand. Feed the resulting events to jmlToChoreo for
+// beat alignment. The view gives no depth, and the animator supplies
+// empty-hand paths.
 
 /** One frame's pixels, RGBA, as a canvas's getImageData gives them. */
 export interface GifFrame {

@@ -1,7 +1,7 @@
 import { Anchor, Group, Loader, Progress, Select, Stack, Text } from '@mantine/core'
 import { CompletedIcon, SortDescendingIcon } from '../../icons'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useUrlState } from '../../lib/urlState'
 import { Link } from 'react-router-dom'
 import { listQueries } from '../../api/lists'
 import { goalQueries } from '../../api/goals'
@@ -14,7 +14,9 @@ import {
   sortGoals,
   type GoalOrder,
 } from '../../lib/goals'
-import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
+import { LayoutToggle, ResponsiveDataTable } from '../../components/ResponsiveDataTable'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { useTableLayout } from '../../hooks/useTableLayout'
 import { ListIcon } from '../../components/ListIcon'
 import { listHref, trickHref } from '../../lib/routes'
 import { accentColor, achievedColor } from '../../colors'
@@ -93,7 +95,9 @@ function GoalStatus({ goal }: { goal: Goal }) {
 
 export function GoalsTab() {
   const { t } = useTranslation()
-  const [order, setOrder] = useState<GoalOrder>('progress')
+  const [order, setOrder] = useUrlState('goalOrder')
+  const [layout, setLayout] = useTableLayout()
+  const isMobile = useIsMobile()
   const goalsQuery = useQuery(goalQueries.list())
   // Names the list a goal sits on, so the row can link to it.
   const listsQuery = useQuery(listQueries.list())
@@ -102,20 +106,22 @@ export function GoalsTab() {
   if (goalsQuery.isLoading) return <Loader />
   return (
     <Stack gap="md">
-      <Group justify="space-between" align="center">
-        <Text size="sm" fw={500}>
+      <Group gap="xs" wrap="nowrap" justify="flex-end">
+        {/* A phone has room for the controls only; the tab says goals. */}
+        <Text size="sm" fw={500} mr="auto" visibleFrom="sm">
           {t('common.noun', { noun: noun('goal', 2) })}
         </Text>
         <Select
-          size="xs"
+          size={isMobile ? 'sm' : 'xs'}
           aria-label={t('goals.sortGoals')}
           leftSection={<SortDescendingIcon size={14} />}
           data={goalOrderOptions}
           value={order}
-          onChange={(v) => v && setOrder(v as GoalOrder)}
+          onChange={(v) => v && void setOrder(v as GoalOrder)}
           allowDeselect={false}
           w={180}
         />
+        <LayoutToggle layout={layout} onChange={setLayout} />
       </Group>
       {goals.length === 0 ? (
         <Stack gap={2}>
@@ -129,8 +135,8 @@ export function GoalsTab() {
       ) : (
         <ResponsiveDataTable<Goal>
           records={sortGoals(goals, order)}
-          verticalSpacing={4}
           noHeader
+          externalToolbar
           renderCard={(g) => (
             <Stack gap={4}>
               <Group gap="xs" justify="space-between" wrap="nowrap">

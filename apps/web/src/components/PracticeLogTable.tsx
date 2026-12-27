@@ -10,11 +10,12 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { deletePracticeLog, practiceQueries } from '../api/practice'
+import { statsQueries } from '../api/stats'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
 import { dangerMenuItemProps } from '../colors'
@@ -27,8 +28,10 @@ import {
   EditIcon,
   RateIcon,
 } from '../icons'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { formatLogValue, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
+import { pageCountOf, SERVER_PAGE_SIZES, serverPageSize } from '../lib/paging'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ErrorAlert } from './ErrorAlert'
@@ -39,29 +42,26 @@ import { AddPastSessionButton } from './PastSessionModal'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { TablePager } from './TablePager'
 import { TrickPreview } from './TrickPreview'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { failedText } from '../lib/translationText'
 
-const PAGE_SIZE = 100
-
 const logWhen = (log: PracticeLog) =>
   new Date(log.performedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 /** When the log was made: a link to its session, if it has one. */
-function LogWhen({ log, size = 'sm' }: { log: PracticeLog; size?: 'xs' | 'sm' }) {
+function LogWhen({ log }: { log: PracticeLog }) {
   const { t } = useTranslation()
   return log.sessionId ? (
     <Tooltip label={t('practice.log.openPracticeSession')}>
-      <Anchor component={Link} to={sessionHref(log.sessionId)} size={size}>
+      <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
         {logWhen(log)}
       </Anchor>
     </Tooltip>
   ) : (
-    <Text size={size} c={size === 'xs' ? 'dimmed' : undefined}>
-      {logWhen(log)}
-    </Text>
+    <Text size="sm">{logWhen(log)}</Text>
   )
 }
 
@@ -180,16 +180,21 @@ function AddPastLogButton() {
 export function LogsTable({
   logs,
   trickName,
+  fetching,
 }: {
   logs: PracticeLog[]
   trickName?: (log: PracticeLog) => string
+  fetching?: boolean
 }) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const columns: DataTableColumn<PracticeLog>[] = [
     {
       accessor: 'performedAt',
       title: t('common.when'),
-      noWrap: true,
+      noWrap: !isMobile,
+      // On a phone the date on one line and the time below it.
+      width: isMobile ? 100 : undefined,
       render: (log) => <LogWhen log={log} />,
     },
     ...(trickName
@@ -215,10 +220,21 @@ export function LogsTable({
     {
       accessor: 'time',
       title: <IconTitle label={t('common.time')} Icon={DurationIcon} />,
-      render: logTime,
+      render: (log) => (
+        <>
+          <Text size="sm">{logTime(log)}</Text>
+          {isMobile && logRate(log) ? (
+            <Text size="xs" c="dimmed">
+              {logRate(log)}/s
+            </Text>
+          ) : null}
+        </>
+      ),
     },
     {
       accessor: 'rate',
+      // On a phone it stands below the time instead.
+      hidden: isMobile,
       title: <IconTitle label={t('practice.log.catchesPerSecond')} Icon={RateIcon} />,
       render: (log) => (
         <Text size="sm" c="dimmed">
@@ -236,64 +252,46 @@ export function LogsTable({
   return (
     <ResponsiveDataTable<PracticeLog>
       records={logs}
-      highlightOnHover
-      verticalSpacing={4}
-      renderCard={(log) => (
-        <Stack gap={2}>
-          <Group gap="xs" justify="space-between" wrap="nowrap">
-            {trickName ? (
-              <Anchor component={Link} to={trickHref(log.trickId)} size="sm" fw={500} truncate>
-                {trickName(log)}
-              </Anchor>
-            ) : (
-              <LogWhen log={log} />
-            )}
-            <LogActions log={log} name={trickName?.(log)} />
-          </Group>
-          <Group gap="xs" justify="space-between" wrap="nowrap">
-            {trickName ? <LogWhen log={log} size="xs" /> : <span />}
-            <Group gap={6} wrap="nowrap">
-              <Text size="sm">{formatLogValue(log)}</Text>
-              {log.side ? <HandSideLabel side={log.side} /> : null}
-              {log.prop ? <PropMark prop={log.prop} /> : null}
-              {logRate(log) ? (
-                <Text size="xs" c="dimmed">
-                  {logRate(log)}/s
-                </Text>
-              ) : null}
-            </Group>
-          </Group>
-        </Stack>
-      )}
+      fetching={fetching}
+      horizontalSpacing={isMobile ? 6 : undefined}
       columns={columns}
     />
   )
 }
 
 /** Every one of the user's practice logs, newest first, a page at a time. */
-export function PracticeLogTable() {
+export function PracticeLogTable({
+  page,
+  pageSize: chosenSize,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  /** From 1. */
+  page: number
+  pageSize: number
+  onPageChange: (page: number) => void
+  /** Told a new page size, which also makes the page's number stale. */
+  onPageSizeChange: (pageSize: number) => void
+}) {
   const { t } = useTranslation()
-  const logsQuery = useInfiniteQuery(practiceQueries.logFeed(PAGE_SIZE))
+  const pageSize = serverPageSize(chosenSize)
+  const summaryQuery = useQuery(statsQueries.summary())
+  const total = summaryQuery.data?.totalLogs
+  // Until the count is there, the page asked for is taken at its word.
+  const currentPage = total === undefined ? page : Math.min(page, pageCountOf(total, pageSize))
+  const logsQuery = useQuery({
+    ...practiceQueries.logPage(currentPage, pageSize),
+    placeholderData: keepPreviousData,
+  })
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
-  const [page, setPage] = useState(0)
-  const pages = logsQuery.data?.pages ?? []
-  const currentPage = Math.min(page, Math.max(0, pages.length - 1))
-  const logs = pages[currentPage]?.slice(0, PAGE_SIZE) ?? []
+  const logs = logsQuery.data ?? []
+  // Without the count, a full page may have another after it.
+  const atLeast =
+    (currentPage - 1) * pageSize + Math.max(1, logs.length + (logs.length === pageSize ? 1 : 0))
   const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
-  const hasOlder = currentPage < pages.length - 1 || logsQuery.hasNextPage
-  const older = async () => {
-    if (currentPage < pages.length - 1) {
-      setPage(currentPage + 1)
-      return
-    }
-    const next = await logsQuery.fetchNextPage()
-    if (!next.isError && (next.data?.pages.length ?? 0) > currentPage + 1) {
-      setPage(currentPage + 1)
-    }
-  }
 
   if (logsQuery.isLoading) return <Loader />
   return (
@@ -325,8 +323,8 @@ export function PracticeLogTable() {
         title={failedText('load', t('practice.log.practiceLogs'))}
       />
       {logs.length > 0 ? (
-        <LogsTable logs={logs} trickName={nameOf} />
-      ) : !logsQuery.isError ? (
+        <LogsTable logs={logs} trickName={nameOf} fetching={logsQuery.isPlaceholderData} />
+      ) : !logsQuery.isError && currentPage === 1 ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
             {t('common.noEntityYet', { entity: noun('log', 0) })}
@@ -345,25 +343,16 @@ export function PracticeLogTable() {
           </Text>
         </Stack>
       ) : null}
-      {(currentPage > 0 || hasOlder) && (
-        <Group justify="center">
-          {currentPage > 0 && (
-            <Button size="xs" variant="light" onClick={() => setPage(currentPage - 1)}>
-              {t('practice.log.showNewerLogs')}
-            </Button>
-          )}
-          {hasOlder && (
-            <Button
-              size="xs"
-              variant="light"
-              onClick={older}
-              loading={logsQuery.isFetchingNextPage}
-            >
-              {t('practice.log.showOlderLogs')}
-            </Button>
-          )}
-        </Group>
-      )}
+      {/* Also below a page that failed to load, to leave it. */}
+      <TablePager
+        total={total ?? atLeast}
+        hideCount={total === undefined || logs.length === 0}
+        page={currentPage}
+        onPageChange={onPageChange}
+        pageSize={pageSize}
+        pageSizes={SERVER_PAGE_SIZES}
+        onPageSizeChange={onPageSizeChange}
+      />
     </Stack>
   )
 }

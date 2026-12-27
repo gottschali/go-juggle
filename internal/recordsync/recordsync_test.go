@@ -54,7 +54,7 @@ func TestParsePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	pg := ParsePage(b)
-	if pg.Title != "3 ball (4,2)" || pg.Jugglers != 11 || len(pg.Rows) == 0 {
+	if pg.Title != "3 ball (4,2)" || pg.Jugglers != 3 || len(pg.Rows) != 3 {
 		t.Fatalf("page = %+v", pg)
 	}
 	if r := pg.Rows[0]; r.Rank != 1 || r.JugglerID == "" || r.Seconds == 0 {

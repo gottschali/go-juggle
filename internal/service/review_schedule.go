@@ -7,7 +7,7 @@ import (
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
-// The spaced-repetition schedule (#84). SM-2 in spirit:
+// The spaced-repetition schedule. SM-2 in spirit:
 // an ease factor per trick, multiplied into the interval on every pass
 // and knocked down on a miss. Kept here as plain values with no database
 // and no clock of its own, so the arithmetic is testable on its own and
@@ -110,18 +110,9 @@ func growInterval(current *ReviewSchedule, grade dbgen.ReviewGrade, ease float64
 	return grown
 }
 
-// GradeFor reads a grade off what was achieved against the bar: a miss
-// is a fail, a scrape is hard, comfortably over is easy. This is the
-// half of grading that juggling can do and flashcards cannot -- the log
-// carries a number, so the user does not have to rate anything by hand.
-// Always measured against the trick's own criterion, never a plan
-// entry's override, so an easy warmup bar cannot inflate the schedule.
-//
-// A volume bar (total, count) grades pass or fail and nothing between.
-// Doing twice the reps asked for says the user put in twice the work,
-// not that the trick has got easy, so reading an interval out of the
-// margin would stretch the schedule for exactly the tricks being drilled
-// hardest.
+// GradeFor uses the trick's own criterion so an easier plan override cannot
+// inflate the review interval. Grade volume targets as pass or fail: extra
+// repetitions measure effort, not mastery.
 func GradeFor(achieved, target float64, stat dbgen.CriterionStat, comparator dbgen.Comparator) dbgen.ReviewGrade {
 	met := MeetsCriterion(achieved, target, comparator)
 	if IsVolume(stat) {

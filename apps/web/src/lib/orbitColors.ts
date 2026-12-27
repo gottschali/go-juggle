@@ -1,3 +1,4 @@
+import type { Ladder } from '../api/types'
 import { orbitFallbackColor, orbitPalette } from '../colors'
 
 // Orbit colours (see orbitPalette in src/colors.ts) follow light/dark mode.
@@ -31,4 +32,30 @@ export function propColorResolved(propIndex: number): string {
   }
   // mantine gray-6; only reachable outside a themed DOM (tests, SSR)
   return orbitFallbackColor
+}
+
+/**
+ * Which of a pattern's orbits each orbit of a rotation of it is, given both
+ * over their full period: orbits are numbered from the first beat, so a
+ * rotation counts the same ones in another order. Undefined when the one is
+ * no rotation of the other.
+ */
+export function orbitsOfRotation(pattern: Ladder, rotation: Ladder): number[] | undefined {
+  const length = pattern.full_period
+  if (rotation.full_period !== length || rotation.throws.length !== pattern.throws.length) return
+  // Async hands take turns, so a rotation can swap them; a sync pair's stay.
+  const sync = pattern.step === 2
+  const site = (beat: number, hand: number, index = 0) =>
+    `${beat % length}/${sync ? hand : ''}/${index}`
+  const throws = new Map(pattern.throws.map((t) => [site(t.beat, t.hand, t.index), t]))
+  for (let by = 0; by < length; by += pattern.step) {
+    const orbits: number[] = []
+    const fits = rotation.throws.every((r) => {
+      const t = throws.get(site(r.beat + by, r.hand, r.index))
+      if (t?.height !== r.height || (t.to === t.hand) !== (r.to === r.hand)) return false
+      orbits[r.orbit] = t.orbit
+      return true
+    })
+    if (fits) return orbits
+  }
 }

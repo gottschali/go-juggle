@@ -4,7 +4,7 @@ import type { DueCount, DueTrick, PlanEntry, Review, ReviewGrade } from './types
 import { signedInRead } from '../lib/session'
 
 /**
- * Spaced repetition (#84): when a trick comes back
+ * Spaced repetition: when a trick comes back
  * around, the gradings behind that, and the scheduler feeding a plan's
  * review slots. A trick with a criterion is graded automatically when the
  * session ends; one without, or a user who disagrees, grades by hand.
@@ -21,7 +21,7 @@ export const fetchDueReviews = async (limit = 10, sessionId?: string): Promise<D
     .get('practice-reviews/due', { searchParams: { limit, ...(sessionId ? { sessionId } : {}) } })
     .json<DueTrick[]>()
 
-/** How many tricks the review queue holds: the number on the app icon's badge (#104). */
+/** How many tricks the review queue holds: the number on the app icon's badge. */
 export const fetchDueCount = async (): Promise<DueCount> =>
   apiClient.get('practice-reviews/due-count').json<DueCount>()
 

@@ -35,7 +35,7 @@ type practiceSessionBody struct {
 	PausedSeconds int32                     `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
 	CreatedAt     Time                      `json:"createdAt"`
 	UpdatedAt     Time                      `json:"updatedAt"`
-	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to (#147); absent for none"`
+	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to; absent for none"`
 }
 
 // sessionConstrainer is what a suggestion route needs of the sessions:
@@ -142,7 +142,7 @@ type practiceLogs interface {
 	Create(ctx context.Context, owner pgtype.UUID, p service.CreateLogParams) (dbgen.PracticeLog, error)
 	ListBySession(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PracticeLog, error)
 	ListByTrick(ctx context.Context, owner, trickID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error)
-	ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error)
+	ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, beforeID pgtype.UUID, limit, offset int32) ([]dbgen.PracticeLog, error)
 	ListSessionless(ctx context.Context, owner pgtype.UUID, after, before time.Time, limit int32) ([]dbgen.PracticeLog, error)
 	Update(ctx context.Context, owner, id pgtype.UUID, p service.UpdateLogParams) (dbgen.PracticeLog, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
@@ -160,11 +160,13 @@ func logsBefore(before time.Time) time.Time {
 
 // listLogsInput pages through all of a user's logs, newest first. A page
 // starts where the last one ended: before is the last log's performedAt,
-// and beforeId its id, for the logs performed at that same time.
+// and beforeId its id, for the logs performed at that same time. Or offset
+// skips to a page by its number.
 type listLogsInput struct {
 	Before   time.Time `query:"before" doc:"Only logs performed before this time"`
 	BeforeID ID        `query:"beforeId" doc:"With before: the last log on the previous page, so the logs performed at before that sort after it come next"`
 	Limit    int32     `query:"limit" default:"50" minimum:"1" maximum:"500"`
+	Offset   int32     `query:"offset" default:"0" minimum:"0" doc:"How many logs to skip, to open a page by its number"`
 }
 
 func (in *listLogsInput) Resolve(ctx huma.Context) []error {
@@ -282,7 +284,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		return respondLogs(logs.ListBySession(ctx, currentUser(ctx).ID, input.ID.UUID()))
 	})
 
-	// Logs made before the session was started, taken into it (#241).
+	// Logs made before the session was started, taken into it.
 	huma.Register(api, huma.Operation{
 		OperationID: "attach-session-logs",
 		Method:      http.MethodPost,
@@ -375,7 +377,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		return respondSession(sessions.UpdateDetails(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Location, input.Body.Note))
 	})
 
-	// A session's constraints for training (#147), planned or running:
+	// A session's constraints for training, planned or running:
 	// the filters its suggestions keep to. Omitted, or keeping nothing
 	// out, clears them.
 	huma.Register(api, huma.Operation{
@@ -440,7 +442,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		Summary:     "Page through the user's logs, newest first",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *listLogsInput) (*output[[]practiceLogBody], error) {
-		return respondLogs(logs.ListByUser(ctx, currentUser(ctx).ID, logsBefore(input.Before), input.BeforeID.UUID(), input.Limit))
+		return respondLogs(logs.ListByUser(ctx, currentUser(ctx).ID, logsBefore(input.Before), input.BeforeID.UUID(), input.Limit, input.Offset))
 	})
 
 	huma.Register(api, huma.Operation{

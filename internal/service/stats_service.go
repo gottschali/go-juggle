@@ -125,7 +125,7 @@ func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.
 }
 
 // LeastRecentlyPracticedConstrained is LeastRecentlyPracticed kept to a
-// session's training constraints (#147): the first limit stale tricks that
+// session's training constraints: the first limit stale tricks that
 // fit. tricks reads what the constraints match against.
 func (s *StatsService) LeastRecentlyPracticedConstrained(
 	ctx context.Context, tricks ConstraintKeeper, owner pgtype.UUID, limit int32, excludeSnoozed bool, c *TrickConstraints,
@@ -143,7 +143,7 @@ func (s *StatsService) LeastRecentlyPracticedConstrained(
 
 // Snooze hides a trick owner can read from their practice suggestions
 // for their configured number of days, returning until when. A snooze is
-// a push of the trick's review due date (#84): a trick with a schedule
+// a push of the trick's review due date: a trick with a schedule
 // keeps its interval and ease, one without gets a due date and nothing
 // else.
 func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (time.Time, error) {
@@ -190,7 +190,7 @@ func (s *StatsService) Unsnooze(ctx context.Context, owner, trickID pgtype.UUID)
 		// by making the trick due now instead -- there is no interval to
 		// fall back on -- and leave the opt-out standing: taking a trick
 		// out of review is a decision of its own, not a side effect of
-		// undoing a snooze (#84).
+		// undoing a snooze.
 		if _, err := s.q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
 			UserID: owner, TrickID: trickID, DueAt: now, CreatedAt: now,
 		}); err != nil {

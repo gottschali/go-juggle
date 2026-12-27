@@ -38,7 +38,7 @@ export async function sendEntry(entry: OutboxEntry): Promise<SendResult> {
 
 /**
  * Provided at startup: the signed-in user's id, how to get one when nobody
- * is signed in (a guest, #446), and what to refresh after a sync.
+ * is signed in (a guest), and what to refresh after a sync.
  */
 const hooks: {
   currentUser: () => string | null

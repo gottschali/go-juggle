@@ -11,11 +11,31 @@ export class JifError extends Error {
   }
 }
 
+// What tells a trailing comma from one in a string: an escape, a quote, and a
+// comma with nothing but a closing bracket after it. One token at a time, not
+// a whole string, so that a long or unclosed one is still read only once.
+const ESCAPE_QUOTE_OR_TRAILING_COMMA = /\\[\s\S]|"|,(?=\s*[}\]])/g
+
+/** JSON.parse, but trailing commas are fine: passist's own examples have them. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch (err) {
+    let inString = false
+    const strict = text.replace(ESCAPE_QUOTE_OR_TRAILING_COMMA, (token) => {
+      if (token === '"') inString = !inString
+      return token === ',' && !inString ? '' : token
+    })
+    if (strict === text) throw err
+    return JSON.parse(strict)
+  }
+}
+
 /** Parses, validates and normalizes a JIF document (see jifSchema). Throws a JifError if it isn't one. */
 export function parseJif(text: string): Jif {
   let raw: unknown
   try {
-    raw = JSON.parse(text)
+    raw = parseJson(text)
   } catch (err) {
     throw new JifError(`not JSON: ${(err as Error).message}`)
   }

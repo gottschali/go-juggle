@@ -1,19 +1,7 @@
-// The rules of the Siteswap Game: a run is a walk on the siteswap state graph.
-//
-// A state says which upcoming beats a ball lands on, and a throw is an edge
-// out of it (see pkg/siteswap's VanillaState.Transition). The graph itself,
-// every state of N props up to a height and every throw between them, comes
-// from the Go library over WASM (fetchGraphJSON), and a pattern's start state
-// from walkPattern, so this module only steps through them: no landing
-// arithmetic of its own, and a graph with multiplex throws walks the same way.
-//
-// `step` is called once per beat with the throw the player keyed in. A throw is
-// valid exactly when the current state has an edge for it; the run ends when
-//   - no key came in time ("too-slow"),
-//   - the key is not the throw a level or pattern asks for ("wrong-throw"),
-//   - the hand is empty ("no-ball"), or holds a ball that was not thrown
-//     ("dropped"), or the landing beat is taken ("collision"): no edge, or
-//   - the throw is higher than the graph goes ("too-high").
+// A run walks the state graph supplied by Go over WASM. Each beat follows
+// the edge for the player's throw. Use the graph for legality so vanilla and
+// multiplex patterns share the same rules. The checks below explain missing
+// edges to the player.
 
 import type { StateEdge, StateGraphData } from '../siteswapStateGraph'
 import { walkPattern } from '../siteswapStateGraph'
