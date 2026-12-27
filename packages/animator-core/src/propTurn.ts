@@ -5,10 +5,11 @@ import {
   PROP_SPINS,
   spinFrame,
   spinTurns,
+  swapsInLoop,
   turnOver,
   type Spin,
 } from './spin'
-import type { CarrySeg, FlightSeg, Segment, Vec3 } from './types'
+import type { CarrySeg, FlightSeg, Segment, Sim, Vec3 } from './types'
 import { add, cross, dot, normalize, qAxisAngle, qMul, qRotate, scale, type Quat } from './vec'
 
 // How a prop is turned at every moment of its track, for every view that
@@ -62,7 +63,9 @@ export interface PropMotion {
   hands: [HandSpin, HandSpin]
   /** The end each flight of the prop's track is thrown and caught by (heldEnds). */
   ends: Map<Segment, [0 | 1, 0 | 1]>
-  /** Whether this loop plays with the ends the other way round (swapsInLoop). */
+  /** Whether each lap of the loop is played with the ends the other way round from the last (swapsInLoop). */
+  swaps: boolean
+  /** Whether the lap being played is (playLap). */
   swapped: boolean
 }
 
@@ -118,18 +121,19 @@ function handSpin(spin: Spin, hand: number): HandSpin {
   return { release: fromAxes(cross(y, z), y, z), axis }
 }
 
-/** How a prop thrown with `spin` (its default if left out) turns along its track. */
+/** How a prop thrown with `spin` (its default if left out) turns along its track, the sim's `loop` over and over. */
 export function propMotion(
   turning: PropTurning,
   spin?: Spin | null,
   segs: readonly Segment[] = [],
+  loop?: Sim['loop'],
 ): PropMotion {
   const s = spin ?? Object.values(turning.spins)[0]
   const hands: PropMotion['hands'] = [handSpin(s, 0), handSpin(s, 1)]
   const { reaches } = turning
   // Which way the prop reaches from each hand.
   const reach = reaches && hands.map((h) => qRotate(h.release, reaches))
-  const ends = reach
+  const ends: PropMotion['ends'] = reach
     ? heldEnds(segs, (f, catcher) => {
         const thrower = f.hand ?? 0
         return landsReversed(
@@ -140,7 +144,17 @@ export function propMotion(
         )
       })
     : new Map()
-  return { turning, spin: s, hands, ends, swapped: false }
+  const swaps = loop !== undefined && swapsInLoop(ends, loop)
+  return { turning, spin: s, hands, ends, swaps, swapped: false }
+}
+
+/**
+ * Turns the prop to a lap of the loop, counted from 0 where it begins held by
+ * the end it is made to be held at. Which end it is held by follows from the
+ * lap alone, so a motion worked out again mid play carries on as it was.
+ */
+export function playLap(m: PropMotion, lap: number) {
+  m.swapped = m.swaps && lap % 2 !== 0
 }
 
 /** The end a prop is held by in a segment: a flight's throw (u 0) or catch (1), or a hold. */

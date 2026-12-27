@@ -20,7 +20,7 @@ import {
   segmentAt,
   segmentU,
   startClock,
-  swapsInLoop,
+  playLap,
   waitingProps,
   type Ball,
   type CarrySeg,
@@ -211,17 +211,22 @@ const sideGrip = (q: THREE.Quaternion) =>
   Math.asin(Math.min(1, Math.abs(band.set(1, 0, 0).applyQuaternion(q).z))) / (Math.PI / 2)
 
 /** Resolves one ball's shape, color and spin from the PropStyle (global + per-id override). */
-function resolveProp(prop: PropStyle, ball: Ball, segs: Segment[]): ResolvedProp {
+function resolveProp(
+  prop: PropStyle,
+  ball: Ball,
+  segs: Segment[],
+  loop: Sim['loop'],
+): ResolvedProp {
   const ov = prop.overrides[ball.id]
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
   const color =
     ov?.color ?? palette[(prop.colorBy === 'prop' ? ball.id : ball.orbit) % palette.length]
-  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type], segs) }
+  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type], segs, loop) }
 }
 
 const resolveProps = (prop: PropStyle, sim: Sim) =>
-  sim.balls.map((b, i) => resolveProp(prop, b, sim.ballSegs[i]))
+  sim.balls.map((b, i) => resolveProp(prop, b, sim.ballSegs[i], sim.loop))
 
 /**
  * The sim's beats per second at the tempo, which is in the pattern's beats:
@@ -882,7 +887,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // How far each palm has moved to rest on its prop, and the beat that was at.
   const palmShift: [number, number] = [0, 0]
   let posedAt: number | null = null
-  const clock = { beats: 0, last: null as number | null, prevTB: null as number | null }
+  // `lap` is which time round the loop it is on, before the first and after.
+  const clock = {
+    beats: 0,
+    lap: 0,
+    last: null as number | null,
+    prevTB: null as number | null,
+  }
+  /** Moves the clock to so many beats into the lap it is on, or on into another. */
+  const setBeats = (beats: number, { loop }: Sim) => {
+    clock.lap += Math.floor(beats / loop.len)
+    clock.beats = mod(beats, loop.len)
+  }
   // A start being played, until it runs into the loop and the clock takes over.
   let start: { clock: StartClock; waiting: WaitingProp[] } | null = null
   // Told when it changes, and off when the start goes away with its scene.
@@ -1185,15 +1201,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         start = null
       }
     } else if (opts.playing) clock.beats += dt * beatsPerSecond
-    clock.beats = mod(clock.beats, currentSim.loop.len)
+    setBeats(clock.beats, currentSim)
     const tB = start ? start.clock.beat : currentSim.loop.start + clock.beats
     reportRest(opts.playing && start !== null && atRest(start.clock))
     // a start's hands move before its first throw, which has no beat to tell of
     const firstBeat = start ? Math.min(...start.waiting.map((w) => w.until)) : 0
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
-    if (wrapped)
-      for (const { motion } of propResolved)
-        if (motion && swapsInLoop(motion.ends, currentSim.loop)) motion.swapped = !motion.swapped
+    for (const { motion } of propResolved) if (motion) playLap(motion, clock.lap)
     const tracesJustEnabled = opts.layers.traces && !tracesWasOn
     tracesWasOn = opts.layers.traces
     if (wrapped || tracesJustEnabled)
@@ -1510,6 +1524,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       })
       sim = next
       clock.beats = 0
+      clock.lap = 0
       clock.last = null
       clock.prevTB = null
       rebuildPaths()
@@ -1633,7 +1648,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     stepBeats(dir) {
       if (!sim) return
       start = null
-      clock.beats = mod(clock.beats + dir, sim.loop.len)
+      setBeats(clock.beats + dir, sim)
       // Manual scrub, not real playback -- prevent the next tick's wrap
       // detector (tB < prevTB) from mistaking a backward step for a loop
       // restart and clearing the orbit traces. Same reset setSim() uses.
@@ -1643,25 +1658,22 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     stepFrame(dir) {
       if (!sim) return
       start = null
-      clock.beats = mod(
-        clock.beats + dir * FRAME_STEP_SEC * simTempo(sim, opts.tempo),
-        sim.loop.len,
-      )
+      setBeats(clock.beats + dir * FRAME_STEP_SEC * simTempo(sim, opts.tempo), sim)
       clock.prevTB = null
     },
 
     seekBeats(beats) {
       if (!sim) return
       start = null
-      clock.beats = mod(beats, sim.loop.len)
+      setBeats(beats, sim)
       clock.prevTB = null
     },
 
     playStart() {
       if (!sim) return
       start = { clock: startClock(sim), waiting: waitingProps(sim) }
-      for (const { motion } of propResolved) if (motion) motion.swapped = false
       clock.beats = 0
+      clock.lap = 0
       clock.prevTB = null
       for (const tr of T.traces) {
         tr.count = 0
