@@ -1,4 +1,10 @@
-import { spinTurns, type CarrySeg, type FlightSeg, type Segment } from '@gojuggle/animator-core'
+import {
+  PROP_SPINS,
+  spinTurns,
+  type CarrySeg,
+  type FlightSeg,
+  type Segment,
+} from '@gojuggle/animator-core'
 import { Object3D, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { clubBalance, clubProfile, poseProp, PROPS, propMotion, type PropType } from './props'
@@ -55,7 +61,7 @@ describe('spins', () => {
   })
 
   it('lies a pancake ring flat and flips it about the left-right axis', () => {
-    const pancake = PROPS.ring.spins!.pancake
+    const pancake = PROP_SPINS.ring.pancake
     expect(pointing('ring', pancake, flight(), 0).z).toBeCloseTo(1)
     expect(pointing('ring', pancake, flight(), 0.25).x).toBeCloseTo(0)
     expect(pointing('ring', pancake, flight(), 0.25).y).toBeCloseTo(-1)
@@ -201,7 +207,7 @@ describe('holding', () => {
   })
 
   it('drops a flat front held by one hand, then swings it up into the throw', () => {
-    const flat = PROPS.club.spins!.flatFront
+    const flat = PROP_SPINS.club.flatFront
     const caught = { ...dwell, flightIn: flight(4), flightOut: { ...out, hand: 0 } }
     const heights = [1, 1.33, 1.6, 1.8, 2].map((t) => club(flat, caught, t).z)
     expect(heights[0]).toBeCloseTo(0)
@@ -212,7 +218,7 @@ describe('holding', () => {
   })
 
   it('swings a flat front caught from the other hand down and out', () => {
-    const flat = PROPS.club.spins!.flatFront
+    const flat = PROP_SPINS.club.flatFront
     for (const hand of [0, 1]) {
       const caught = { ...dwell, hand, flightIn: flight(3, 1 - hand), flightOut: { ...out, hand } }
       const side = hand ? -1 : 1

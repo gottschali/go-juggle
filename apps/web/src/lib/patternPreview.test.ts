@@ -1,4 +1,4 @@
-import { PROP_SPINS, sampleTrack, type Spin } from '@gojuggle/animator-core'
+import { PROP_SPINS, qRotate, sampleTrack, type Spin } from '@gojuggle/animator-core'
 import { describe, expect, it, vi } from 'vitest'
 import { answerBuild, buildPreview, vanillaInput, type BuildRequest } from './buildPreview'
 import {
@@ -7,8 +7,9 @@ import {
   loopSeconds,
   previewQueries,
   sampleFrame,
-  sampleClubs,
+  sampleTurns,
   startAt,
+  type TurningProp,
 } from './patternPreview'
 import { HAND_HALF_WIDTH, HAND_ROOM, type PreviewMotion } from './previewModel'
 import { ANIMATOR_DEFAULTS } from './animatorSettings'
@@ -186,15 +187,12 @@ describe('sampleFrame', () => {
   })
 })
 
-describe('sampleClubs', () => {
-  // the ways a pattern's first club points at times of its loop
-  const pointing = (heights: number[], spin?: Spin) => {
+describe('sampleTurns', () => {
+  // the ways a pattern's first club (or a ring's face) points at times of its loop
+  const pointing = (heights: number[], spin?: Spin, prop: TurningProp = 'club') => {
     const model = buildPreview(vanillaInput(heights))!
-    const out = new Float64Array(3 * model.orbits.length)
-    const at = (seconds: number) => {
-      sampleClubs(model, seconds, out, undefined, spin)
-      return [...out.subarray(0, 3)]
-    }
+    const at = (seconds: number) =>
+      qRotate(sampleTurns(model, prop, seconds, undefined, spin)[0], [0, 0, 1])
     return { at, loop: loopSeconds(model) }
   }
   // how many whole turns the club makes in the first `seconds`, in the plane of two axes
@@ -217,7 +215,7 @@ describe('sampleClubs', () => {
     expect(turns([3], { orient: '+z', axis: 'x', turns: 2 }, forwardToUp)).toBeCloseTo(4, 1)
     expect(turns([3], { orient: '+z', axis: 'x', reverse: true }, forwardToUp)).toBeCloseTo(-2, 1)
     expect(turns([3], { orient: '+z', axis: 'x', turns: 0.5 }, forwardToUp)).toBeCloseTo(1, 1)
-    expect(turns([3], { orient: '+z' }, forwardToUp)).toBe(0)
+    expect(turns([3], { orient: '+z' }, forwardToUp)).toBeCloseTo(0)
   })
 
   it('turns a flat front across the view, not as a flat', () => {
@@ -225,6 +223,21 @@ describe('sampleClubs', () => {
     const { at } = pointing([4], flatFront)
     for (let t = 0; t < 3; t += 0.05) expect(at(t)[1]).toBeCloseTo(0)
     expect(Math.abs(turns([4], flatFront, [0, 2]))).toBeGreaterThan(1)
+  })
+
+  it('turns a ring as its trick says, not only face to the side', () => {
+    const faces = (spin?: Spin) => {
+      const { at, loop } = pointing([3], spin, 'ring')
+      return Array.from({ length: 60 }, (_, k) => at((k / 60) * loop))
+    }
+    // thrown plainly, the face stays to the side
+    for (const [x] of faces()) expect(Math.abs(x)).toBeCloseTo(1)
+    // a pancake lies flat in the hand and turns right over
+    const up = faces(PROP_SPINS.ring.pancake).map(([, , z]) => z)
+    expect(Math.max(...up)).toBeGreaterThan(0.95)
+    expect(Math.min(...up)).toBeLessThan(-0.95)
+    // a flat front keeps its face to the front
+    for (const [, y] of faces(PROP_SPINS.ring.flatFront)) expect(Math.abs(y)).toBeCloseTo(1)
   })
 
   it.each([
@@ -246,11 +259,8 @@ describe('sampleClubs', () => {
   it('holds a club ready for its first throw before a start has thrown it', () => {
     const model = buildPreview(vanillaInput([3]))!
     const spin: Spin = { orient: '+z', axis: 'x', turns: 1.5 }
-    const out = new Float64Array(3 * model.orbits.length)
-    const clubsAt = (beat: number) => {
-      sampleClubs(model, 0, out, { wait: 0, beat }, spin)
-      return [...out]
-    }
+    const clubsAt = (beat: number) =>
+      sampleTurns(model, 'club', 0, { wait: 0, beat }, spin).flatMap((q) => qRotate(q, [0, 0, 1]))
     const waiting = clubsAt(startAt(model, 0, 1).beat)
     model.waiting.forEach(({ until }, i) => {
       const thrown = clubsAt(until).slice(3 * i, 3 * i + 3)

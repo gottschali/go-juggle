@@ -73,7 +73,7 @@ export function SpinPicker({
 }) {
   const { t } = useTranslation()
   const [details, setDetails] = useState(false)
-  const spins = PROPS[type].spins ?? {}
+  const spins = PROPS[type].turning?.spins ?? {}
   const named = spinId(type, value) !== undefined
   const turns = typeof value.turns === 'number' ? value.turns : null
   const tile = (id: string, s: Spin, text: string) => {
