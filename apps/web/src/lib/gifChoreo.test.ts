@@ -158,9 +158,12 @@ describe('reading a Juggling Lab GIF', () => {
   it('reads a multiplex', async () => {
     const compressedOlas = cleanChoreo(animations.tricks['3balltricks/CompressedOlas'].choreo)!
     const { frames, step } = await draw('[31]23', choreoFromEvents(compressedOlas), 6, 3, 0.03)
-    const read = readJugglingGif(frames, step, '[31]23')
-    expect(read.balls).toBe(3)
-    expect(read.offBeat).toBe(false)
+    // wherever the GIF begins, also just as the two balls part
+    for (const k of [0, 24]) {
+      const read = readJugglingGif([...frames.slice(k), ...frames.slice(0, k)], step, '[31]23')
+      expect(read.balls).toBe(3)
+      expect(read.offBeat).toBe(false)
+    }
   })
 
   it('says why when there is no juggler', () => {

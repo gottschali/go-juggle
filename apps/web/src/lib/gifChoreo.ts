@@ -558,9 +558,16 @@ export function readJugglingGif(
   const { balls, diameter } = findBalls(frames)
   const count = siteswapSlots(pattern).props
   const N = frames.length
-  // Several loops from a frame that shows every ball, a loop in the middle
+  // Several loops from the frame that shows every ball furthest from the
+  // others (not one where a multiplex is just parting), a loop in the middle
   // read: enough that its flights and holds begin and end in what is followed.
-  const start = balls.findIndex((b) => b.length === count)
+  const nearest = (b: Px[]) =>
+    Math.min(...b.flatMap((p, i) => b.slice(0, i).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]))))
+  let start = -1
+  balls.forEach((b, i) => {
+    if (b.length !== count) return
+    if (start < 0 || nearest(b) > nearest(balls[start])) start = i
+  })
   if (start < 0) throw new Error(`the GIF never shows the ${count} balls of ${pattern}`)
   const loops = Math.max(3, Math.ceil(150 / N))
   const tracks = follow(balls, count, start, loops * N + 1, diameter)
