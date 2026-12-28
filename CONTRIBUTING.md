@@ -31,6 +31,22 @@ describes the project for people as much as for coding agents.
 
 To write for the blog, see [its own guide](https://juggle.ch/blog/contributing).
 
+## Releases
+
+A tag `vX.Y.Z` on `main` publishes `siteswap-cli` for Linux, macOS and Windows
+as a [GitHub release](https://github.com/gottschali/go-juggle/releases). It is
+also the version of the Go library. The web app is deployed from `main` and
+needs no tag.
+
+```bash
+git tag v0.1.0 origin/main
+git push origin v0.1.0
+```
+
+The notes list the `feat` and `fix` commits with the scope `cli`, `siteswap`,
+`siteswapsvc` or `generator`. To write them yourself, create the release with
+its new tag on GitHub instead: the downloads are added to it.
+
 ## License of contributions
 
 Go Juggle is under the [PolyForm Noncommercial License](LICENSE.md). By
