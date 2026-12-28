@@ -8,8 +8,9 @@
 # Binary output directory
 /bin/
 
-# GoReleaser output
+# GoReleaser output, and the licenses it packs
 /dist/
+/DEPENDENCY_LICENSES.txt
 
 # Test binary, built with `go test -c`
 *.test

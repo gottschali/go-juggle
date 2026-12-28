@@ -6,6 +6,10 @@ version: 2
 
 project_name: siteswap-cli
 
+before:
+  hooks:
+    - scripts/cli-licenses.sh DEPENDENCY_LICENSES.txt
+
 builds:
   - main: ./cmd/siteswap-cli
     binary: siteswap-cli
@@ -23,10 +27,11 @@ archives:
   - format_overrides:
       - goos: windows
         formats: [zip]
-    # Both licenses' notices have to travel with the binary.
+    # The licenses ask for their text to come with the binary.
     files:
       - LICENSE.md
       - THIRD_PARTY_NOTICES.md
+      - DEPENDENCY_LICENSES.txt
 
 # Most commits are about the web app, so the notes list only the scopes the
 # CLI is made of. A release that already has notes, written on GitHub, keeps
