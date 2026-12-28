@@ -13,7 +13,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useReducedMotion, useWindowEvent } from '@mantine/hooks'
+import { useReducedMotion, useUncontrolled, useWindowEvent } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -277,6 +277,8 @@ export function TrickSwipeView({
   listId,
   listProp,
   entries,
+  card: givenCard,
+  onCardChange,
   onClose,
 }: {
   /** The list's name, for the header. */
@@ -286,10 +288,17 @@ export function TrickSwipeView({
   listProp?: PropKind
   /** The list's items (its notes between the tricks are left out), or tricks. */
   entries: SwipeItem[]
+  /** The card shown, from 1 (one past the last: the end), for a page that keeps it in the URL. */
+  card?: number
+  onCardChange?: (card: number) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const [index, setIndex] = useState(0)
+  const [card, setCard] = useUncontrolled({
+    value: givenCard,
+    defaultValue: 1,
+    onChange: onCardChange,
+  })
   // While the Beta mark's feedback dialog is open, its Escape is the dialog's.
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -300,7 +309,7 @@ export function TrickSwipeView({
 
   // The list may lose items under the view (removed in another tab).
   const tricks = entries.filter(isTrickEntry)
-  const at = Math.min(index, tricks.length)
+  const at = Math.min(card - 1, tricks.length)
   const entry = tricks[at] as TrickEntry | undefined
 
   const act = (action: SwipeAction) => {
@@ -309,12 +318,12 @@ export function TrickSwipeView({
     if (action === 'save') saver.save(entry.trick)
     const step = action === 'previous' ? -1 : 1
     if (reduceMotion) {
-      setIndex(at + step)
+      setCard(at + 1 + step)
       return
     }
     setLeaving(action)
     window.setTimeout(() => {
-      setIndex(at + step)
+      setCard(at + 1 + step)
       setLeaving(null)
     }, LEAVE_MS)
   }
@@ -464,7 +473,7 @@ export function TrickSwipeView({
               />
             </Card>
           ) : (
-            <EndOfList count={tricks.length} onRestart={() => setIndex(0)} onClose={onClose} />
+            <EndOfList count={tricks.length} onRestart={() => setCard(1)} onClose={onClose} />
           )}
         </Box>
 
