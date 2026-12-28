@@ -538,6 +538,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     const s = fromTrickAnimation(from.animation, from.prop)
     loadMovement(applied, { ...s, preset: fittingPreset(s.preset, applied) })
     if (s.choreo) setMovementFrom('copied')
+    // one typed and not applied yet stays to be applied
+    setSsText(ssText)
   }
   const changeDwell = (v: number) => {
     resetCamView()
