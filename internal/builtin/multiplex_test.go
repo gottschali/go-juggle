@@ -29,9 +29,17 @@ func TestMultiplexPatterns(t *testing.T) {
 			notations[trick.Slug] = *trick.Siteswap
 		}
 	}
+	patterns := must.OK(parseMultiplex())(t)
+	// Library of Juggling tricks may share a siteswap; a wiki entry may not
+	// repeat any pattern.
 	seen := map[string]bool{}
+	for _, p := range patterns {
+		if p.Slug != "" {
+			seen[service.CanonicalNotation(notations[p.Slug])] = true
+		}
+	}
 	last := 0
-	for _, p := range must.OK(parseMultiplex())(t) {
+	for _, p := range patterns {
 		notation := p.Siteswap
 		if p.Slug != "" {
 			notation = notations[p.Slug]
@@ -41,11 +49,11 @@ func TestMultiplexPatterns(t *testing.T) {
 		assert.Contains(t, notation, "[", p.Slug)
 		assert.GreaterOrEqual(t, s.Props, last, "%s is out of order", notation)
 		last = s.Props
-		if p.Siteswap != "" {
+		if p.Slug == "" {
 			assert.NotEmpty(t, p.Article, notation)
 			assert.False(t, seen[service.CanonicalNotation(notation)], "%s is listed twice", notation)
+			seen[service.CanonicalNotation(notation)] = true
 		}
-		seen[service.CanonicalNotation(notation)] = true
 	}
 }
 
@@ -66,4 +74,21 @@ func checkMultiplexNaming(ctx context.Context, t *testing.T, pool *pgxpool.Pool,
 	assert.Equal(t, before.ID, gattoplex().ID, "the trick is named, not replaced")
 	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system, Name: MultiplexList}))(t)
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, list.ID))(t), len(must.OK(parseMultiplex())(t)), "every pattern is its own trick, listed once")
+
+	// Another trick has the name: the pattern stays unnamed, and the load goes on.
+	tx := must.OK(pool.Begin(ctx))(t)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, "UPDATE tricks SET name = NULL WHERE id = $1", before.ID)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, "UPDATE tricks SET name = 'gattoplex' WHERE name = 'Martin'")
+	require.NoError(t, err)
+	require.NoError(t, NewSeeder(q.WithTx(tx)).multiplex(ctx, system, loj, system))
+	assert.False(t, must.OK(q.WithTx(tx).GetTrick(ctx, before.ID))(t).Name.Valid)
+
+	// A named one that never got published doesn't stop the next load either.
+	_, err = tx.Exec(ctx, "UPDATE tricks SET visibility = 'private' WHERE name = 'Six Ball Gattoplex'")
+	require.NoError(t, err)
+	require.NoError(t, NewSeeder(q.WithTx(tx)).multiplex(ctx, system, loj, system))
+	public := must.OK(q.WithTx(tx).ListPublicTricksForPatterns(ctx, []string{"[65]25"}))(t)
+	assert.Len(t, public, 1, "the list has a public trick for the pattern")
 }

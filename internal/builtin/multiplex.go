@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -63,24 +64,36 @@ func (s *Seeder) multiplex(ctx context.Context, owner, library, community pgtype
 		bySlug[t.Slug] = t
 	}
 	ids := make([]pgtype.UUID, 0, len(patterns))
+	// A trick that a community one kept private isn't for a public list.
+	list := func(trick dbgen.Trick) {
+		if trick.Visibility == dbgen.TrickVisibilityPublic {
+			ids = append(ids, trick.ID)
+		}
+	}
 	for _, p := range patterns {
 		if p.Slug != "" {
 			t, ok := bySlug[p.Slug]
 			if !ok || t.Siteswap == nil {
 				return fmt.Errorf("%s: no such trick with a siteswap", p.Slug)
 			}
-			trick, err := s.communityTrickFor(ctx, recordsEntry{Siteswap: *t.Siteswap, Name: t.Name, Props: t.Props}, &t, library, community)
+			// By its source: two of these can share a siteswap.
+			trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
+				OwnerID: library, Community: community, Name: t.Name, SourceUrl: t.URL,
+			})
+			if err == nil {
+				trick, err = s.promoted(ctx, community, trick.ID)
+			}
 			if err != nil {
 				return fmt.Errorf("%s: %w", p.Slug, err)
 			}
-			ids = append(ids, trick.ID)
+			list(trick)
 			continue
 		}
 		trick, err := s.wikiTrick(ctx, p, library, community)
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.Siteswap, err)
 		}
-		ids = append(ids, trick.ID)
+		list(trick)
 	}
 	return s.List(ctx, owner, MultiplexList, multiplexDescription, "Sparkle", dbgen.ListVisibilityPublic, "", ids)
 }
@@ -96,12 +109,26 @@ func (s *Seeder) wikiTrick(ctx context.Context, p multiplexPattern, library, com
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
-	trick, err := s.communityTrickFor(ctx, recordsEntry{Siteswap: p.Siteswap, Name: p.Name, Props: int16(saved.NumProps)}, nil, library, community)
+	// Names are unique in the catalog. If another trick has this one, the
+	// pattern goes without.
+	name := p.Name
+	holding, err := s.Q.ListTricksHoldingName(ctx, dbgen.ListTricksHoldingNameParams{
+		Name: name, NumProps: int16(saved.NumProps), Community: community,
+	})
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("who is called %q: %w", name, err)
+	}
+	if len(holding) > 0 && !slices.ContainsFunc(holding, func(t dbgen.Trick) bool {
+		return t.SiteswapID == siteswapID && t.Visibility == dbgen.TrickVisibilityPublic && !t.Prop.Valid
+	}) {
+		name = ""
+	}
+	trick, err := s.communityTrickFor(ctx, recordsEntry{Siteswap: p.Siteswap, Name: name, Props: int16(saved.NumProps)}, nil, library, community)
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
-	if p.Name != "" && !trick.Name.Valid {
-		if err := s.Q.NameBuiltinTrick(ctx, dbgen.NameBuiltinTrickParams{ID: trick.ID, Name: Text(p.Name)}); err != nil {
+	if name != "" && !trick.Name.Valid {
+		if err := s.Q.NameBuiltinTrick(ctx, dbgen.NameBuiltinTrickParams{ID: trick.ID, Name: Text(name)}); err != nil {
 			return dbgen.Trick{}, fmt.Errorf("name: %w", err)
 		}
 	}
