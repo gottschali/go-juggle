@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# The siteswap-cli downloads of a GitHub release, built by
+# .github/workflows/release.yml when a version tag is pushed. The web app and
+# its server ship as the Docker image instead (.github/workflows/ci.yml).
+version: 2
+
+project_name: siteswap-cli
+
+builds:
+  - main: ./cmd/siteswap-cli
+    binary: siteswap-cli
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # Go stamps the tag into the binary itself (internal/buildinfo), so there
+    # is no version to pass here.
+    ldflags: [-s -w]
+    mod_timestamp: '{{ .CommitTimestamp }}'
+
+archives:
+  - format_overrides:
+      - goos: windows
+        formats: [zip]
+    # Both licenses' notices have to travel with the binary.
+    files:
+      - LICENSE.md
+      - THIRD_PARTY_NOTICES.md
+
+# Most commits are about the web app, so the notes list only the scopes the
+# CLI is made of. A release that already has notes, written on GitHub, keeps
+# them.
+changelog:
+  use: git
+  sort: asc
+  filters:
+    include:
+      - '^(feat|fix)\((cli|siteswap|siteswapsvc|generator)\)!?:'
+  groups:
+    - title: Features
+      regexp: '^feat'
+      order: 0
+    - title: Fixes
+      regexp: '^fix'
+      order: 1
+
+release:
+  prerelease: auto

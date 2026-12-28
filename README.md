@@ -46,9 +46,19 @@ To build the image yourself, run `docker build -t go-juggle .` and use
 
 ## Command line
 
-From the repository root, run `make install` to install `siteswap-cli`
-with Go. To try a command without installing, use `go run ./cmd/siteswap-cli`
-in its place.
+Download `siteswap-cli` for Linux, macOS or Windows from the
+[latest release](https://github.com/gottschali/go-juggle/releases/latest),
+or install it with Go:
+
+```sh
+go install github.com/gottschali/go-juggle/cmd/siteswap-cli@latest
+```
+
+The downloads are not signed, so macOS and Windows may warn about them. On
+macOS, run `xattr -d com.apple.quarantine siteswap-cli` to allow it.
+
+In a checkout, `make install` installs it from source, and
+`go run ./cmd/siteswap-cli` runs it without installing.
 
 ```sh
 siteswap-cli info 441
