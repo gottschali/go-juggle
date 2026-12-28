@@ -67,3 +67,5 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Else a release candidate's tag on the same commit is taken first.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
