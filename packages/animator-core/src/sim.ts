@@ -53,6 +53,20 @@ const HELD_DEPTH_CM = 11
 const HELD_RISE = 0.55
 
 /**
+ * How far (cm) from the palm's middle three or more stacked props lie: round
+ * it, each a third of a turn on from the one below and HELD_RISE higher, so
+ * they fill the hand rather than reach out of it in a row.
+ */
+const HELD_ROUND_CM = 6.2
+
+/**
+ * How much further apart (cm) stacked props thrown to one height are at
+ * their peaks than as they leave the hand: the upper ones are thrown a
+ * little harder, so they don't fly all but touching.
+ */
+export const MULTIPLEX_LIFT_CM = 8
+
+/**
  * How far (cm) the props of a multiplex fan out at the peak of their
  * flights: they are thrown at slightly different angles, so they part in
  * the air and come together again to be caught.
@@ -725,7 +739,10 @@ function buildSimOnce(
     }
     const offsetOf = (t: SimThrow): Vec3 => {
       const stacked = styleOf(t).multiplex === 'stacked'
-      const at = rankOf(t) * (stacked ? MULTIPLEX_SPACING_CM : MULTIPLEX_SIDE_SPACING_CM)
+      // a stack of three or more stands up from the hand, the lowest where
+      // the lower of two is, instead of reaching through it
+      const above = stacked ? Math.max(0, eventAt(t.hand, t.beat).throws.length / 2 - 1) : 0
+      const at = (rankOf(t) + above) * (stacked ? MULTIPLEX_SPACING_CM : MULTIPLEX_SIDE_SPACING_CM)
       // x is sideways (positive rank nearest the middle, for either hand), z up
       return stacked ? [0, 0, at] : [-at * (t.hand === 0 ? 1 : -1), 0, 0]
     }
@@ -734,21 +751,35 @@ function buildSimOnce(
     // little higher, and stand up into the stack as the hand throws them.
     // The little height keeps them a prop apart on their way from the one
     // to the other: from straight behind, they would pass 7 cm apart.
+    // Three or more lie round the palm (HELD_ROUND_CM).
     const heldOffsetOf = (t: SimThrow): Vec3 => {
       const o = offsetOf(t)
+      const n = eventAt(t.hand, t.beat).throws.length
+      if (styleOf(t).multiplex === 'stacked' && n > 2) {
+        const turn = ((rankOf(t) + (n - 1) / 2) * 2 * Math.PI) / 3
+        const x = HELD_ROUND_CM * Math.sin(turn) * (t.hand === 0 ? 1 : -1)
+        return [x, -HELD_ROUND_CM * Math.cos(turn), o[2] * HELD_RISE]
+      }
       return styleOf(t).multiplex === 'stacked'
         ? [0, (o[2] * HELD_DEPTH_CM) / MULTIPLEX_SPACING_CM, o[2] * HELD_RISE]
         : o
     }
     // Side by side, a crossing prop leans further the way it sits from the
     // others in the hand, toward where it goes, so the props part in the
-    // air. Stacked props are already apart in height and keep to one line,
-    // their peaks one above the other; a prop thrown back to its own hand
-    // goes straight up.
-    const bowOf = (t: SimThrow): Vec3 | null =>
-      styleOf(t).multiplex === 'stacked' || t.to === t.hand
+    // air; one thrown back to its own hand goes straight up. Stacked props
+    // keep to one line, their peaks one above the other: throws of different
+    // heights are apart as it is, ones of the same height part a little.
+    const bowOf = (t: SimThrow): Vec3 | null => {
+      const { throws: thrown } = eventAt(t.hand, t.beat)
+      if (styleOf(t).multiplex === 'stacked') {
+        const level = thrown.filter((o) => o.height === t.height && !holds.has(o))
+        const rank = level.reduce((sum, o) => sum + Math.sign(rankOf(t) - rankOf(o)), 0) / 2
+        return rank === 0 ? null : [0, 0, rank * MULTIPLEX_LIFT_CM]
+      }
+      return thrown.length === 1 || t.to === t.hand
         ? null
         : [(offsetOf(t)[0] * MULTIPLEX_SPREAD_CM) / MULTIPLEX_SIDE_SPACING_CM, 0, 0]
+    }
     // Whether a hand holds a prop from its event e to the next one.
     const holdsFrom = (e: HandEvent) => e.throws.some((t) => holds.has(t))
     // The hand's way from its throw in e to its catch in e2, the next event:
@@ -800,6 +831,7 @@ function buildSimOnce(
       const cLand = choreoAt(t.to, landBeat)
       const landed = placeOf(eventAt(next.hand, landBeat))
       const thrown = placeOf(eventAt(t.hand, t.beat))
+      const bow = bowOf(t)
       if (holds.has(t)) {
         // held where it was thrown from, moving to where the next throw has it
         const from = offsetOf(t)
@@ -825,7 +857,7 @@ function buildSimOnce(
           p1: shift(landed.cat, held),
           height: t.height / unit,
           hand: t.hand,
-          ...(eventAt(t.hand, t.beat).throws.length > 1 && bowOf(t) ? { bow: bowOf(t)! } : {}),
+          ...(bow && { bow }),
         })
       }
       // from where it lies when caught to where it is thrown from, eased so
