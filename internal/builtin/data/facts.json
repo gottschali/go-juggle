@@ -1,0 +1,69 @@
+[
+ {
+  "key": "fact:tonga-1773",
+  "notation": "91",
+  "title": "A girl in Tonga juggled five gourds for a quarter of an hour in 1773",
+  "description": "Georg Forster, sailing with Captain Cook, watched her throw them up one after another and catch every one. He does not name the pattern, but the shower is the one of hiko, a traditional game for girls in Tonga, played with fruits or nuts like the candlenuts in the picture.",
+  "linkUrl": "https://archive.org/details/b30413849_0001/page/472",
+  "imagePath": "trivia/candlenuts.jpg",
+  "imageCredit": "David E Mead, CC0",
+  "imageSource": "https://commons.wikimedia.org/wiki/File:Candlenuts_(Aleurites_moluccana)_shelled_%26_unshelled.jpg"
+ },
+ {
+  "key": "fact:space-1985",
+  "notation": "3",
+  "title": "The first person to juggle in space used apples and oranges, then ate them",
+  "description": "Don Williams, pilot of the space shuttle Discovery, on 15 April 1985. Only two pounds of toys were allowed on board, so the fruit had to do. The tennis balls in the picture were juggled in orbit in 2008.",
+  "linkUrl": "https://dev.juggle.org/history/archives/jugmags/37-2/37-2,p4.htm",
+  "imagePath": "trivia/space-tennis-balls.jpg",
+  "imageCredit": "Balon Greyjoy, CC0",
+  "imageSource": "https://commons.wikimedia.org/wiki/File:20180706_Garriott_Juggling_Johnson_Space_Center.jpg"
+ },
+ {
+  "key": "fact:shannon-machine",
+  "notation": "3",
+  "title": "Claude Shannon built a machine that juggles three balls",
+  "description": "The father of information theory made it from an Erector Set in the 1970s. It looks like the comedian W. C. Fields and bounces the balls off a drum.",
+  "linkUrl": "https://en.wikipedia.org/wiki/Juggling_robot"
+ },
+ {
+  "key": "fact:longest-three-balls",
+  "notation": "3",
+  "title": "The longest three-ball run took 13 hours, 10 minutes and 5 seconds",
+  "description": "Set in Boise, Idaho, on 16 May 2023.",
+  "linkUrl": "https://www.guinnessworldrecords.com/world-records/longest-duration-juggling-three-objects"
+ },
+ {
+  "key": "fact:talmud-eight",
+  "notation": "8",
+  "title": "The Talmud tells of four people juggling eight things",
+  "description": "Rabban Shimon ben Gamliel is said to have juggled eight flaming torches, Levi eight knives, Shmuel eight glasses of wine without spilling, and Abaye eight eggs. Some say it was only four eggs.",
+  "linkUrl": "https://www.sefaria.org/Sukkah.53a",
+  "imagePath": "trivia/fire-jugglers.jpg",
+  "imageCredit": "Syced, CC0",
+  "imageSource": "https://commons.wikimedia.org/wiki/File:Jugglers_with_fire_clubs.jpg"
+ },
+ {
+  "key": "fact:xiong-yiliao",
+  "notation": "9",
+  "title": "Nine balls are said to have won a battle around 603 BC",
+  "description": "The Chinese warrior Xiong Yiliao is said to have juggled them in front of the enemy army, which was then routed. The picture shows a pottery acrobat from the later Han dynasty.",
+  "linkUrl": "https://en.wikipedia.org/wiki/Juggling_in_ancient_China",
+  "imagePath": "trivia/han-acrobat.jpg",
+  "imageCredit": "Gary Todd, CC0",
+  "imageSource": "https://commons.wikimedia.org/wiki/File:Han_Pottery_Acrobat_(9947897584).jpg"
+ },
+ {
+  "key": "fact:fourteen-balls",
+  "notation": "e",
+  "title": "Fourteen is the most balls anyone has flashed",
+  "description": "14 throws and 14 catches, in 2017.",
+  "linkUrl": "https://en.wikipedia.org/wiki/Juggling_world_records"
+ },
+ {
+  "key": "fact:towers",
+  "notation": "633",
+  "title": "Jugglers called this pattern towers before siteswap existed",
+  "linkUrl": "https://juggle.fandom.com/wiki/633"
+ }
+]
