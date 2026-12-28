@@ -13,7 +13,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useReducedMotion, useUncontrolled, useWindowEvent } from '@mantine/hooks'
+import { useReducedMotion, useTimeout, useUncontrolled, useWindowEvent } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -134,6 +134,10 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
 
 /** What the view swipes through: a list's items, or plain tricks (the library's). */
 type SwipeItem = Pick<ListEntry, 'trick' | 'note'>
+
+/** Where the view is: a trick's id, or one of these. An unknown id is the first card. */
+export const FIRST_CARD = 'first'
+const END_CARD = 'end'
 
 /** A trick on the list, as opposed to a note between the tricks. */
 type TrickEntry = SwipeItem & { trick: Trick }
@@ -288,15 +292,18 @@ export function TrickSwipeView({
   listProp?: PropKind
   /** The list's items (its notes between the tricks are left out), or tricks. */
   entries: SwipeItem[]
-  /** The card shown, from 1 (one past the last: the end), for a page that keeps it in the URL. */
-  card?: number
-  onCardChange?: (card: number) => void
+  /**
+   * The card shown, for a page that keeps it in the URL: by its trick, as the
+   * tricks can change order meanwhile (a save makes one more popular).
+   */
+  card?: string
+  onCardChange?: (card: string) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const [card, setCard] = useUncontrolled({
     value: givenCard,
-    defaultValue: 1,
+    defaultValue: FIRST_CARD,
     onChange: onCardChange,
   })
   // While the Beta mark's feedback dialog is open, its Escape is the dialog's.
@@ -309,23 +316,32 @@ export function TrickSwipeView({
 
   // The list may lose items under the view (removed in another tab).
   const tricks = entries.filter(isTrickEntry)
-  const at = Math.min(card - 1, tricks.length)
+  const at =
+    card === END_CARD
+      ? tricks.length
+      : Math.max(
+          0,
+          tricks.findIndex((e) => e.trick.id === card),
+        )
   const entry = tricks[at] as TrickEntry | undefined
+
+  // Not once the view is closed: the page would put the card back in its URL.
+  const { start: afterLeaving } = useTimeout((to: string) => {
+    setCard(to)
+    setLeaving(null)
+  }, LEAVE_MS)
 
   const act = (action: SwipeAction) => {
     if (leaving || !entry) return
     if (action === 'previous' && at === 0) return
     if (action === 'save') saver.save(entry.trick)
-    const step = action === 'previous' ? -1 : 1
+    const to = tricks[at + (action === 'previous' ? -1 : 1)]?.trick.id ?? END_CARD
     if (reduceMotion) {
-      setCard(at + 1 + step)
+      setCard(to)
       return
     }
     setLeaving(action)
-    window.setTimeout(() => {
-      setCard(at + 1 + step)
-      setLeaving(null)
-    }, LEAVE_MS)
+    afterLeaving(to)
   }
 
   useWindowEvent('keydown', (event) => {
@@ -473,7 +489,11 @@ export function TrickSwipeView({
               />
             </Card>
           ) : (
-            <EndOfList count={tricks.length} onRestart={() => setCard(1)} onClose={onClose} />
+            <EndOfList
+              count={tricks.length}
+              onRestart={() => setCard(FIRST_CARD)}
+              onClose={onClose}
+            />
           )}
         </Box>
 

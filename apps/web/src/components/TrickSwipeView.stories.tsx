@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, waitFor, within } from 'storybook/test'
+import { useState } from 'react'
+import { expect, fireEvent, fn, spyOn, waitFor, within } from 'storybook/test'
 import {
   communityBox,
   http,
@@ -53,12 +54,50 @@ export const SavingASharedTrick: Story = {
 
 /** A page keeps the card in its address, so coming back from a trick returns to it. */
 export const OnAGivenCard: Story = {
-  args: { card: 2, onCardChange: fn() },
+  args: { card: sharedListEntries[1].trick!.id, onCardChange: fn() },
   play: async ({ args, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body)
     await expect(await page.findByText('2 of 3')).toBeVisible()
     await userEvent.click(page.getByRole('button', { name: 'Next trick' }))
-    await waitFor(() => expect(args.onCardChange).toHaveBeenCalledWith(3))
+    await waitFor(() =>
+      expect(args.onCardChange).toHaveBeenCalledWith(sharedListEntries[2].trick!.id),
+    )
+  },
+}
+
+/** Closed while a card still flies off: the page is not told of another card, which would open the view again. */
+export const ClosedWhileSwiping: Story = {
+  args: { onCardChange: fn(), onClose: fn() },
+  beforeEach: () => {
+    // the tests ask for reduced motion, in which no card flies
+    const { matchMedia } = window
+    spyOn(window, 'matchMedia').mockImplementation((query) =>
+      matchMedia.call(window, query.includes('reduced-motion') ? 'not all' : query),
+    )
+  },
+  render: function Render(args) {
+    const [open, setOpen] = useState(true)
+    return open ? (
+      <TrickSwipeView
+        {...args}
+        onClose={() => {
+          setOpen(false)
+          args.onClose()
+        }}
+      />
+    ) : (
+      <></>
+    )
+  },
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const next = await page.findByRole('button', { name: 'Next trick' })
+    // at once: userEvent can take longer than the card does to leave
+    void fireEvent.click(next)
+    void fireEvent.keyDown(next, { key: 'Escape' })
+    await expect(args.onClose).toHaveBeenCalled()
+    await new Promise((done) => setTimeout(done, 400))
+    await expect(args.onCardChange).not.toHaveBeenCalled()
   },
 }
 

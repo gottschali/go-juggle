@@ -15,7 +15,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { TrickPatternPreview } from './TrickPatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TablePager } from './TablePager'
-import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
+import { FIRST_CARD, SwipeButton, TrickSwipeView } from './TrickSwipeView'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
 import { FilterRange } from './filters/FilterRange'
@@ -50,8 +50,8 @@ export function CommunityCatalogPanel({
     excludeId?: string
     includeArchived?: boolean
   }
-  /** Offers "Swipe" through the page's tricks: the card shown, from 1, or null while the table is. */
-  swipe?: { card: number | null; onCardChange: (card: number | null) => void }
+  /** Offers "Swipe" through the page's tricks: the card shown, or null while the table is. */
+  swipe?: { card: string | null; onCardChange: (card: string | null) => void }
 }) {
   const { t } = useTranslation()
   const [q] = useDebouncedValue(filters.q.trim(), 250)
@@ -178,7 +178,7 @@ export function CommunityCatalogPanel({
       ) : null}
       {swipe && results && results.length > 0 ? (
         <Group gap="xs" mih={32}>
-          <SwipeButton onClick={() => swipe.onCardChange(1)} />
+          <SwipeButton onClick={() => swipe.onCardChange(FIRST_CARD)} />
         </Group>
       ) : null}
       {results && results.length > 0 && (

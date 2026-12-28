@@ -26,7 +26,7 @@ import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickCard } from './TrickCard'
 import { TrickFilterBar } from './TrickFilterBar'
 import { trickColumns } from './trickColumns'
-import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
+import { FIRST_CARD, SwipeButton, TrickSwipeView } from './TrickSwipeView'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
@@ -91,10 +91,10 @@ interface TrickTableProps {
   onViewChange?: (change: Partial<TrickTableView>) => void
   /**
    * Offers "Swipe" through the tricks the table shows, on every page, as
-   * filtered and sorted (TrickSwipeView): the card shown, from 1, or null
-   * while the table is.
+   * filtered and sorted (TrickSwipeView): the card shown, or null while
+   * the table is.
    */
-  swipe?: { title: string; card: number | null; onCardChange: (card: number | null) => void }
+  swipe?: { title: string; card: string | null; onCardChange: (card: string | null) => void }
 }
 
 /** What a table of tricks shows of its rows. */
@@ -237,7 +237,7 @@ export function TrickTable({
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
           {swipe && selectedIds.size === 0 && filtered.length > 0 ? (
-            <SwipeButton onClick={() => swipe.onCardChange(1)} />
+            <SwipeButton onClick={() => swipe.onCardChange(FIRST_CARD)} />
           ) : null}
           {selection && selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">

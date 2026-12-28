@@ -256,10 +256,10 @@ export const urlParams = {
   /** The page of a paginated list or table, from 1. */
   page: param('page', parseAsCount, 1),
   /**
-   * The card, from 1, of the tricks shown as full-screen cards to swipe
-   * through (TrickSwipeView, an experiment); absent while they are not.
+   * The card (its trick's id) of the tricks shown as full-screen cards to
+   * swipe through (TrickSwipeView, an experiment); absent while they are not.
    */
-  swipeCard: param('swipe', parseAsCount, null),
+  swipeCard: param('swipe', parseAsString, null),
   /** Rows per page of a table. */
   pageSize: param('size', parseAsPageSize, DEFAULT_TABLE_PAGE_SIZE),
   /** A table's sort column and direction. */
