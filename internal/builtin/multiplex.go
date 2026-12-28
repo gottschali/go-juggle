@@ -33,9 +33,11 @@ type multiplexPattern struct {
 	Like     string `json:"like"`
 }
 
-// multiplexJSON is the list in order, by number of props. Left out are the
-// shuffles that only write a hold as a multiplex (2T[32T]32), and the wiki's
-// second notations for a pattern that is already here.
+// multiplexJSON is the list in order: the siteswaps, then the Library of
+// Juggling's tricks, whose hand movements are the least certain, each by
+// number of props. Left out are the shuffles that only write a hold as a
+// multiplex (2T[32T]32), and the wiki's second notations for a pattern that is
+// already here.
 //
 //go:embed data/multiplex.json
 var multiplexJSON []byte

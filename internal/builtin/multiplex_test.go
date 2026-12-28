@@ -17,7 +17,8 @@ import (
 )
 
 // TestMultiplexPatterns checks the data: every entry is a multiplex pattern,
-// listed once, by number of props.
+// listed once, the siteswaps before the Library of Juggling's tricks and each
+// by number of props.
 func TestMultiplexPatterns(t *testing.T) {
 	var loj struct {
 		Tricks []lojTrick `json:"tricks"`
@@ -39,8 +40,12 @@ func TestMultiplexPatterns(t *testing.T) {
 		}
 	}
 	animations := must.OK(parseLojAnimations())(t)
-	last := 0
+	last, tricks := 0, false
 	for _, p := range patterns {
+		if p.Slug != "" && !tricks {
+			last, tricks = 0, true
+		}
+		assert.Equal(t, tricks, p.Slug != "", "%s is among the tricks", p.Siteswap)
 		if p.Like != "" {
 			assert.Contains(t, animations, p.Like, p.Siteswap)
 		}
