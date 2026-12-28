@@ -135,6 +135,7 @@ func checksum() string {
 	h.Write(libraryOfJugglingJSON)
 	h.Write(lojAnimationJSON)
 	h.Write(triviaJSON)
+	h.Write(factsJSON)
 	h.Write(jugglingRecordsJSON)
 	h.Write(fourHandedTXT)
 	h.Write(passingZoneJSON)

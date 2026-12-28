@@ -24,6 +24,12 @@ import (
 //go:embed data/trivia.json
 var triviaJSON []byte
 
+// factsJSON is the hand-written trivia, one fact at a time. Each links to
+// its source; pictures are CC0, under apps/web/public/trivia.
+//
+//go:embed data/facts.json
+var factsJSON []byte
+
 // Trivia is one built-in fact about a siteswap (see the siteswap_trivia
 // table). Key identifies it across loads, so an edit of the data updates
 // the fact in place.
@@ -148,12 +154,25 @@ func TriviaFromPublicDir(public string) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
+// builtinTrivia is all the built-in trivia, generated and hand-written.
+func builtinTrivia() ([]Trivia, error) {
+	var all []Trivia
+	for _, data := range [][]byte{triviaJSON, factsJSON} {
+		var trivia []Trivia
+		if err := json.Unmarshal(data, &trivia); err != nil {
+			return nil, fmt.Errorf("parse data: %w", err)
+		}
+		all = append(all, trivia...)
+	}
+	return all, nil
+}
+
 // trivia loads the built-in trivia: adds new facts, updates changed ones
 // and removes those the data no longer has. Admins' facts are untouched.
 func (s *Seeder) trivia(ctx context.Context, system pgtype.UUID) error {
-	var data []Trivia
-	if err := json.Unmarshal(triviaJSON, &data); err != nil {
-		return fmt.Errorf("parse data: %w", err)
+	data, err := builtinTrivia()
+	if err != nil {
+		return err
 	}
 	keys := make([]string, len(data))
 	changed := int64(0)

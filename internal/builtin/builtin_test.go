@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,14 +145,30 @@ func TestTriviaDataIsCurrent(t *testing.T) {
 	want, err := TriviaFromPublicDir(filepath.Join("..", "..", "apps", "web", "public"))
 	require.NoError(t, err, "build trivia")
 	assert.True(t, bytes.Equal(triviaJSON, want), "data/trivia.json is stale; run `go run ./cmd/gentrivia`")
-	var trivia []Trivia
-	require.NoError(t, json.Unmarshal(triviaJSON, &trivia))
+	trivia := must.OK(builtinTrivia())(t)
 	seen := map[string]bool{}
 	for _, tr := range trivia {
 		if seen[tr.Key] {
 			t.Errorf("duplicate key %q", tr.Key)
 		}
 		seen[tr.Key] = true
+	}
+}
+
+// TestFactsAreComplete checks the hand-written trivia: a valid siteswap, a
+// link to the source, and a credited picture the web app serves, if any.
+func TestFactsAreComplete(t *testing.T) {
+	var facts []Trivia
+	require.NoError(t, json.Unmarshal(factsJSON, &facts))
+	for _, f := range facts {
+		_, _, err := service.TriviaPattern(f.Notation)
+		require.NoError(t, err, f.Key)
+		assert.True(t, strings.HasPrefix(f.LinkURL, "https://"), "%s has no source", f.Key)
+		if f.ImagePath != "" {
+			assert.FileExists(t, filepath.Join("..", "..", "apps", "web", "public", filepath.FromSlash(f.ImagePath)), f.Key)
+			assert.Contains(t, f.ImageCredit, "CC0", f.Key)
+			assert.NotEmpty(t, f.ImageSource, f.Key)
+		}
 	}
 }
 
