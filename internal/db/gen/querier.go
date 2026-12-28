@@ -520,6 +520,8 @@ type Querier interface {
 	MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error
 	// Repoints every trick on one siteswap row, deleted ones too, at another.
 	MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error
+	// Names a built-in trick that had none. A user's publication is theirs to name.
+	NameBuiltinTrick(ctx context.Context, arg NameBuiltinTrickParams) error
 	// The located edition of a series closest in time to the given date, used
 	// to infer where an edition without a known place was held.
 	NearestSeriesEdition(ctx context.Context, arg NearestSeriesEditionParams) (NearestSeriesEditionRow, error)

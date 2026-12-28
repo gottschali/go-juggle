@@ -898,6 +898,21 @@ func (q *Queries) MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSite
 	return err
 }
 
+const nameBuiltinTrick = `-- name: NameBuiltinTrick :exec
+UPDATE tricks SET name = $2 WHERE id = $1 AND name IS NULL AND published_at IS NULL
+`
+
+type NameBuiltinTrickParams struct {
+	ID   pgtype.UUID `json:"id"`
+	Name pgtype.Text `json:"name"`
+}
+
+// Names a built-in trick that had none. A user's publication is theirs to name.
+func (q *Queries) NameBuiltinTrick(ctx context.Context, arg NameBuiltinTrickParams) error {
+	_, err := q.db.Exec(ctx, nameBuiltinTrick, arg.ID, arg.Name)
+	return err
+}
+
 const promoteBuiltinCommunityTrick = `-- name: PromoteBuiltinCommunityTrick :execrows
 UPDATE tricks t
 SET owner_id = $1::uuid, visibility = 'public',
