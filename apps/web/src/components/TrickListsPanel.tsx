@@ -54,7 +54,7 @@ import { listModel } from './entity/models'
 import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
-import { TrickSwipeView } from './TrickSwipeView'
+import { FIRST_CARD, TrickSwipeView } from './TrickSwipeView'
 import { PropMark } from './PropPicker'
 import { LinkifiedText } from './LinkifiedText'
 import { temporaryListFromState } from '../lib/temporaryList'
@@ -611,7 +611,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             onSortChange={setSort}
             view={pathView}
             onViewChange={(v) => void setPathView(v)}
-            onSwipe={() => void setSwipeCard(1)}
+            onSwipe={() => void setSwipeCard(FIRST_CARD)}
             search={search}
             onSearchChange={(q) => void setSearch(q)}
           />
