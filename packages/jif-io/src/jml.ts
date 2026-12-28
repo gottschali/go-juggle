@@ -214,8 +214,9 @@ export interface SiteswapSlots {
   sync: boolean
   /** Beats of a period, both hands: the pattern's, doubled when an odd period swaps hands. */
   beats: number
-  /** Per engine hand, its beats in order: what it does there and its highest throw. */
-  slots: { kind: SlotKind; height: number }[][]
+  props: number
+  /** Per engine hand, its beats in order: what it does there, its highest throw, and how many it throws (or, of a hold, holds). */
+  slots: { kind: SlotKind; height: number; count: number }[][]
 }
 
 interface Throw {
@@ -296,10 +297,16 @@ export function siteswapSlots(pattern: string): SiteswapSlots {
       const thrown = ts.filter((t) => t.value !== 0)
       const held = (t: Throw) => t.value === 2 && !t.cross && !t.tossed
       const kind: SlotKind = thrown.length === 0 ? 'empty' : thrown.every(held) ? 'hold' : 'throw'
-      slots[h].push({ kind, height: Math.max(0, ...thrown.map((t) => t.value)) })
+      const tossed = thrown.filter((t) => !held(t))
+      slots[h].push({
+        kind,
+        height: Math.max(0, ...thrown.map((t) => t.value)),
+        count: tossed.length || thrown.length,
+      })
     }
   })
-  return { sync, beats: beats.length, slots }
+  const total = beats.flat(2).reduce((sum, t) => sum + t.value, 0)
+  return { sync, beats: beats.length, props: total / beats.length, slots }
 }
 
 // ── fitting the events onto the beats ──

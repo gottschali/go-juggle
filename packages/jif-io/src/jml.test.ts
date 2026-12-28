@@ -99,16 +99,17 @@ describe('siteswapSlots', () => {
     expect(siteswapSlots('423')).toEqual({
       sync: false,
       beats: 6,
+      props: 3,
       slots: [
         [
-          { kind: 'throw', height: 4 },
-          { kind: 'throw', height: 3 },
-          { kind: 'hold', height: 2 },
+          { kind: 'throw', height: 4, count: 1 },
+          { kind: 'throw', height: 3, count: 1 },
+          { kind: 'hold', height: 2, count: 1 },
         ],
         [
-          { kind: 'hold', height: 2 },
-          { kind: 'throw', height: 4 },
-          { kind: 'throw', height: 3 },
+          { kind: 'hold', height: 2, count: 1 },
+          { kind: 'throw', height: 4, count: 1 },
+          { kind: 'throw', height: 3, count: 1 },
         ],
       ],
     })
@@ -119,20 +120,23 @@ describe('siteswapSlots', () => {
     expect(slots[0].map((s) => s.kind)).toEqual(['throw', 'empty'])
     expect(slots[1].map((s) => s.kind)).toEqual(['throw', 'throw'])
     expect(slots[0][0].height).toBe(6)
+    // the 2 beside the 6 is held, not thrown
+    expect(slots[0][0].count).toBe(1)
   })
 
   it('gives a sync pair two beats, its first throw to hand 0, and mirrors a *', () => {
     expect(siteswapSlots('(4,2x)*')).toEqual({
       sync: true,
       beats: 4,
+      props: 3,
       slots: [
         [
-          { kind: 'throw', height: 4 },
-          { kind: 'throw', height: 2 },
+          { kind: 'throw', height: 4, count: 1 },
+          { kind: 'throw', height: 2, count: 1 },
         ],
         [
-          { kind: 'throw', height: 2 },
-          { kind: 'throw', height: 4 },
+          { kind: 'throw', height: 2, count: 1 },
+          { kind: 'throw', height: 4, count: 1 },
         ],
       ],
     })
