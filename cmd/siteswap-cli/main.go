@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"github.com/gottschali/go-juggle/internal/buildinfo"
 )
 
 // The annotations a command carries to say which API operations it mirrors
@@ -77,6 +79,7 @@ API answers with.
 login, tricks and practice work with an account on a go-juggle server
 (https://juggle.ch unless --server says otherwise): its trick library and
 practice log.`,
+		Version:       buildinfo.Version(),
 		Args:          cobra.ArbitraryArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,

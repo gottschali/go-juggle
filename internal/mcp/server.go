@@ -10,11 +10,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"runtime/debug"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/gottschali/go-juggle/internal/buildinfo"
 	"github.com/gottschali/go-juggle/internal/patternimage"
 	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -79,7 +79,7 @@ func NewServer(apiHandler http.Handler, opts Options) *mcp.Server {
 		Name:        "go-juggle",
 		Title:       "Go Juggle",
 		Description: "Analyze, generate and animate siteswap juggling patterns.",
-		Version:     serverVersion(),
+		Version:     buildinfo.Version(),
 		WebsiteURL:  opts.PublicBaseURL,
 		// The logo clients show next to the server's name.
 		Icons: []mcp.Icon{
@@ -532,14 +532,6 @@ func errorResult(msg string) *mcp.CallToolResult {
 			&mcp.TextContent{Text: msg},
 		},
 	}
-}
-
-// serverVersion is the module version from the build info, or "dev".
-func serverVersion() string {
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		return bi.Main.Version
-	}
-	return "dev"
 }
 
 // cappedRecorder is an http.ResponseWriter that buffers a response up to a
