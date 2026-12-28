@@ -230,7 +230,11 @@ export function IntegrationsSection() {
       features={[
         { icons: [AiIntegrationIcon], label: t('landing.pillars.aiAssistants') },
         { icons: [ApiDocsIcon], label: t('landing.pillars.api'), href: apiDocsUrl },
-        { icons: [KeyboardIcon], label: t('landing.pillars.cli') },
+        {
+          icons: [KeyboardIcon],
+          label: t('landing.pillars.cli'),
+          href: `${repoUrl}/releases/latest`,
+        },
       ]}
     />
   )
