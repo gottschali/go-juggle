@@ -6,7 +6,7 @@ import type { SimInput } from './types'
 // site orbit. Parsing and orbits live only in Go, see packages/README.md;
 // animator-react's parsePatternForAnimator makes the same input from the
 // engine at run time.
-type Row = [
+export type Row = [
   beat: number,
   hand: number,
   index: number,
@@ -16,7 +16,7 @@ type Row = [
   orbit: number,
 ]
 
-const input = (period: number, fullPeriod: number, rows: Row[]): SimInput => ({
+export const input = (period: number, fullPeriod: number, rows: Row[]): SimInput => ({
   period,
   fullPeriod,
   throws: rows.map(([beat, hand, index, height, to, prop, orbit]) => ({

@@ -3,6 +3,7 @@ import { specFromChoreo } from './choreoDoc'
 import {
   buildSim,
   INVERTED_HEIGHT_CM,
+  MULTIPLEX_LIFT_CM,
   MULTIPLEX_SPACING_CM,
   MULTIPLEX_SPREAD_CM,
   throwKey,
@@ -11,7 +12,7 @@ import {
 import { checkContinuity, checkHandEqualsProp } from './invariants'
 import { sampleHandPose, sampleSeg } from './curve'
 import { HAND_POSES } from './pose'
-import { LISA, MULTIPLEX_34_1, SPLIT_32 } from './testInputs'
+import { input, LISA, MULTIPLEX_34_1, SPLIT_32, type Row } from './testInputs'
 import type { CarrySeg, ChoreoEvent, ChoreoFn } from './index'
 
 const choreo: ChoreoFn = (hand): ChoreoEvent => {
@@ -84,6 +85,48 @@ describe('multiplex styles', () => {
     expect(four[1] - three[1]).toBeGreaterThan(MULTIPLEX_SPACING_CM)
     expect(four[2] - three[2]).toBeGreaterThan(0)
     expect(four[2] - three[2]).toBeLessThan(MULTIPLEX_SPACING_CM)
+  })
+
+  /** Both hands throwing stacks of `n` 4s straight up ([44], [4444]). */
+  const stack = (n: number) => {
+    const throws = [0, 1, 2, 3].flatMap((beat) =>
+      Array.from({ length: n }, (_, index): Row => [
+        beat,
+        beat % 2,
+        index,
+        4,
+        beat % 2,
+        beat * n + index,
+        0,
+      ]),
+    )
+    const pattern = input(1, 4, throws)
+    return buildSim(pattern, {
+      dwellBeats: 1,
+      spec: specFromChoreo(pattern, choreo, 2),
+      tempo: 4,
+    })
+  }
+
+  it('parts stacked props of one height a little at their peak', () => {
+    const { sim, warnings } = stack(2)
+    const [low, high] = [1, 0].map((prop) => {
+      const f = sim.ballSegs[prop].find((s) => s.kind === 'flight' && s.t0 >= sim.loop.start)!
+      return (u: number) => sampleSeg(f, f.t0 + u * (f.t1 - f.t0), 1 / 4)[2]
+    })
+    expect(high(0) - low(0)).toBeCloseTo(MULTIPLEX_SPACING_CM)
+    expect(high(0.5) - low(0.5)).toBeGreaterThan(MULTIPLEX_LIFT_CM + 4)
+    expect(warnings.filter((w) => w.kind === 'collision')).toEqual([])
+  })
+
+  it('holds four props round the palm and stacks them up from the hand', () => {
+    const { sim, warnings } = stack(4)
+    const seg = sim.handSegs[0].find(
+      (s): s is CarrySeg => s.kind === 'carry' && s.t0 > sim.loop.start && s.props?.length === 4,
+    )!
+    for (const [x, y] of seg.offsets!) expect(Math.hypot(x, y)).toBeLessThan(MULTIPLEX_SPACING_CM)
+    expect(Math.min(...seg.offsetsTo!.map((o) => o[2]))).toBeCloseTo(-MULTIPLEX_SPACING_CM / 2)
+    expect(warnings.filter((w) => w.kind === 'collision')).toEqual([])
   })
 
   it('puts them side by side when asked', () => {
