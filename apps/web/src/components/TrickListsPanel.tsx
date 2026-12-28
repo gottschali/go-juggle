@@ -66,7 +66,7 @@ import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-ar
 import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp'
 import { TablePager } from './TablePager'
 import { useTranslation, Trans } from 'react-i18next'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { noun } from '../lib/noun'
 import { lowercaseFirst, failedText } from '../lib/translationText'
 import i18next from 'i18next'
@@ -360,10 +360,16 @@ function ForkModal({
 
 /**
  * An experiment: the list as full-screen trick cards (TrickSwipeView,
- * ?view=swipe), opened from ListEntries' "Swipe through". Drop
+ * ?swipe=<card>), opened from ListEntries' "Swipe through". Drop
  * this, its use below and ListEntries' `onSwipe` to remove it.
  */
-function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) {
+function SwipeView({
+  list,
+  ...view
+}: { list: TrickList } & Pick<
+  ComponentProps<typeof TrickSwipeView>,
+  'card' | 'onCardChange' | 'onClose'
+>) {
   const entriesQuery = useQuery(listQueries.entries(list.id))
   if (!entriesQuery.data) return null
   return (
@@ -372,7 +378,7 @@ function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) 
       listId={list.visibility !== 'private' ? list.id : undefined}
       listProp={list.prop}
       entries={entriesQuery.data}
-      onClose={onClose}
+      {...view}
     />
   )
 }
@@ -427,7 +433,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const [copying, { open: openCopy, close: closeCopy }] = useDisclosure()
   const [sort, setSort] = useUrlState('listItemSort')
   const [pathView, setPathView] = useUrlState('listPathView')
-  const [listsView, setListsView] = useUrlState('listsView')
+  const [swipeCard, setSwipeCard] = useUrlState('swipeCard')
   const [search, setSearch] = useUrlState('search')
   const canSetHeader = listQuery.data?.visibility === 'private' || user?.isAdmin
 
@@ -605,12 +611,17 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             onSortChange={setSort}
             view={pathView}
             onViewChange={(v) => void setPathView(v)}
-            onSwipe={() => void setListsView('swipe')}
+            onSwipe={() => void setSwipeCard(1)}
             search={search}
             onSearchChange={(q) => void setSearch(q)}
           />
-          {listsView === 'swipe' ? (
-            <SwipeView list={list} onClose={() => void setListsView(null)} />
+          {swipeCard !== null ? (
+            <SwipeView
+              list={list}
+              card={swipeCard}
+              onCardChange={(card) => void setSwipeCard(card)}
+              onClose={() => void setSwipeCard(null)}
+            />
           ) : null}
         </>
       )}

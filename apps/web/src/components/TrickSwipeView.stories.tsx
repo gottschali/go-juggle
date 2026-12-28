@@ -51,6 +51,17 @@ export const SavingASharedTrick: Story = {
   },
 }
 
+/** A page keeps the card in its address, so coming back from a trick returns to it. */
+export const OnAGivenCard: Story = {
+  args: { card: 2, onCardChange: fn() },
+  play: async ({ args, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await expect(await page.findByText('2 of 3')).toBeVisible()
+    await userEvent.click(page.getByRole('button', { name: 'Next trick' }))
+    await waitFor(() => expect(args.onCardChange).toHaveBeenCalledWith(3))
+  },
+}
+
 /** Saving a catalog trick from a list opens the same community entry. */
 export const SavingACommunityTrick: Story = {
   args: { entries: [{ ...sharedListEntries[0], trick: communityBox }] },

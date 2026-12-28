@@ -1,7 +1,6 @@
 import { Button, Group, Loader, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import {
   addCommunityTrick,
   communityDefaultSort,
@@ -38,6 +37,7 @@ export function CommunityCatalogPanel({
   filters,
   onChange,
   selection,
+  swipe,
   help,
 }: {
   help?: React.ReactNode
@@ -50,6 +50,8 @@ export function CommunityCatalogPanel({
     excludeId?: string
     includeArchived?: boolean
   }
+  /** Offers "Swipe" through the page's tricks: the card shown, from 1, or null while the table is. */
+  swipe?: { card: number | null; onCardChange: (card: number | null) => void }
 }) {
   const { t } = useTranslation()
   const [q] = useDebouncedValue(filters.q.trim(), 250)
@@ -105,8 +107,6 @@ export function CommunityCatalogPanel({
     )
   }
   const sort = filters.sort ?? communityDefaultSort
-  // The page's tricks being swiped through (TrickSwipeView).
-  const [swiping, setSwiping] = useState<Trick[] | null>(null)
   const results = catalog.data?.tricks.filter(
     ({ trick, archived }) =>
       trick.id !== selection?.excludeId && (!selection || !archived || selection.includeArchived),
@@ -167,16 +167,18 @@ export function CommunityCatalogPanel({
             : t('tricks.communityCatalog.noCommunityTricks')}
         </Text>
       )}
-      {swiping ? (
+      {swipe && swipe.card !== null && results && results.length > 0 ? (
         <TrickSwipeView
           title={t('tricks.community')}
-          entries={swiping.map((trick) => ({ trick }))}
-          onClose={() => setSwiping(null)}
+          entries={results.map(({ trick }) => ({ trick }))}
+          card={swipe.card}
+          onCardChange={swipe.onCardChange}
+          onClose={() => swipe.onCardChange(null)}
         />
       ) : null}
-      {!selection && results && results.length > 0 ? (
+      {swipe && results && results.length > 0 ? (
         <Group gap="xs" mih={32}>
-          <SwipeButton onClick={() => setSwiping(results.map((r) => r.trick))} />
+          <SwipeButton onClick={() => swipe.onCardChange(1)} />
         </Group>
       ) : null}
       {results && results.length > 0 && (
