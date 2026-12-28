@@ -180,6 +180,8 @@
       "carryVia": "carry via",
       "catch": "catch",
       "choreography": "Choreography",
+      "copyAnimation": "Copy the animation of another trick",
+      "noAnimation": "{{trick}} has no animation of its own to copy",
       "styles": "Styles",
       "moreExamples": "More examples",
       "moves": "Moves",

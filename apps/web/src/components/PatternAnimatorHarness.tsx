@@ -29,6 +29,7 @@ import { pixelsOf, type GifFrames } from '../lib/clipFrames'
 import { readJugglingGif } from '../lib/gifChoreo'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
+import { CopyAnimation } from './CopyAnimation'
 import { TrickAnimationSave } from './TrickAnimationSave'
 import { symmetryOf, withMirror } from '../lib/choreoEditing'
 import { throwsRepeat } from '../lib/eventTimeline'
@@ -162,6 +163,7 @@ import {
   choreographyChoices,
   cleanModifiers,
   animatorPropKind,
+  fittingPreset,
   fromTrickAnimation,
   movementOf,
   notationKey,
@@ -170,7 +172,7 @@ import {
   writeAnimatorSettings,
   type AnimatorSettings,
 } from '../lib/animatorSettings'
-import type { TrickAnimation } from '../api/types'
+import type { Trick, TrickAnimation } from '../api/types'
 import { importJml } from '../lib/jmlImport'
 import { useAnimatorChoreoUrl, useUrlState } from '../lib/urlState'
 import { resumeAudio } from '../lib/beatAudio'
@@ -376,12 +378,13 @@ const deriveEditDoc = (
 ): EventChoreo => movementOf({ preset, modifiers, choreo })
 
 /** Where the pattern's own movement came from, as the choreography dropdown says it. */
-type MovementFrom = 'edited' | 'gif' | 'jml' | 'trick' | 'link'
+type MovementFrom = 'copied' | 'edited' | 'gif' | 'jml' | 'trick' | 'link'
 const MOVEMENT_FROM: Record<MovementFrom, string> = {
   edited: 'edited',
   gif: 'read from the GIF',
   jml: 'imported from JML',
   trick: 'saved with the trick',
+  copied: 'copied from a trick',
   link: 'from the link',
 }
 
@@ -529,6 +532,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setTempo(s.tempo)
     setStyle(s.style)
     setThrowStyles(s.throwStyles)
+  }
+  // How another trick is animated, on the pattern shown.
+  const copyAnimation = (from: Trick) => {
+    const s = fromTrickAnimation(from.animation, from.prop)
+    loadMovement(applied, { ...s, preset: fittingPreset(s.preset, applied) })
+    if (s.choreo) setMovementFrom('copied')
   }
   const changeDwell = (v: number) => {
     resetCamView()
@@ -1685,6 +1694,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                         <EditIcon size={16} />
                       </ActionIcon>
                     </Tooltip>
+                    <CopyAnimation onCopy={copyAnimation} />
                     {choreo && !editDoc ? (
                       <Tooltip label={`Back to the ${PRESETS[preset].label} preset's movement`}>
                         <Button
