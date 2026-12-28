@@ -11,13 +11,18 @@ This file holds what every task needs. Read the area's own file before working t
 ## Commands
 
 ```bash
-make grammar   # regenerate the peg parser (after editing grammar.peg)
+make setup      # install locked workspace dependencies, download Go modules and warm tool caches
+make grammar    # regenerate the peg parser (after editing grammar.peg)
 make dev        # develop: the server (`make run`) and the Vite dev server with hot reload, on :5173
 make wasm       # build the wasm module with TinyGo when its sources changed (scripts/tinygo.sh installs the pinned version on first use)
 make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck every workspace package
-make test       # build wasm, then go test ./... and every workspace package's vitest suite
+make test       # test-go, test-386 and test-web (only test-web needs wasm)
 make lint       # Go: golangci-lint run --fix (formats too). TypeScript: oxfmt, then oxlint
-make go-tools   # prebuild golangci-lint and sqlc into this checkout's bin/
+make lint-go    # check Go without fixes
+make lint-web   # check workspace formatting and lint without fixes
+make go-tools   # warm the shared Go caches for golangci-lint and sqlc
+make generate   # regenerate sqlc, frontend API types and MCP definitions
+make generate-check  # compare those outputs without changing the checkout
 make run        # start the server on :8080 with the dev database (starts, migrates and seeds it)
 make serve      # build the frontend, then `make run`: the app as deployed, on :8080
 make frontend   # install deps and build the web app into static/app
@@ -25,6 +30,16 @@ make e2e        # Playwright end-to-end tests against the built app (builds it, 
 ```
 
 The TypeScript side is a pnpm workspace (`apps/*`, `packages/*`, `tools/*`); the root `package.json`'s `lint`, `typecheck`, `test` and `test:update` scripts run in every package that defines them.
+
+### Go tools
+
+Each tool has an independent module graph. CI reads the linter version from its modfile.
+To update a tool, replace `<version>` with the desired tag and commit the corresponding `.mod` and `.sum` files.
+
+```bash
+go get -tool -modfile=tools/golangci-lint.mod github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<version>
+go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>
+```
 
 ### Database
 
@@ -68,8 +83,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 - If you are stuck repeatedly or find an unrelated issue you should report this for the user.
 - Sandbox
   - creating the worktree before the session can avoide the issue that `.git` is ounted read-only.
-  - `make lint`, `make fmt`, and the `make sqlc` targets build their tools into the current checkout's `bin/` on demand.
-  - Run `make go-tools` in a fresh worktree before starting a sandboxed session if it cannot download or build Go tools.
+  - `go tool` uses Go's module and build caches across worktrees. Run `make go-tools` outside a restricted sandbox if the tools are missing or their versions changed.
 - `main` is protected, open a (draft) PR when done.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification): `<type>[optional scope]: <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, ...).
 - Branch names: `<type>/<issue-number>-<short-slug>` (e.g. `feat/93-uniform-commit-format`); drop the issue number when there isn't one.

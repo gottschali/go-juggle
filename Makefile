@@ -1,4 +1,8 @@
-.PHONY: all grammar fmt lint go-tools build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui
+.PHONY: all setup go-tools fmt lint lint-go lint-web build clean install examples
+.PHONY: test test-go test-386 test-web test-slow cover cover-html e2e
+.PHONY: run dev vite serve frontend wasm db-up mcp-ui
+.PHONY: generate generate-check grammar sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check
+.PHONY: docker-build docker-run docker-push
 
 WASM_DIR := apps/web/public/wasm
 # The dev container's databases, a pair per git worktree (cmd/devdb). Only
@@ -7,37 +11,38 @@ DATABASE_URL ?= $(shell go run ./cmd/devdb url)
 TEST_DATABASE_URL ?= $(shell go run ./cmd/devdb url --test)
 PORT ?= 8080
 MEDIA_DIR ?= ./local/media
-# Keep this version in sync with the Go lint job in .github/workflows/ci.yml.
-GOLANGCI_LINT_VERSION := v2.15.0
-GOLANGCI_LINT := bin/golangci-lint
-# Pin sqlc in its own modfile to keep its parser dependencies out of go.mod.
-# Bump it with:
-# `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
-SQLC := bin/sqlc
+# Keep tool dependencies out of the application and independent of each other.
+GOLANGCI_LINT := go tool -modfile=tools/golangci-lint.mod golangci-lint
+SQLC := go tool -modfile=tools/sqlc.mod sqlc
 
 all: grammar lint build test e2e
 
 grammar: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
 
-go-tools: $(GOLANGCI_LINT) $(SQLC)
+setup: go-tools
+	go mod download
+	pnpm install --frozen-lockfile --prefer-offline
 
-$(GOLANGCI_LINT): Makefile
-	GOBIN="$(CURDIR)/bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+# Optional warm-up before working offline. Go shares its caches across worktrees.
+go-tools:
+	$(GOLANGCI_LINT) version
+	$(SQLC) version
 
-$(SQLC): tools/sqlc.mod tools/sqlc.sum
-	mkdir -p bin
-	go build -modfile=tools/sqlc.mod -o $@ github.com/sqlc-dev/sqlc/cmd/sqlc
-
-fmt: $(GOLANGCI_LINT)
+fmt:
 	$(GOLANGCI_LINT) fmt
 	pnpm run format
 
-# `run --fix` applies the Go formatters itself, so only the TypeScript side
-# is formatted first.
+# Keep lint's automatic fixes. The individual checks leave sources alone.
 lint:
 	pnpm run format
 	$(GOLANGCI_LINT) run ./... --fix
+	pnpm run lint
+
+lint-go:
+	$(GOLANGCI_LINT) run ./...
+
+lint-web:
 	pnpm run lint
 
 build: wasm
@@ -47,11 +52,16 @@ build: wasm
 	go build -o bin/juggle-mcp ./cmd/mcp
 	pnpm run typecheck
 
-# The second run has int 32 bits wide, as it is in the wasm module (TinyGo),
-# so the library cannot start to depend on it being 64.
-test: wasm
+test: test-go test-386 test-web
+
+test-go:
 	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
+
+# Match TinyGo's 32-bit int width.
+test-386:
 	GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
+
+test-web: wasm
 	pnpm run test
 
 # The prime search's exhaustive cross-checks, which test and CI skip; run
@@ -71,9 +81,14 @@ clean:
 	rm -rf bin coverage.html cover.out
 
 # Against the built app (static/app, built here), served by the Go server.
-e2e: wasm db-up
+e2e: wasm
+ifeq ($(origin TEST_DATABASE_URL),file)
+e2e: db-up
+endif
+
+e2e:
 	cd apps/web && pnpm run build
-	cd apps/web && pnpm run test:e2e
+	cd apps/web && DATABASE_URL= pnpm run test:e2e
 	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
 # The server, on the dev database (started and migrated first). It serves the
@@ -82,9 +97,12 @@ e2e: wasm db-up
 # `make run DATABASE_URL=` runs without Postgres, serving only the siteswap
 # endpoints. The binary is run directly rather than through `go run`, so
 # Ctrl-C (or killing make) stops the server itself and frees the port.
-# Without the origin test, make would evaluate the default URL just to
-# parse this line.
-run: $(if $(filter file,$(origin DATABASE_URL)),db-up,$(if $(DATABASE_URL),db-up))
+# Inspect the unexpanded default so unrelated targets never invoke devdb.
+ifneq ($(value DATABASE_URL),)
+run: db-up
+endif
+
+run:
 	mkdir -p bin
 	go build -o bin/server ./cmd/server
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" GOJUGGLE_DEV="$${GOJUGGLE_DEV:-1}" exec bin/server
@@ -135,25 +153,24 @@ examples:
 db-up:
 	go run ./cmd/devdb up
 
-sqlc: $(SQLC)
+generate: sqlc ts-types mcp-generate
+generate-check: sqlc-check ts-types-check mcp-check
+
+sqlc:
 	$(SQLC) generate
 
-# Local CEL lint rules declared in sqlc.yaml. Runs fully offline against the query files
-sqlc-vet: $(SQLC)
+sqlc-vet:
 	$(SQLC) vet
 
-# Regenerates in place and asks git whether anything changed. The rm
-# catches a stale file sqlc wouldn't delete on its own (a .sql.go left
-# behind after its .sql query file is removed).
-sqlc-check: $(SQLC)
-	rm -rf internal/db/gen
-	$(SQLC) generate
-	@if [ -n "$$(git status --porcelain -- internal/db/gen)" ]; then \
-		git status --short -- internal/db/gen >&2; \
-		echo "internal/db/gen is out of date with the schema/queries." >&2; \
-		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
-		exit 1; \
-	fi
+# Generate against the same inputs in an empty tree to catch stale files too.
+sqlc-check:
+	@set -e; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	cp sqlc.yaml "$$tmp/"; \
+	mkdir -p "$$tmp/internal/db"; \
+	ln -s "$(CURDIR)/internal/db/migrations" "$(CURDIR)/internal/db/queries" "$$tmp/internal/db/"; \
+	$(SQLC) generate -f "$$tmp/sqlc.yaml"; \
+	diff -ru internal/db/gen "$$tmp/internal/db/gen"
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently
@@ -164,31 +181,19 @@ sqlc-check: $(SQLC)
 # openapi-typescript lives in its own workspace package, tools/api-types,
 # beside the typescript 6 it prints its output with (ts.factory, which
 # typescript 7 no longer exports).
-# `set -e` is what makes a failed generation fail the target: without it the
-# recipe's exit status is `rm`'s, and ts-types-check below sees an unchanged
-# schema.ts and passes.
+SCHEMA_OUT := $(CURDIR)/apps/web/src/api/schema.ts
 ts-types:
 	@set -e; \
 	tmp="$$(mktemp)"; \
 	trap 'rm -f "$$tmp"' EXIT; \
 	go run ./cmd/openapi > "$$tmp"; \
-	pnpm --filter @gojuggle/api-types exec openapi-typescript "$$tmp" -o "$(CURDIR)/apps/web/src/api/schema.ts"
+	pnpm --filter @gojuggle/api-types exec openapi-typescript "$$tmp" -o "$(SCHEMA_OUT)"
 
-# Unlike sqlc-check, this restores schema.ts either way, since the pre-push
-# hook runs it in a working tree that may hold uncommitted changes; the trap
-# also keeps a generation that dies halfway from leaving a truncated file.
 ts-types-check:
 	@set -e; \
-	tmp="$$(mktemp -d)"; \
-	cp apps/web/src/api/schema.ts "$$tmp/before.ts"; \
-	trap 'cp "$$tmp/before.ts" apps/web/src/api/schema.ts; rm -rf "$$tmp"' EXIT; \
-	$(MAKE) ts-types >/dev/null; \
-	if ! diff -u "$$tmp/before.ts" apps/web/src/api/schema.ts >"$$tmp/diff.log"; then \
-		echo "apps/web/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
-		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
-		cat "$$tmp/diff.log" >&2; \
-		exit 1; \
-	fi
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(MAKE) ts-types SCHEMA_OUT="$$tmp/schema.ts" >/dev/null; \
+	diff -u "$(SCHEMA_OUT)" "$$tmp/schema.ts"
 
 # Build the single-file interactive pattern player embedded into the Go MCP server.
 mcp-ui:
@@ -196,27 +201,20 @@ mcp-ui:
 
 # Curated OpenAPI 3.1 spec + generated MCP tool definitions (cmd/mcpgen).
 # Keeping both in sync with the server's OpenAPI routes avoids schema drift.
+MCP_OUT := internal/mcp
 mcp-generate:
 	@set -e; \
-	tmp="$$(mktemp)"; \
-	trap 'rm -f "$$tmp"' EXIT; \
+	tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
 	go run ./cmd/openapi -mcp > "$$tmp"; \
-	cp "$$tmp" internal/mcp/openapi-mcp.json; \
-	go run ./cmd/mcpgen -spec "$$tmp" -out internal/mcp/tools_gen.go
+	go run ./cmd/mcpgen -spec "$$tmp" -out "$(MCP_OUT)/tools_gen.go"; \
+	cp "$$tmp" "$(MCP_OUT)/openapi-mcp.json"
 
 mcp-check:
 	@set -e; \
-	tmp="$$(mktemp -d)"; \
-	cp internal/mcp/openapi-mcp.json "$$tmp/before.json"; \
-	cp internal/mcp/tools_gen.go "$$tmp/before.go"; \
-	trap 'cp "$$tmp/before.json" internal/mcp/openapi-mcp.json; cp "$$tmp/before.go" internal/mcp/tools_gen.go; rm -rf "$$tmp"' EXIT; \
-	$(MAKE) mcp-generate >/dev/null; \
-	if ! diff -u "$$tmp/before.json" internal/mcp/openapi-mcp.json >"$$tmp/diff.log" || ! diff -u "$$tmp/before.go" internal/mcp/tools_gen.go >>"$$tmp/diff.log"; then \
-		echo "internal/mcp/openapi-mcp.json or internal/mcp/tools_gen.go is out of date with the server's OpenAPI spec." >&2; \
-		echo "Run 'make mcp-generate' and commit the regenerated files." >&2; \
-		cat "$$tmp/diff.log" >&2; \
-		exit 1; \
-	fi
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(MAKE) mcp-generate MCP_OUT="$$tmp" >/dev/null; \
+	diff -u "$(MCP_OUT)/openapi-mcp.json" "$$tmp/openapi-mcp.json"; \
+	diff -u "$(MCP_OUT)/tools_gen.go" "$$tmp/tools_gen.go"
 
 # Docker targets
 docker-build:
