@@ -126,6 +126,10 @@ SELECT id, prop FROM tricks WHERE id = ANY (sqlc.arg(ids)::uuid[]);
 -- Brings a built-in trick's prop in line with its data.
 UPDATE tricks SET prop = sqlc.narg(prop) WHERE id = $1;
 
+-- name: NameBuiltinTrick :exec
+-- Names a built-in trick that had none. A user's publication is theirs to name.
+UPDATE tricks SET name = sqlc.arg(name) WHERE id = $1 AND name IS NULL AND published_at IS NULL;
+
 -- name: SetBuiltinTrickDescription :exec
 -- Brings a built-in trick's description in line with its data.
 UPDATE tricks SET description = sqlc.narg(description) WHERE id = $1;

@@ -57,8 +57,8 @@ func TestSeed(t *testing.T) {
 	lojProfile, err := q.GetPublicProfile(ctx, LibraryOfJugglingUsername)
 	require.NoError(t, err, "the Library of Juggling's profile is public")
 	assert.Equal(t, []string{libraryOfJugglingSite}, lojProfile.UserProfile.Links)
-	for name, owner := range map[string]dbgen.User{LibraryOfJugglingList: loj, ThreeBallSiteswapsList: system, service.CommunityBasicsList: system} {
-		minItems := map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps), service.CommunityBasicsList: len(communityStarters)}[name]
+	for name, owner := range map[string]dbgen.User{LibraryOfJugglingList: loj, ThreeBallSiteswapsList: system, service.CommunityBasicsList: system, MultiplexList: system} {
+		minItems := map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps), service.CommunityBasicsList: len(communityStarters), MultiplexList: len(must.OK(parseMultiplex())(t))}[name]
 		list, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: name})
 		require.NoError(t, err, "list %q", name)
 		assert.Equal(t, dbgen.ListVisibilityPublic, list.Visibility, "list %q visibility = %s, want public", name, list.Visibility)
@@ -128,6 +128,8 @@ func TestSeed(t *testing.T) {
 	require.NoError(t, NewSeeder(q).trivia(ctx, system.ID), "reload trivia")
 	rows, _ := q.ListTriviaByPattern(ctx, "3")
 	assert.False(t, slices.ContainsFunc(rows, func(tr dbgen.Trivia) bool { return tr.BuiltinKey.String == "test:stale" }), "the reload kept a built-in fact the data doesn't have")
+
+	checkMultiplexNaming(ctx, t, pool, q, system.ID, loj.ID)
 
 	// Unchanged data: the second run returns before touching any row.
 	before, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: ThreeBallSiteswapsList})
