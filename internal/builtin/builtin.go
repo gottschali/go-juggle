@@ -76,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "14"
+const seedVersion = "15"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -444,6 +444,17 @@ func (s *Seeder) List(
 	return nil
 }
 
+// parseLojAnimations reads the Library of Juggling tricks' animations, by slug.
+func parseLojAnimations() (map[string]service.TrickAnimation, error) {
+	var animations struct {
+		Tricks map[string]service.TrickAnimation `json:"tricks"`
+	}
+	if err := json.Unmarshal(lojAnimationJSON, &animations); err != nil {
+		return nil, fmt.Errorf("parse animations: %w", err)
+	}
+	return animations.Tricks, nil
+}
+
 // libraryOfJuggling imports data/libraryofjuggling.json as community
 // tricks with their links and reference edges, and the built-in list
 // holding them. Only factual metadata is imported: the site's
@@ -457,11 +468,9 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		return fmt.Errorf("parse data: %w", err)
 	}
 
-	var animations struct {
-		Tricks map[string]service.TrickAnimation `json:"tricks"`
-	}
-	if err := json.Unmarshal(lojAnimationJSON, &animations); err != nil {
-		return fmt.Errorf("parse animations: %w", err)
+	animations, err := parseLojAnimations()
+	if err != nil {
+		return err
 	}
 
 	// Split variants can share a tutorial URL, so those lookups also need the name.
@@ -509,7 +518,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 				return fmt.Errorf("fix siteswap of %q: %w", t.Name, err)
 			}
 		}
-		if err := s.animation(ctx, trick, animations.Tricks[t.Slug]); err != nil {
+		if err := s.animation(ctx, trick, animations[t.Slug]); err != nil {
 			return fmt.Errorf("animation of %q: %w", t.Name, err)
 		}
 		ids[t.Slug] = trick.ID
