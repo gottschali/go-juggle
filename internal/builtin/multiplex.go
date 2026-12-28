@@ -22,12 +22,15 @@ const juggleWiki = "https://juggle.fandom.com/wiki/"
 
 // multiplexPattern is one entry of the list: a Library of Juggling trick by
 // its slug, or a siteswap from an article of Juggle Wiki, with the pattern's
-// name where the wiki has one for it.
+// name where the wiki has one for it or it doubles a pattern that has one
+// (a duplex shower), and the Library of Juggling trick it moves like, whose
+// animation it gets.
 type multiplexPattern struct {
 	Slug     string `json:"slug"`
 	Siteswap string `json:"siteswap"`
 	Name     string `json:"name"`
 	Article  string `json:"article"`
+	Like     string `json:"like"`
 }
 
 // multiplexJSON is the list in order, by number of props. Left out are the
@@ -58,6 +61,10 @@ func (s *Seeder) multiplex(ctx context.Context, owner, library, community pgtype
 	}
 	if err := json.Unmarshal(libraryOfJugglingJSON, &loj); err != nil {
 		return fmt.Errorf("parse Library of Juggling: %w", err)
+	}
+	animations, err := parseLojAnimations()
+	if err != nil {
+		return err
 	}
 	bySlug := make(map[string]lojTrick, len(loj.Tricks))
 	for _, t := range loj.Tricks {
@@ -93,9 +100,19 @@ func (s *Seeder) multiplex(ctx context.Context, owner, library, community pgtype
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.Siteswap, err)
 		}
+		// A user's publication is theirs to animate.
+		if p.Like != "" && !trick.PublishedAt.Valid {
+			like, ok := animations[p.Like]
+			if !ok {
+				return fmt.Errorf("%s: no animation of %s", p.Siteswap, p.Like)
+			}
+			if err := s.animation(ctx, trick, like); err != nil {
+				return fmt.Errorf("animation of %s: %w", p.Siteswap, err)
+			}
+		}
 		list(trick)
 	}
-	return s.List(ctx, owner, MultiplexList, multiplexDescription, "Sparkle", dbgen.ListVisibilityPublic, "", ids)
+	return s.List(ctx, owner, MultiplexList, multiplexDescription, "Multiplex", dbgen.ListVisibilityPublic, "", ids)
 }
 
 // wikiTrick finds or makes the community trick of a pattern from Juggle

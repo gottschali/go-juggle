@@ -42,6 +42,7 @@ import { UsersThreeIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
 import { WatchIcon } from '@phosphor-icons/react/dist/icons/Watch'
 import { WindowsLogoIcon } from '@phosphor-icons/react/dist/icons/WindowsLogo'
 import { FirefoxIcon } from './components/FirefoxIcon'
+import { MultiplexIcon } from './components/ConceptIcons'
 import { cameraViewIcon, FrontFigureIcon, SideFigureIcon } from './components/CameraViewIcons'
 import {
   BallPropIcon,
@@ -99,6 +100,7 @@ export const listIcons: Record<string, Icon> = {
   Trophy: TrophyIcon,
   Target: TargetIcon,
   Sparkle: SparkleIcon,
+  Multiplex: MultiplexIcon,
   BookOpen: BookOpenIcon,
   NumberThree: NumberThreeIcon,
   UsersThree: UsersThreeIcon,

@@ -38,8 +38,12 @@ func TestMultiplexPatterns(t *testing.T) {
 			seen[service.CanonicalNotation(notations[p.Slug])] = true
 		}
 	}
+	animations := must.OK(parseLojAnimations())(t)
 	last := 0
 	for _, p := range patterns {
+		if p.Like != "" {
+			assert.Contains(t, animations, p.Like, p.Siteswap)
+		}
 		notation := p.Siteswap
 		if p.Slug != "" {
 			notation = notations[p.Slug]
@@ -68,6 +72,9 @@ func checkMultiplexNaming(ctx context.Context, t *testing.T, pool *pgxpool.Pool,
 		return rows[0].Trick
 	}
 	before := gattoplex()
+	burrage := must.OK(q.ListPublicTricksForPatterns(ctx, []string{"[44][22]3"}))(t)
+	require.Len(t, burrage, 1)
+	assert.NotNil(t, service.DecodeAnimation(burrage[0].Trick.Animation).Choreo, "it moves like Burke's Barrage")
 	_, err := pool.Exec(ctx, "UPDATE tricks SET name = NULL WHERE id = $1", before.ID)
 	require.NoError(t, err)
 	require.NoError(t, NewSeeder(q).multiplex(ctx, system, loj, system))
