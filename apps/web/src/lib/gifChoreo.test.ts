@@ -1,5 +1,6 @@
 import {
   buildSim,
+  choreoFromEvents,
   eventsFromChoreo,
   sampleTrack,
   simInputFromLadder,
@@ -10,7 +11,9 @@ import {
 } from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import { describe, expect, it } from 'vitest'
+import animations from '../../../../internal/builtin/data/libraryofjuggling-animation.json' with { type: 'json' }
 import { fetchLadder } from '../api/siteswap'
+import { cleanChoreo } from './animatorSettings'
 import { readJugglingGif, type GifFrame } from './gifChoreo'
 
 // Frames drawn the way Juggling Lab draws a GIF, from our own animator's
@@ -148,6 +151,16 @@ describe('reading a Juggling Lab GIF', () => {
     expect(read.offBeat).toBe(false)
     // sideways only: where the arms cross the animator moves the hands up or down
     expect(gap(read.doc, eventsFromChoreo(mills.fn, read.doc.period), [0])).toBeLessThan(3)
+  })
+
+  // two balls in one hand are drawn as one, and the throws are off the
+  // siteswap's beats: read by their order, from the hands the arms give
+  it('reads a multiplex', async () => {
+    const compressedOlas = cleanChoreo(animations.tricks['3balltricks/CompressedOlas'].choreo)!
+    const { frames, step } = await draw('[31]23', choreoFromEvents(compressedOlas), 6, 3, 0.03)
+    const read = readJugglingGif(frames, step, '[31]23')
+    expect(read.balls).toBe(3)
+    expect(read.offBeat).toBe(false)
   })
 
   it('says why when there is no juggler', () => {
