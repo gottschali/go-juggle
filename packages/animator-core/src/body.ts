@@ -1,4 +1,5 @@
 import type { Vec3 } from './types'
+import { add, dot, len, normalize, scale, sub } from './vec'
 
 // Scene coordinates are in cm: hand 0 on +x, audience on +y, z up, juggling
 // plane at y = 0. At rest the upper arm hangs down and the forearm points
@@ -162,18 +163,34 @@ export const IK_MARGIN_CM = 0.5
 export const reachOf = (body: Body) =>
   body.upperArm + body.forearm + body.shoulderReach - IK_MARGIN_CM
 
+/** How far (cm) before the arm is straight its shoulder begins to go along, so it sets off gently. */
+const REACH_EASE_CM = 4
+
+/**
+ * How much of the way down to a low target a shoulder goes along. A shoulder
+ * blade slides forward and across, but hardly down: following a hand that
+ * scoops low, the shoulders would twitch at every throw.
+ */
+const REACH_DOWN = 0.3
+
 /**
  * Where the shoulder joint is while its hand is at `target`: at rest
- * (`shoulder`), unless the target is beyond the arm, in which case the
- * shoulder moves toward it by as much as it needs, up to shoulderReach.
+ * (`shoulder`) while the arm is well bent, and as the arm runs out moved
+ * until the target is up to shoulderReach closer. It goes forward and across
+ * rather than down, so to a low target it goes a little further than that.
  */
 export function reachingShoulder(shoulder: Vec3, target: Vec3, body: Body = BODY): Vec3 {
-  const d: Vec3 = [target[0] - shoulder[0], target[1] - shoulder[1], target[2] - shoulder[2]]
-  const dist = Math.hypot(d[0], d[1], d[2])
+  const d = sub(target, shoulder)
+  const dist = len(d)
   const over = dist - (body.upperArm + body.forearm - IK_MARGIN_CM)
-  if (over <= 0 || dist === 0) return shoulder
-  const move = Math.min(over, body.shoulderReach) / dist
-  return [shoulder[0] + d[0] * move, shoulder[1] + d[1] * move, shoulder[2] + d[2] * move]
+  if (over <= -REACH_EASE_CM || dist === 0) return shoulder
+  const eased = over < REACH_EASE_CM ? (over + REACH_EASE_CM) ** 2 / (4 * REACH_EASE_CM) : over
+  const left = dist - Math.min(eased, body.shoulderReach)
+  // along a way flatter than the target's, to where the target is `left` away
+  const way = normalize([d[0], d[1], d[2] < 0 ? d[2] * REACH_DOWN : d[2]])
+  const along = dot(d, way)
+  const by = along - Math.sqrt(along * along - dist * dist + left * left)
+  return add(shoulder, scale(way, by))
 }
 
 /** The figure the animator draws and checks reach against. */

@@ -48,17 +48,30 @@ describe('reachingShoulder', () => {
   const rest = BODY.shoulders[0]
   const arm = BODY.upperArm + BODY.forearm - IK_MARGIN_CM
 
-  it('stays at rest for a target within the arm', () => {
+  it('stays at rest while the arm is well bent', () => {
     expect(reachingShoulder(rest, BODY.handHome[0])).toBe(rest)
   })
 
-  it('moves toward a far target just enough, up to shoulderReach', () => {
+  it('moves toward a far target far enough, up to shoulderReach', () => {
     const near: Vec3 = [rest[0], rest[1] + arm + 3, rest[2]]
-    const S = reachingShoulder(rest, near)
-    expect(dist(S, rest)).toBeCloseTo(3, 9)
-    expect(dist(S, near)).toBeCloseTo(arm, 9)
-
+    expect(dist(reachingShoulder(rest, near), near)).toBeLessThanOrEqual(arm)
     const far: Vec3 = [rest[0], rest[1] + arm + 100, rest[2]]
     expect(dist(reachingShoulder(rest, far), rest)).toBeCloseTo(BODY.shoulderReach, 9)
+  })
+
+  it('barely goes down to a low target, without a jolt, and still gets it in reach', () => {
+    // straight away from the shoulder, forward and 60 degrees down, a millimeter at a time
+    const way: Vec3 = [0, Math.cos(Math.PI / 3), -Math.sin(Math.PI / 3)]
+    let last = rest
+    let pace = 0
+    for (let d = arm - 15; d < arm + BODY.shoulderReach; d += 0.1) {
+      const target: Vec3 = [rest[0], rest[1] + way[1] * d, rest[2] + way[2] * d]
+      const S = reachingShoulder(rest, target)
+      expect(dist(S, target)).toBeLessThanOrEqual(arm + 1e-9)
+      expect(rest[2] - S[2]).toBeLessThanOrEqual(0.55 * dist(S, rest))
+      expect(Math.abs(dist(S, last) - pace)).toBeLessThan(0.02)
+      pace = dist(S, last)
+      last = S
+    }
   })
 })

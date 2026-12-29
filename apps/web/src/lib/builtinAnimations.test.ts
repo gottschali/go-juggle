@@ -45,7 +45,6 @@ const seeded = entries
 // D). The test fails when a listed warning clears so the exemption can be
 // removed.
 const KNOWN_WARNINGS: Record<string, ('reach' | 'collision' | 'arms')[]> = {
-  '3balltricks/ChopShower': ['arms'],
   '3balltricks/Factory': ['collision'],
   '3balltricks/FlyingDiscoDrop': ['reach', 'arms'],
   '3balltricks/Follow': ['collision'],
