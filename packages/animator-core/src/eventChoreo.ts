@@ -17,6 +17,7 @@ const cloneEvent = (e: ChoreoEvent): ChoreoEvent => ({
   emptyVia: e.emptyVia.map(cloneVec),
   ...(e.carryT && { carryT: [...e.carryT] }),
   ...(e.emptyT && { emptyT: [...e.emptyT] }),
+  ...(e.dwell !== undefined && { dwell: e.dwell }),
   ...(e.catchPose && { catchPose: e.catchPose }),
   ...(e.throwPose && { throwPose: e.throwPose }),
 })

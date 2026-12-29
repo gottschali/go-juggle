@@ -27,9 +27,9 @@ const VOICES: Record<PropType, (ToneOptions & { ratio: number })[]> = {
   ],
   // a block of wood: short, with the high partials of a bar
   club: [
-    { ratio: 0.75, type: 'triangle', durationMs: 75, gain: 0.24 },
-    { ratio: 2.07, type: 'square', durationMs: 28, gain: 0.05 },
-    { ratio: 4.05, type: 'sine', durationMs: 18, gain: 0.05 },
+    { ratio: 0.75, type: 'triangle', durationMs: 120, gain: 0.46 },
+    { ratio: 2.07, type: 'square', durationMs: 45, gain: 0.085 },
+    { ratio: 4.05, type: 'sine', durationMs: 30, gain: 0.075 },
   ],
   // a bell that rings on
   ring: [
@@ -59,10 +59,12 @@ const steps = (n: number) => {
  * voice per hand, in the sound of the prop, higher for a higher throw.
  */
 export function tonesOf({ hand, height, prop, turns = 1, pose, reversed }: ThrowSound): Tone[] {
-  const pitch = HAND_HZ[hand % 2] * steps(Math.round(height - 3 + (turns - 1)))
+  const extra = prop === 'club' ? Math.max(0, turns - 1) : 0
+  const pitch = HAND_HZ[hand % 2] * steps(Math.round(height - 3 + (turns - 1) + 2 * extra))
   return VOICES[prop].map(({ ratio, ...tone }) => ({
     ...tone,
     frequency: pitch * ratio,
+    durationMs: tone.durationMs! / (1 + extra * 0.5),
     glide: GLIDES[pose ?? 'normal'],
     swell: reversed ?? false,
   }))

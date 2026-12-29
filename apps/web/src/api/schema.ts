@@ -3774,6 +3774,11 @@ export interface components {
              * @enum {string}
              */
             catchPose?: "normal" | "claw" | "penguin" | "inverted";
+            /**
+             * Format: double
+             * @description How long before its throw the hand catches here, in beats; left out, the animation's dwell
+             */
+            dwell?: number;
             /** @description When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them */
             emptyT?: number[] | null;
             /** @description Points the hand passes empty, from the throw to its next catch */

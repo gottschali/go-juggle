@@ -19,6 +19,14 @@ describe('tonesOf', () => {
     expect(turns).toEqual([...turns].sort((a, b) => a - b))
   })
 
+  it('shortens the club hit with each extra turn', () => {
+    const [single, double, triple] = [1, 2, 3].map(
+      (turns) => tonesOf({ ...ball, prop: 'club', turns })[0].durationMs!,
+    )
+    expect(double).toBeLessThan(single)
+    expect(triple).toBeLessThan(double)
+  })
+
   it('bends with the hand, and is played backwards for a reversed throw', () => {
     expect(tonesOf(ball)[0]).toMatchObject({ glide: 1, swell: false })
     expect(tonesOf({ ...ball, pose: 'claw' })[0].glide).toBeLessThan(1)

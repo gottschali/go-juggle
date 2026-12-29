@@ -246,14 +246,14 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 			OwnerID: owner, Name: name,
 		}))(t, "%s", name)
 	}
-	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick(system.ID, "Mills Mess").Animation))
+	assert.Equal(t, &service.TrickAnimation{Preset: new("bostonmess")}, service.DecodeAnimation(trick(system.ID, "Boston Mess").Animation))
 	assert.Nil(t, trick(system.ID, "Cascade").Animation, "the cascade is the animator's default")
 
-	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "cascade"}' WHERE name = 'Mills Mess'`))(t)
+	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "cascade"}' WHERE name = 'Boston Mess'`))(t)
 	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "windmill"}' WHERE name = 'Cascade'`))(t)
 	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
 	require.NoError(t, Seed(ctx, pool, q), "second Seed")
-	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick(system.ID, "Mills Mess").Animation))
+	assert.Equal(t, &service.TrickAnimation{Preset: new("bostonmess")}, service.DecodeAnimation(trick(system.ID, "Boston Mess").Animation))
 	assert.Nil(t, trick(system.ID, "Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
 
 	tricks := service.NewTrickService(q, pool)

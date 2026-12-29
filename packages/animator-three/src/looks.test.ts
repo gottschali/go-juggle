@@ -7,7 +7,7 @@ import {
 } from '@gojuggle/animator-core'
 import { expect, it } from 'vitest'
 import { CASCADE_3 } from '../../animator-core/src/testInputs'
-import { looksOf, popScale } from './looks'
+import { looksOf, blendAt } from './looks'
 import type { Act, PropStyle } from './types'
 
 const spec = specFromChoreo(
@@ -36,8 +36,8 @@ it('changes a prop into another at the top of its first throw in the act', () =>
   ])
   expect([ball.type, club.type]).toEqual(['ball', 'club'])
   expect(club.from).toBeCloseTo((7 + (10 - 1.3)) / 2)
-  expect(popScale([ball, club], club.from)).toBeLessThan(0.2)
-  expect(popScale([ball, club], club.from + 1)).toBe(1)
+  expect(blendAt([ball, club], club.from)?.mix).toBeCloseTo(0.5)
+  expect(blendAt([ball, club], club.from + 1)).toBeNull()
 })
 
 it('throws a club that half turns left the wrong way round once more before the next spin', () => {

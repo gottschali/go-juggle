@@ -53,18 +53,19 @@ class Canvas {
   }
 }
 
-/** The elbow of an arm from shoulder s to hand h, bent down and out. */
-function elbow(s: Px, h: Px, out: number): Px {
-  const len = 31 * PX_PER_CM
-  const d = Math.hypot(h[0] - s[0], h[1] - s[1])
-  const m: Px = [(s[0] + h[0]) / 2, (s[1] + h[1]) / 2]
-  if (d >= 2 * len) return m
-  const k = Math.sqrt(len * len - (d / 2) ** 2) / d
-  // the perpendicular's two ends: the one out to the arm's side, and lower
-  const c1: Px = [m[0] - (h[1] - s[1]) * k, m[1] + (h[0] - s[0]) * k]
-  const c2: Px = [m[0] + (h[1] - s[1]) * k, m[1] - (h[0] - s[0]) * k]
-  const score = (c: Px) => out * (c[0] - MIDDLE) + c[1]
-  return score(c1) > score(c2) ? c1 : c2
+/** The elbow Juggling Lab draws (Juggler.java): arms of 41 and 41 cm, the hands 30 cm in front. */
+function elbow(s: Px, h: Px): Px {
+  const dx = h[0] - s[0]
+  const down = h[1] - s[1]
+  const front = 30 * PX_PER_CM
+  const reach = Math.hypot(dx, down, front)
+  const arm = 41 * PX_PER_CM
+  if (reach >= 2 * arm) return [(s[0] + h[0]) / 2, (s[1] + h[1]) / 2]
+  // the elbow is out from the arm's middle, in the upright plane of the arm
+  const bend = Math.sqrt(arm * arm - (reach / 2) ** 2)
+  const slope = Math.asin(down / reach)
+  const level = 0.5 - (bend * Math.tan(slope)) / reach
+  return [s[0] + dx * level, s[1] + down / 2 + bend * Math.cos(slope)]
 }
 
 /**
@@ -100,7 +101,7 @@ async function draw(pattern: string, choreo: ChoreoFn, period: number, tempo: nu
     for (const hand of [0, 1]) {
       const hp = toPx(sampleTrack(sim.handSegs[hand], t, beatDur))
       const s = shoulders[hand]
-      const e = elbow(s, hp, hand === 0 ? -1 : 1)
+      const e = elbow(s, hp)
       c.line(s, e)
       c.line(e, hp)
     }

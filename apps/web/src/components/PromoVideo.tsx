@@ -23,6 +23,7 @@ export default function PromoVideo() {
   const stage = useRef<HTMLDivElement>(null)
   const { ref: room, width, height } = useElementSize()
   const scene = useRef<AnimatorThreeHandle>(null)
+  const [ready, setReady] = useState(false)
   const [light, setLight] = useState(true)
   const [shape, setShape] = useState<Shape>('portrait')
   const [sound, setSound] = useState(true)
@@ -41,11 +42,8 @@ export default function PromoVideo() {
     stopRecording.current = null
     setState('stopped')
   }
-  // beats played of the loop the last scene ends in
-  const looped = useRef(0)
   const onBeat = (beat: number) => {
     if (!run) return
-    if (beat >= 0 && ++looped.current > run.end) return stop()
     setNow(
       Math.max(
         0,
@@ -68,6 +66,13 @@ export default function PromoVideo() {
       layers: { props: true, hands: true, traces: false, body: true },
       prop: { type: 'ball', colors: animatorPropColors, overrides: {} },
       acts: run?.acts,
+      ending: run?.ending,
+      onEnded: stop,
+      onEnding: () => setNow(PLAYBOOK.length),
+      onFigureReady: (ok) => {
+        if (ok) setReady(true)
+        else setError('Could not load the juggler.')
+      },
       palette: animatorPalette,
       overlay: false,
       background: promoBackgrounds[light ? 'light' : 'dark'],
@@ -91,25 +96,27 @@ export default function PromoVideo() {
 
   useEffect(() => {
     let gone = false
-    buildRun(PLAYBOOK.slice(from)).then(
+    buildRun(PLAYBOOK).then(
       (r) => !gone && setRun(r),
       (e: unknown) => !gone && setError(String(e)),
     )
     return () => {
       gone = true
     }
-  }, [from])
+  }, [])
   useEffect(() => {
     if (!run) return
     scene.current?.setSim(run.sim)
-    scene.current?.playStart()
   }, [run])
+  const cue = from === 0 ? undefined : (run?.acts[from]?.beat ?? run?.ending.beat)
+  useEffect(() => {
+    if (run) scene.current?.playStart(cue)
+  }, [run, cue])
 
   const start = (as: 'playing' | 'recording') => {
     resumeAudio()
-    looped.current = 0
-    setNow(0)
-    scene.current?.playStart()
+    setNow(from)
+    scene.current?.playStart(cue)
     if (as === 'recording') {
       stopRecording.current = recordCanvas(scene.current?.getCanvas(), 'go-juggle-promo', {
         fps: 60,
@@ -125,7 +132,8 @@ export default function PromoVideo() {
   const [w, h] = SIZES[shape].map((n) => n / Math.min(window.devicePixelRatio, 2))
   const scale = Math.min(width / w, height / h) || 0
   const busy = state !== 'stopped'
-  const seconds = run?.secondsAt(speed)
+  const times = run?.secondsAt(speed)
+  const seconds = times?.map((t) => t - times![from])
   return (
     <Group
       h="calc(100dvh - var(--app-shell-header-height, 0px) - 2 * var(--app-shell-padding, 0px))"
@@ -164,13 +172,17 @@ export default function PromoVideo() {
             </Button>
           ) : (
             <>
-              <Button leftSection={<PlayIcon />} disabled={!run} onClick={() => start('playing')}>
+              <Button
+                leftSection={<PlayIcon />}
+                disabled={!run || !ready}
+                onClick={() => start('playing')}
+              >
                 Play
               </Button>
               <Button
                 leftSection={<RecordIcon />}
                 variant="default"
-                disabled={!run}
+                disabled={!run || !ready}
                 onClick={() => start('recording')}
               >
                 Record
@@ -218,21 +230,23 @@ export default function PromoVideo() {
         <Text size="sm" c="dimmed">
           Starts from the scene you pick{seconds && `, ${clockTime(seconds.at(-1)!)} long`}
         </Text>
-        {PLAYBOOK.map(({ label, pattern }, i) => (
-          <NavLink
-            key={i}
-            data-scene={i}
-            component="button"
-            disabled={busy && i !== from + now}
-            active={i === (busy ? from + now : from)}
-            label={label}
-            description={pattern}
-            rightSection={
-              seconds && i >= from ? <Text size="xs">{clockTime(seconds[i - from])}</Text> : null
-            }
-            onClick={() => !busy && setFrom(i)}
-          />
-        ))}
+        {[...PLAYBOOK, { label: 'Ending', pattern: 'Drop and catch' }].map(
+          ({ label, pattern }, i) => (
+            <NavLink
+              key={i}
+              data-scene={i}
+              component="button"
+              disabled={busy}
+              active={i === (busy ? now : from)}
+              label={label}
+              description={pattern}
+              rightSection={
+                seconds && i >= from ? <Text size="xs">{clockTime(seconds[i])}</Text> : null
+              }
+              onClick={() => !busy && setFrom(i)}
+            />
+          ),
+        )}
       </Box>
     </Group>
   )

@@ -27,6 +27,16 @@ const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {
   }
 }
 
+it('scoops up into the first throws even without an incoming flight', () => {
+  const spec = specFromChoreo(CASCADE_3, (hand) => ({ ...cascadeChoreo(hand, 0), carryVia: [] }), 2)
+  const { sim } = buildSim(CASCADE_3, { tempo: 4, dwellBeats: 1.3, spec })
+  for (const hand of sim.handSegs) {
+    const { t0, t1 } = hand[0]
+    const z = (t: number) => sampleTrack(hand, t, 0.25)[2]
+    expect(z((t0 + t1) / 2)).toBeLessThan(Math.min(z(t0), z(t1)) - 4)
+  }
+})
+
 describe('buildSim + sampleTrack (531, cascade-shaped choreo)', () => {
   const { sim } = buildSim(P531, {
     dwellBeats: 1.3,

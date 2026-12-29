@@ -187,15 +187,22 @@ const ARM_CROSS_NEED_CM = ARM_CLEARANCE_CM
 /** Samples a sim beat when finding where the arms cross. */
 const CROSS_SAMPLES_PER_BEAT = 20
 
+/**
+ * How far (cm) one hand must be in front of the other, on average while the
+ * arms are crossed, for its arm to be the one on top.
+ */
+const IN_FRONT_CM = 8
+
 /** How far (cm) the hands must be past each other to count as crossed: more than rounding. */
 const CROSSED_CM = 1e-6
 
 /**
  * Over and under, from the hands' paths as the choreography has them: the
  * arms are crossed while the right hand is left of the left one, and the
- * hand that threw last when they cross, reaching across, takes its arm over
- * the other (as in a Mills mess, where the arms take turns); if both threw
- * last together, the right goes over. A throw at the moment they cross
+ * hand the choreography has clearly in front takes its arm over the other;
+ * where neither is, the one that threw last when they cross, reaching across
+ * (as in a Mills mess, where the arms take turns); if both threw last
+ * together, the right goes over. A throw at the moment they cross
  * counts. Returns, for a hand and a sim beat, how far its arm is over (up to
  * 1) or under (down to -1): as far as the arms need, the closer they come as
  * the choreography has them (ARM_CROSS_NEED_CM); null if the arms never
@@ -226,6 +233,21 @@ function armCrossing(
     for (const b of beats) if (b <= t + 0.5 / CROSS_SAMPLES_PER_BEAT) last = Math.max(last, b)
     return last
   }
+  // how far the right hand is past the left, and in front of it
+  const apart = Array.from({ length: n }, (_, i) => {
+    const t = timeOf(i)
+    const beatDur = beatDurAt(t)
+    const [r, l] = [0, 1].map((h) => sampleTrack(handSegs[h], t, beatDur))
+    return { past: l[0] - r[0], ahead: r[1] - l[1] }
+  })
+  // the arm in front while they are crossed from sample i on, 0 where neither clearly is
+  const inFront = (i: number) => {
+    let sum = 0
+    let j = i
+    for (; j < n && apart[j].past > CROSSED_CM; j++) sum += apart[j].ahead
+    const mean = sum / (j - i)
+    return Math.abs(mean) < IN_FRONT_CM ? 0 : Math.sign(mean)
+  }
   let crossed = false
   let over = 0
   // what the events asked for when `over` was decided
@@ -243,9 +265,7 @@ function armCrossing(
       if (over !== 0) over = -over
       top = -top
     }
-    const beatDur = beatDurAt(t)
-    const past = sampleTrack(handSegs[1], t, beatDur)[0] - sampleTrack(handSegs[0], t, beatDur)[0]
-    if (past <= CROSSED_CM) {
+    if (apart[i].past <= CROSSED_CM) {
       over = 0
       continue
     }
@@ -257,14 +277,14 @@ function armCrossing(
     // at each throw); otherwise the arm on top stays there.
     if (over === 0 || ((pr || pl) && `${pr}|${pl}` !== asked)) {
       asked = `${pr}|${pl}`
-      // as the events ask (an elbow rule: a crossunder goes under), else
-      // the hand that threw last goes over
+      // as the events ask (an elbow rule: a crossunder goes under), else the
+      // hand the choreography has in front, else the one that threw last
       if (pr === 'over' || pl === 'under') over = 1
       else if (pr === 'under' || pl === 'over') over = -1
       else if (over === 0 && switched && top !== 0) over = top
       else if (over === 0) {
         const [right, left] = throwBeats.map((beats) => lastThrow(beats, t))
-        over = left > right ? -1 : 1
+        over = inFront(i) || (left > right ? -1 : 1)
       }
     }
     top = over
@@ -842,8 +862,10 @@ function buildSimOnce(
       const way = wayOf(here.thr, c.emptyVia, c.emptyT, next.cat, [here.rt, next.rc])
       const done = (w: Way) => uncrossed(e.hand, e.beat, e2.beat - e2.dwell, w)
       if (styleOf(leadOf(e2)).catch !== 'claw' || holdsFrom(e)) return done(way)
-      const seconds = (e2.beat - e2.dwell - e.beat) * beatDurAt(e.beat)
       const last = way.pts.length - 1
+      // from its last point on, which a movement may have close before the catch
+      const left = 1 - (way.times?.[last - 1] ?? 0)
+      const seconds = left * (e2.beat - e2.dwell - e.beat) * beatDurAt(e.beat)
       return done(insertPoint(way, last, clawApex(way.pts[last - 1], next.cat, seconds)))
     }
 
@@ -978,7 +1000,13 @@ function buildSimOnce(
         // speed, so their flights join with a change of velocity.
         const carries = e.throws.map((t) => carryByThrow.get(`${t.prop}|${e.beat}`))
         const lead = carries.find((seg) => seg !== undefined)
-        const [flightIn, flightOut] = [lead?.flightIn, lead?.flightOut]
+        // A prop waiting in the opening pile has no preceding carry on its
+        // track. Match its launch velocity too, so the hand scoops up into
+        // the first release instead of sliding straight across.
+        const first = !lead ? ballSegs[e.throws[0].prop][0] : undefined
+        const flightOut =
+          lead?.flightOut ?? (first?.kind === 'flight' && first.t0 === e.beat ? first : undefined)
+        const flightIn = lead?.flightIn
         for (const seg of carries) {
           if (seg) [seg.flightIn, seg.flightOut] = [flightIn, flightOut]
         }

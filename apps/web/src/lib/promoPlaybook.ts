@@ -1,6 +1,7 @@
 import {
   buildSim,
   dwellPctToBeats,
+  eventsFromChoreo,
   joinRoutine,
   PROP_SPINS,
   simInputFromLadder,
@@ -11,13 +12,13 @@ import {
   type Sim,
 } from '@gojuggle/animator-core'
 import { specFor } from '@gojuggle/animator-presets'
-import type { Act } from '@gojuggle/animator-three'
+import { endingOf, type Ending, type Act } from '@gojuggle/animator-three'
 import { callGo } from '@gojuggle/siteswap-core'
 import animations from '../../../../internal/builtin/data/libraryofjuggling-animation.json' with { type: 'json' }
 import { fetchLadder } from '../api/siteswap'
 import type { TrickAnimation } from '../api/types'
 import { animatorPropColors } from '../colors'
-import { type AnimatorSettings, fromTrickAnimation, movementOf } from './animatorSettings'
+import { type AnimatorSettings, fromTrickAnimation, motionSettingsOf } from './animatorSettings'
 import type { ThrowSound } from './propSounds'
 
 /** One scene of the promotion video: a pattern, how it is juggled, and with what. */
@@ -39,7 +40,21 @@ const { club, ring } = PROP_SPINS
 const clubs = { prop: 'club' } as const
 const rings = { prop: 'ring' } as const
 
-/** The playbook, in order. The last scene goes on until the recording stops. */
+// Separate the throws into Chops in depth, and widen the columns as
+// more props arrive. Coordinates are centimetres relative to the juggler.
+function scoop(release: number, catchX: number, depth = 0) {
+  return eventsFromChoreo((hand) => {
+    const side = hand === 0 ? 1 : -1
+    return {
+      thr: [side * release, depth, 100],
+      cat: [side * catchX, 0, 100],
+      carryVia: [],
+      emptyVia: [[side * 22, 0, 108]],
+    }
+  }, 2)
+}
+
+/** The playbook, in order. The last scene releases its props after its specified number of beats. */
 export const PLAYBOOK: PromoScene[] = [
   { label: 'Cascade', colors: [0], pattern: '3', beats: 6 },
   {
@@ -47,7 +62,7 @@ export const PLAYBOOK: PromoScene[] = [
     camera: { turn: 25, tilt: 8 },
     pattern: '3',
     beats: 6,
-    settings: { modifiers: ['claw'] },
+    settings: { modifiers: ['claw'], choreo: scoop(7, 33, -12) },
   },
   { label: 'Chops', camera: { turn: -20 }, pattern: '3', beats: 6, trick: '3balltricks/Chops' },
   { label: 'Cascade', pattern: '3', beats: 3 },
@@ -56,11 +71,13 @@ export const PLAYBOOK: PromoScene[] = [
     colors: [0, 1, 2],
     traces: true,
     pattern: '3',
-    beats: 9,
+    beats: 10,
     trick: '3balltricks/MillsMess',
   },
   {
     label: 'Reverse Mills Mess',
+    // Keep the right arm underneath as the crossing reverses.
+    settings: { rules: [{ select: { hand: 0 }, ops: [{ op: 'elbow', elbow: 'under' }] }] },
     camera: { turn: -25, drift: 50 },
     pattern: '3',
     beats: 6,
@@ -129,9 +146,16 @@ export const PLAYBOOK: PromoScene[] = [
     settings: { ...rings, spin: ring.pancake },
   },
   { label: 'Cascade', colors: [0, 1, 2], pattern: '3', beats: 3 },
-  { label: 'Yo-Yo', pattern: '(4,2)', beats: 8, trick: '3balltricks/Yo-Yo' },
+  { label: 'Yo-Yo', pattern: '(4,2)', beats: 8, settings: { preset: 'yoyo' } },
   { label: 'Oy-Oy', pattern: '(4,2)', beats: 8, trick: '3balltricks/Oy-Oy' },
-  { label: 'Box', traces: true, pattern: '(4,2x)(2x,4)', beats: 8, trick: '3balltricks/Box' },
+  {
+    label: 'Box',
+    camera: { eyes: true },
+    traces: true,
+    pattern: '(4,2x)(2x,4)',
+    beats: 16,
+    trick: '3balltricks/Box',
+  },
   {
     label: 'Broken Box',
     camera: { turn: -20 },
@@ -147,21 +171,20 @@ export const PLAYBOOK: PromoScene[] = [
     beats: 10,
     trick: '3balltricks/InvertedBox',
   },
-  {
-    label: 'Grace',
-    camera: { turn: -20, drift: 40 },
-    pattern: '3[31]2',
-    beats: 9,
-    trick: '3balltricks/Grace',
-  },
   { label: 'Gattoplex', colors: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11], pattern: '[54]24', beats: 6 },
-  { label: 'Split duplex', camera: { turn: 20, tilt: 10 }, pattern: '([44x],[44x])', beats: 8 },
+  {
+    label: 'Split duplex',
+    camera: { turn: 20, tilt: 10 },
+    pattern: '([44x],[44x])',
+    beats: 8,
+    settings: { choreo: scoop(16, 34) },
+  },
   {
     label: '10 teapots, penguin catches',
     camera: { turn: -40, drift: 60 },
     pattern: 'a',
-    beats: 32,
-    settings: { prop: 'teapot', modifiers: ['penguin'], tempo: 6.5 },
+    beats: 16,
+    settings: { prop: 'teapot', choreo: scoop(3, 42), modifiers: ['penguin'], tempo: 6.5 },
   },
 ]
 
@@ -186,7 +209,7 @@ export async function joinScenes(scenes: PromoScene[]): Promise<Routine> {
       const input = simInputFromLadder(ladders[i])
       return {
         period: input.period,
-        spec: specFor(input, { choreo: movementOf(s), rules: s.rules }),
+        spec: specFor(input, motionSettingsOf(s)),
         dwellBeats: dwellPctToBeats(s.dwellPct),
         tempo: s.tempo,
       }
@@ -201,8 +224,8 @@ export interface PromoRun {
   acts: Act[]
   /** When each scene begins, in seconds from the start of the run played at a speed, and when the last one ends. */
   secondsAt(speed: number): number[]
-  /** The beat of the sim the last scene ends on, counted on through its loop. */
-  end: number
+  /** The final release and return to the opening pose. */
+  ending: Ending
   /** What is heard on a beat. */
   soundsOn(beat: number): ThrowSound[]
 }
@@ -211,6 +234,7 @@ const mod = (a: number, n: number) => ((a % n) + n) % n
 
 export async function buildRun(scenes: PromoScene[]): Promise<PromoRun> {
   const { input, opts, starts, ends } = await joinScenes(scenes)
+  if (opts.spec.problems.length) throw new Error(opts.spec.problems.join(', '))
   const { sim } = buildSim(input, { ...opts, minBeats: 0 })
   const settings = scenes.map(settingsOf)
 
@@ -235,6 +259,7 @@ export async function buildRun(scenes: PromoScene[]): Promise<PromoRun> {
   })
 
   const end = starts[starts.length - 1] + scenes[scenes.length - 1].beats
+  const ending = endingOf(sim, end, 1 / opts.tempo)
   const clock = startClock(sim)
   const STEP = 1 / 20
   const secondsTo = (beat: number) => {
@@ -244,13 +269,14 @@ export async function buildRun(scenes: PromoScene[]): Promise<PromoRun> {
     return s
   }
   const played = [...starts.slice(1), end].map(secondsTo)
+  played.push(played.at(-1)! + ending.over)
 
   return {
     sim,
     tempo: opts.tempo,
     acts,
     secondsAt: (speed) => [0, ...played.map((s) => clock.wait + s / speed)],
-    end,
+    ending,
     soundsOn(beat) {
       const { spin, prop, modifiers } =
         settings[

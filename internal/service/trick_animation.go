@@ -51,12 +51,13 @@ func validateChoreo(c Choreo) error {
 			ok := point(s.Thr) && point(s.Cat) && len(s.CarryVia) <= 8 && len(s.EmptyVia) <= 8 &&
 				!slices.ContainsFunc(s.CarryVia, func(p []float64) bool { return !point(p) }) &&
 				!slices.ContainsFunc(s.EmptyVia, func(p []float64) bool { return !point(p) })
-			ok = ok && viaTimes(s.CarryT, len(s.CarryVia)) && viaTimes(s.EmptyT, len(s.EmptyVia))
+			ok = ok && viaTimes(s.CarryT, len(s.CarryVia)) && viaTimes(s.EmptyT, len(s.EmptyVia)) &&
+				(s.Dwell == nil || (*s.Dwell > 0 && *s.Dwell <= 8))
 			for _, pose := range []*string{s.CatchPose, s.ThrowPose} {
 				ok = ok && (pose == nil || slices.Contains(handStyles, *pose))
 			}
 			if !ok {
-				return fmt.Errorf("%w: choreography hand %d slot %d is not x y z points within %d cm, rising times and poses", ErrInvalidAnimation, hand, i, maxChoreoCm)
+				return fmt.Errorf("%w: choreography hand %d slot %d is not x y z points within %d cm, rising times, a dwell and poses", ErrInvalidAnimation, hand, i, maxChoreoCm)
 			}
 		}
 	}

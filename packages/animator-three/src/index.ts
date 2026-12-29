@@ -23,3 +23,4 @@ export type {
   CameraView,
   CameraFrame,
 } from './types'
+export { endingOf, type Ending } from './ending'

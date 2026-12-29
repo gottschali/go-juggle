@@ -1142,6 +1142,7 @@ export function movementOfDoc(doc: ChoreoDoc, library: Library): EventChoreo {
           mirrorX(r.stateAt(ctx.next!).cat.v, hand),
           e.emptyT,
         ),
+        ...(e.dwell !== undefined && { dwell: e.dwell }),
         ...(e.catchPose !== 'normal' && { catchPose: e.catchPose }),
         ...(e.throwPose !== 'normal' && { throwPose: e.throwPose }),
       }
@@ -1177,7 +1178,11 @@ export function rulesFromEvents(doc: EventChoreo): Rule[] {
         {
           select,
           at: 'catch',
-          ops: [{ op: 'place', v: m(e.cat) }, ...(e.catchPose ? [pose(e.catchPose)] : [])],
+          ops: [
+            { op: 'place', v: m(e.cat) },
+            ...(e.catchPose ? [pose(e.catchPose)] : []),
+            ...(e.dwell === undefined ? [] : [{ op: 'dwell', beats: e.dwell } as const]),
+          ],
         },
         {
           select,

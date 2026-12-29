@@ -108,7 +108,7 @@ func NewRoutine(steps []RoutineStep) (*Routine, error) {
 			r.Parts = append(r.Parts, part)
 			break
 		}
-		if part.Start+steps[i].Beats > maxRoutineBeats {
+		if steps[i].Beats > maxRoutineBeats-part.Start {
 			return nil, fmt.Errorf("a routine is at most %d beats", maxRoutineBeats)
 		}
 		next := patterns[i+1]
@@ -257,8 +257,7 @@ func rhythmCost(beats []int) int {
 // left: the cheapest assignment is the join. Stopping and entering later
 // costs as well, so a join is no longer than it is worth.
 func (r *Routine) join(p, next *pattern, part RoutinePart, after int, air landings) (*joint, error) {
-	added := next.props() - p.props()
-	if added < 0 {
+	if next.props() < p.props() {
 		return nil, errors.New("the next pattern has fewer props")
 	}
 	var best *joint
@@ -276,7 +275,7 @@ func (r *Routine) join(p, next *pattern, part RoutinePart, after int, air landin
 		}
 		for wait := 0; wait <= maxLanding(air, cut)+1+next.step; wait++ {
 			for phase := 0; phase < next.span(); phase += next.step {
-				j := jointAt(next, cut, cut+wait, phase, added, lastThrows, air)
+				j := jointAt(next, cut, cut+wait, phase, lastThrows, air)
 				if j == nil {
 					continue
 				}
@@ -303,7 +302,7 @@ func (l landings) clone() landings {
 
 // jointAt is the cheapest joint for one beat to stop at, one to enter next
 // at and one phase of it; nil where the props in the air don't allow it.
-func jointAt(next *pattern, cut, enter, phase, added int, lastThrows [2]int, air landings) *joint {
+func jointAt(next *pattern, cut, enter, phase int, lastThrows [2]int, air landings) *joint {
 	needed := map[[2]int]int{}
 	for _, a := range next.state(phase) {
 		th := next.throwAt(a.from)
@@ -342,13 +341,12 @@ func jointAt(next *pattern, cut, enter, phase, added int, lastThrows [2]int, air
 	bySite := func(a, b [2]int) int { return cmp.Or(cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1])) }
 	slices.SortFunc(from, bySite)
 	slices.SortFunc(to, bySite)
-	cost := make([][]int, len(from)+added)
+	props := next.props()
+	cost := make([][]int, len(from))
 	for i := range cost {
 		cost[i] = make([]int, len(to))
 		for k := range to {
-			if i < len(from) { // else a prop thrown in, which can come down anywhere
-				cost[i][k] = moveCost(move{from[i], to[k]}, next.props())
-			}
+			cost[i][k] = moveCost(move{from[i], to[k]}, props)
 		}
 	}
 	columns, total := graph.MinCostAssignment(cost)
@@ -356,10 +354,14 @@ func jointAt(next *pattern, cut, enter, phase, added int, lastThrows [2]int, air
 		return nil
 	}
 	j := &joint{cut: cut, enter: enter, phase: phase, cost: total + rhythmCost(beats[0]) + rhythmCost(beats[1])}
+	// New props can arrive anywhere, so only assign the ones already in play.
+	used := make([]bool, len(to))
 	for i, k := range columns {
-		if i < len(from) {
-			j.moves = append(j.moves, move{from[i], to[k]})
-		} else {
+		j.moves = append(j.moves, move{from[i], to[k]})
+		used[k] = true
+	}
+	for k := range to {
+		if !used[k] {
 			j.arrivals = append(j.arrivals, to[k])
 		}
 	}

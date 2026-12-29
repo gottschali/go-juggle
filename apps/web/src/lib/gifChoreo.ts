@@ -7,13 +7,14 @@ import {
   type JmlHand,
   type JmlPattern,
   type JmlTransition,
+  type SiteswapSlots,
 } from '@gojuggle/jif-io'
 
 // Recover hand motion from front-view Juggling Lab GIFs. A held disc marks
-// the hand. Gravity identifies flights, and the shoulder outlines and
-// siteswap identify the hand. Feed the resulting events to jmlToChoreo for
-// beat alignment. The view gives no depth, and the animator supplies
-// empty-hand paths.
+// the hand. Gravity identifies flights. The arms, drawn as Juggling Lab bends
+// them, and the siteswap identify the hand, and the arms alone show the empty
+// hand's way. Feed the resulting events to jmlToChoreo for beat alignment.
+// The view gives no depth.
 
 /** One frame's pixels, RGBA, as a canvas's getImageData gives them. */
 export interface GifFrame {
@@ -40,6 +41,10 @@ export interface GifImport {
 // either side of the middle and this far above the hands' rest height.
 const SHOULDER_HALF_WIDTH_CM = 23
 const SHOULDER_ABOVE_HANDS_CM = 40
+// The upper arm and the forearm, each this long, and the hands this far in
+// front of the shoulders.
+const ARM_CM = 41
+const HANDS_IN_FRONT_CM = 30
 const G_CM_S2 = 980
 // Mean misfit per throw, in beats squared, above which the throws are off the beat (jmlImport's).
 const OFF_BEAT_MISFIT = 0.3
@@ -196,57 +201,108 @@ function readFigure(frames: GifFrame[]): Figure {
   throw new Error('no juggler in the GIF: no torso found')
 }
 
-/** Where an elbow may be in a frame: its dark pixels that move, a few hundred at most. */
-function elbowsOf(f: GifFrame, fig: Figure): Px[] {
-  const out: Px[] = []
-  for (let p = 0; p < f.width * f.height; p++)
-    if (!fig.still[p] && isDark(f.data, 4 * p)) out.push([p % f.width, Math.floor(p / f.width)])
-  const stride = Math.max(1, Math.ceil(out.length / 300))
-  return out.filter((_, i) => i % stride === 0)
+/**
+ * Where Juggling Lab draws the elbow of the arm from `shoulder` to `hand`:
+ * straight down from the arm's line, as far as its length bends it.
+ */
+function elbowOf(shoulder: Px, hand: Px, pxPerCm: number): Px {
+  const dx = (hand[0] - shoulder[0]) / pxPerCm
+  const up = (shoulder[1] - hand[1]) / pxPerCm
+  const reach = Math.hypot(dx, up, HANDS_IN_FRONT_CM)
+  // out of reach, the arm is one straight line
+  if (reach >= 2 * ARM_CM) return [(shoulder[0] + hand[0]) / 2, (shoulder[1] + hand[1]) / 2]
+  const bend = Math.sqrt(ARM_CM ** 2 - (reach / 2) ** 2)
+  const level = Math.hypot(dx, HANDS_IN_FRONT_CM)
+  const along = 0.5 + (bend * up) / (reach * level)
+  const drop = (bend * level) / reach
+  return [shoulder[0] + dx * along * pxPerCm, shoulder[1] - up * 0.5 * pxPerCm + drop * pxPerCm]
 }
 
 /**
- * How well an arm from `shoulder` reaches `hand` in a frame: the best
- * share of dark pixels along shoulder - elbow - hand over the elbows the
- * frame may have, the stretch inside the ball left out.
+ * How much of the arm from `shoulder` to `hand` is drawn in a frame: the
+ * share of dark pixels along it, what a ball covers left out.
  */
-function armReach(f: GifFrame, elbows: Px[], shoulder: Px, hand: Px): number {
+function armReach(f: GifFrame, shoulder: Px, hand: Px, pxPerCm: number): number {
   const { width: w, height: h, data } = f
   const darkNear = (x: number, y: number) => {
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
-        const nx = Math.round(x) + dx
-        const ny = Math.round(y) + dy
+        const nx = x + dx
+        const ny = y + dy
         if (nx >= 0 && ny >= 0 && nx < w && ny < h && isDark(data, 4 * (ny * w + nx))) return true
       }
     return false
   }
-  const inProp = (x: number, y: number) => {
-    const nx = Math.round(x)
-    const ny = Math.round(y)
-    return nx >= 0 && ny >= 0 && nx < w && ny < h && isProp(data, 4 * (ny * w + nx))
-  }
   const along = (a: Px, b: Px) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])))
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2))
     let hit = 0
     let seen = 0
     for (let i = 0; i <= n; i++) {
-      const x = a[0] + ((b[0] - a[0]) * i) / n
-      const y = a[1] + ((b[1] - a[1]) * i) / n
-      if (inProp(x, y)) continue
+      const x = Math.round(a[0] + ((b[0] - a[0]) * i) / n)
+      const y = Math.round(a[1] + ((b[1] - a[1]) * i) / n)
+      if (x >= 0 && y >= 0 && x < w && y < h && isProp(data, 4 * (y * w + x))) continue
       seen++
       if (darkNear(x, y)) hit++
     }
     return seen ? hit / seen : 0
   }
-  let best = 0
-  for (const e of elbows) {
-    if (Math.hypot(e[0] - shoulder[0], e[1] - shoulder[1]) < 10) continue
-    if (Math.hypot(e[0] - hand[0], e[1] - hand[1]) < 10) continue
-    const s = (along(shoulder, e) + along(e, hand)) / 2
-    if (s > best) best = s
+  const elbow = elbowOf(shoulder, hand, pxPerCm)
+  return (along(shoulder, elbow) + along(elbow, hand)) / 2
+}
+
+// An arm this much drawn may be the hand's; the most places followed in a frame.
+const ARM_DRAWN = 0.7
+const MOST_HANDS = 60
+
+/**
+ * An empty hand's way over `frames`, from where it threw to where it catches
+ * next: in each frame the end of an arm that is drawn there, those that make
+ * the smoothest way. A frame that shows none (a ball covers it) is null.
+ */
+function followHand(
+  frames: GifFrame[],
+  fig: Figure,
+  shoulder: Px,
+  from: Px,
+  to: Px,
+): (Px | null)[] {
+  type Place = { at: Px; cost: number; before: Place | null }
+  // cm moved in a frame, squared, against how little of the arm is drawn
+  const step = (a: Px, b: Px, n: number) =>
+    ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) / (fig.pxPerCm ** 2 * n * 100)
+  let last: Place[] = [{ at: from, cost: 0, before: null }]
+  let lastFrame = -1
+  const frameOf = new Map<Place, number>()
+  const nextOf = (at: Px, cost: number, i: number): Place => {
+    let best = last[0]
+    let least = Infinity
+    for (const p of last) {
+      const c = p.cost + step(p.at, at, i - lastFrame)
+      if (c < least) [best, least] = [p, c]
+    }
+    return { at, cost: least + cost, before: best }
   }
-  return best
+  frames.forEach((f, i) => {
+    const drawn: { at: Px; off: number }[] = []
+    for (let p = 0; p < f.width * f.height; p++) {
+      if (fig.still[p] || !isDark(f.data, 4 * p)) continue
+      const at: Px = [p % f.width, Math.floor(p / f.width)]
+      const reach = armReach(f, shoulder, at, fig.pxPerCm)
+      if (reach >= ARM_DRAWN) drawn.push({ at, off: 1 - reach })
+    }
+    if (drawn.length === 0) return
+    drawn.sort((a, b) => a.off - b.off)
+    const places = drawn.slice(0, MOST_HANDS).map(({ at, off }) => nextOf(at, 4 * off, i))
+    for (const p of places) frameOf.set(p, i)
+    last = places
+    lastFrame = i
+  })
+  const out: (Px | null)[] = frames.map(() => null)
+  for (let p = nextOf(to, 0, frames.length).before; p; p = p.before) {
+    const i = frameOf.get(p)
+    if (i !== undefined) out[i] = p.at
+  }
+  return out
 }
 
 // ── the balls ──
@@ -385,159 +441,191 @@ function gravityOf(tracks: Px[][]): number {
   return median(best)
 }
 
-interface Flight {
-  /** Frames of the throw and the catch, the first and last on the flight. */
+/** A ball in a hand: the frames of its catch and its throw, the first and last in the hand. */
+interface Carry {
+  track: number
+  hand: JmlHand
   from: number
   to: number
 }
 
+// What following a ball costs: a frame in the air where an arm ends at the
+// ball or it doesn't fall as gravity has it, a frame in a hand whose arm
+// doesn't end there (up to 1), and each change between them.
+const AIR = 0.15
+const AIR_AT_HAND = 0.35
+const NOT_FALLING = 1.2
+const LET_GO = 0.6
+const HAND_OVER = 2
+
+/** How often (seconds) a ball that is never thrown is read. */
+const HOLD_EVERY_S = 0.1
+
 /**
- * The flights of a track: where a window of 2 * half + 1 frames fits a
- * parabola of gravity's curvature, `g`, extended to the frames it still
- * fits. A longer window tells a hold (which bends another way) from a flight
- * more surely, and misses the shortest flights (a shower's 1s).
+ * Where a ball is in each frame, a hand or the air, by the cheapest way
+ * through: `reach` is how much of an arm (0 the right one) to the ball is
+ * drawn. A carry can bend as a flight does, and a flight can pass a hand, so
+ * neither the arms nor gravity (`g`, px/frame²) tell alone.
  */
-function flightsOf(track: Px[], g: number, half: number): Flight[] {
-  const falling = track.map(
-    (_, i) =>
-      i >= half && i + half < track.length && fitParabola(track, i - half, i + half, g).off <= 1.5,
-  )
-  const out: Flight[] = []
-  for (let i = 0; i < track.length; i++) {
-    if (!falling[i]) continue
-    let j = i
-    while (j + 1 < track.length && falling[j + 1]) j++
-    let from = i - half
-    let to = j + half
-    const fit = fitParabola(track, from, to, g)
-    const on = (k: number) =>
-      Math.hypot(fit.at(k)[0] - track[k][0], fit.at(k)[1] - track[k][1]) <= 2
-    while (from - 1 >= 0 && on(from - 1)) from--
-    while (to + 1 < track.length && on(to + 1)) to++
-    // a flight broken where two balls were drawn as one is still one flight
-    const prev = out[out.length - 1]
-    if (prev && from - prev.to <= 3 && fitParabola(track, prev.from, to, g).off <= 3) prev.to = to
-    else if (prev && from <= prev.to) prev.to = Math.max(prev.to, to)
-    else out.push({ from, to })
-    i = j
+function carriesOf(
+  track: Px[],
+  index: number,
+  reach: (side: number, frame: number) => number,
+  g: number,
+): Carry[] {
+  const T = track.length
+  // Even, and long enough that a ball held still is a few pixels, `still`, off a fall.
+  const span = Math.min(10, Math.max(4, 2 * Math.round(Math.sqrt(24 / g) / 2)))
+  const still = (g * span * span) / 12
+  const falls = (from: number) =>
+    from >= 0 && from + span < T ? fitParabola(track, from, from + span, g).off : Infinity
+  // in the right hand, in the left one, in the air
+  const PLACES = [0, 1, 2]
+  const change = (r: number, s: number) => (r === s ? 0 : r === 2 || s === 2 ? LET_GO : HAND_OVER)
+  let cost = [0, 0, 0]
+  const came: number[][] = []
+  for (let i = 0; i < T; i++) {
+    const arms = [reach(0, i), reach(1, i)]
+    // the ball's way before, around or after the frame: a flight starts and ends abruptly
+    const off = Math.min(falls(i - span), falls(i - span / 2), falls(i))
+    const here = [
+      1 - arms[0],
+      1 - arms[1],
+      AIR +
+        AIR_AT_HAND * Math.max(...arms) +
+        NOT_FALLING * Math.min(1, Math.max(0, (off / still - 0.35) / 0.5)),
+    ]
+    const from = PLACES.map((s) =>
+      PLACES.reduce((a, r) => (cost[r] + change(r, s) < cost[a] + change(a, s) ? r : a), s),
+    )
+    cost = from.map((r, s) => cost[r] + change(r, s) + here[s])
+    came.push(from)
   }
-  return out
+  let state = cost.indexOf(Math.min(...cost))
+  const states: number[] = []
+  for (let i = T - 1; i >= 0; i--) {
+    states[i] = state
+    state = came[i][state]
+  }
+  const out: Carry[] = []
+  for (let i = 0; i < T; i++) {
+    if (states[i] === 2) continue
+    if (i > 0 && states[i - 1] === states[i]) out[out.length - 1].to = i
+    else out.push({ track: index, hand: states[i] === 0 ? 'right' : 'left', from: i, to: i })
+  }
+  // one cut off by the start or the end is no whole carry, but one held all along is
+  return out.filter((c) => c.from > 0 === c.to < T - 1)
 }
 
 // ── the beats and the hands ──
 
-interface Carry {
-  track: number
-  /** Frames of its catch and its throw. */
-  from: number
-  to: number
-}
-
-/** The beat (frames) and the frame of beat 0 that the throws fit best, for this siteswap. */
-function fitBeat(
-  throwFrames: number[],
-  loopFrames: number,
-  pattern: string,
-  secondsPerFrame: number,
-) {
-  const ss = siteswapSlots(pattern)
-  let best: { beat: number; t0: number; cost: number; sync: boolean } | null = null
-  // as jmlToChoreo fits them: up to 12 periods of the siteswap in a loop
-  for (let k = 1; k <= 12; k++) {
-    const beats = ss.beats * k
-    if (beats % 2 === 1) continue
-    const beat = loopFrames / beats
-    const seconds = beat * secondsPerFrame
-    if (seconds < 0.08 || seconds > 0.6) continue
-    for (let s = 0; s < 50; s++) {
-      const t0 = (s / 50) * beat
-      let cost = 0
-      for (const t of throwFrames) {
-        const r = (t - t0) / beat
-        cost += (r - Math.round(r)) ** 2
-      }
-      cost += 0.05 * (k - 1)
-      if (!best || cost < best.cost) best = { beat, t0, cost, sync: ss.sync }
-    }
-  }
-  if (!best) throw new Error(`no beat of ${pattern} fits the GIF's loop`)
-  return best
-}
-
 /** The throws of one hand at one moment, as read. */
 interface ThrowGroup {
+  /** When, in beats. */
   t: number
   hand: JmlHand
   count: number
   /** The longest of their flights, in beats. */
   flight: number
+  /** How many land in the other hand. */
+  crosses: number
 }
 
 // What a throw and a beat that don't agree cost, against a throw a beat off (1).
-const WRONG_HAND = 3
 const MISSED = 4
 const MISSED_HOLD = 0.3
 const WRONG_COUNT = 1
+const WRONG_SIDE = 2
 const FLIGHT_OFF = 0.3
 
 /**
- * The beats the throws are at, by their order: a juggler throws well off the
- * siteswap's even beats, but in its order and from its hands. Per group its
- * beat (or null, for one the siteswap doesn't have), and what the fit costs
- * per throw.
+ * The beats the throws are at, by their order in each hand: a juggler throws
+ * well off the siteswap's even beats, but each hand in its order, as high and
+ * to the hand it says. Per group its beat (or null, for one the siteswap
+ * doesn't have), and what the fit costs per throw.
  */
 function alignThrows(groups: ThrowGroup[], pattern: string, loop: number) {
   const ss = siteswapSlots(pattern)
-  const slots = Array.from({ length: loop }, (_, beat) => beat).flatMap((beat) =>
-    [0, 1].flatMap((h) => {
-      if (ss.sync ? beat % 2 === 1 : beat % 2 !== h) return []
-      const s = ss.slots[h][Math.floor(beat / 2) % ss.slots[h].length]
-      return s.kind === 'empty' ? [] : [{ ...s, beat, h }]
-    }),
+  const hands = [0, 1].map((h) =>
+    Array.from({ length: loop / 2 }, (_, j) => ({
+      ...ss.slots[h][j % ss.slots[h].length],
+      beat: 2 * j + (ss.sync ? 0 : h),
+    })).filter((s) => s.kind !== 'empty'),
   )
-  const [G, S] = [groups.length, slots.length]
   let best = { cost: Infinity, beats: [] as (number | null)[] }
   for (const right of [0, 1])
-    for (let r = 0; r < S; r++) {
-      const at = (j: number) => slots[(r + j) % S].beat + (r + j >= S ? loop : 0)
-      for (let shift = -1; shift <= 1; shift += 0.25) {
-        const t0 = at(0) - groups[0].t + shift
-        // cost[i][j]: the first i throws on the first j beats
-        const cost = Array.from({ length: G + 1 }, () => new Array<number>(S + 1).fill(Infinity))
-        const step = cost.map((row) => row.map(() => 0))
-        cost[0][0] = 0
-        for (let i = 0; i <= G; i++)
-          for (let j = 0; j <= S; j++) {
-            if (i > 0 && cost[i - 1][j] + MISSED < cost[i][j])
-              [cost[i][j], step[i][j]] = [cost[i - 1][j] + MISSED, 1]
-            if (j > 0) {
-              const c =
-                cost[i][j - 1] + (slots[(r + j - 1) % S].kind === 'hold' ? MISSED_HOLD : MISSED)
-              if (c < cost[i][j]) [cost[i][j], step[i][j]] = [c, 2]
-            }
-            if (i > 0 && j > 0) {
-              const g = groups[i - 1]
-              const s = slots[(r + j - 1) % S]
-              const c =
-                cost[i - 1][j - 1] +
-                (g.t + t0 - at(j - 1)) ** 2 +
-                ((s.h === right) === (g.hand === 'right') ? 0 : WRONG_HAND) +
-                (s.count === g.count ? 0 : WRONG_COUNT) +
-                FLIGHT_OFF * (g.flight + 1 - s.height) ** 2
-              if (c < cost[i][j]) [cost[i][j], step[i][j]] = [c, 3]
-            }
-          }
-        if (cost[G][S] / G >= best.cost) continue
-        const beats: (number | null)[] = groups.map(() => null)
-        for (let [i, j] = [G, S]; i > 0 || j > 0;) {
-          const k = step[i][j]
-          if (k === 3) beats[i - 1] = at(j - 1)
-          if (k !== 2) i--
-          if (k !== 1) j--
-        }
-        best = { cost: cost[G][S] / G, beats }
+    for (let t0 = 0; t0 < loop; t0 += 0.25) {
+      const beats: (number | null)[] = groups.map(() => null)
+      let cost = 0
+      for (const h of [0, 1]) {
+        const own = groups.flatMap((g, i) => ((g.hand === 'right') === (h === right) ? [i] : []))
+        const way = alignHand(
+          own.map((i) => ({ ...groups[i], t: groups[i].t + t0 })),
+          hands[h],
+          loop,
+        )
+        cost += way.cost
+        own.forEach((i, k) => (beats[i] = way.beats[k]))
+        if (cost >= best.cost) break
       }
+      if (cost < best.cost) best = { cost, beats }
     }
+  return { ...best, cost: best.cost / Math.max(1, groups.length) }
+}
+
+type HandBeat = SiteswapSlots['slots'][number][number] & { beat: number }
+
+/** One hand's throws on its beats, in order, round the loop: the cheapest way. */
+function alignHand(groups: ThrowGroup[], slots: HandBeat[], loop: number) {
+  const [G, S] = [groups.length, slots.length]
+  const missed = (s: HandBeat) => (s.kind === 'hold' ? MISSED_HOLD : MISSED)
+  let best = {
+    cost: G * MISSED + slots.reduce((a, s) => a + missed(s), 0),
+    beats: groups.map((): number | null => null),
+  }
+  if (G === 0 || S === 0) return best
+  // from each beat near the first throw on, a loop of them
+  for (let r = -S; r < 2 * S; r++) {
+    const slotAt = (j: number) => {
+      const k = r + j
+      const turn = Math.floor(k / S)
+      return { s: slots[k - turn * S], beat: slots[k - turn * S].beat + turn * loop }
+    }
+    if (Math.abs(slotAt(0).beat - groups[0].t) > 3) continue
+    // cost[i][j]: the first i throws on the first j beats
+    const cost = Array.from({ length: G + 1 }, () => new Array<number>(S + 1).fill(Infinity))
+    const step = cost.map((row) => row.map(() => 0))
+    cost[0][0] = 0
+    for (let i = 0; i <= G; i++)
+      for (let j = 0; j <= S; j++) {
+        const to = (c: number, how: number) => {
+          if (c < cost[i][j]) [cost[i][j], step[i][j]] = [c, how]
+        }
+        if (i > 0) to(cost[i - 1][j] + MISSED, 1)
+        if (j === 0) continue
+        const { s, beat } = slotAt(j - 1)
+        to(cost[i][j - 1] + missed(s), 2)
+        if (i === 0) continue
+        const g = groups[i - 1]
+        to(
+          cost[i - 1][j - 1] +
+            (g.t - beat) ** 2 +
+            (s.count === g.count ? 0 : WRONG_COUNT) +
+            WRONG_SIDE * Math.min(1, Math.abs(s.crosses - g.crosses)) +
+            FLIGHT_OFF * (g.flight + 1 - s.height) ** 2,
+          3,
+        )
+      }
+    if (cost[G][S] >= best.cost) continue
+    const beats: (number | null)[] = groups.map(() => null)
+    for (let [i, j] = [G, S]; i > 0 || j > 0;) {
+      const k = step[i][j]
+      if (k === 3) beats[i - 1] = slotAt(j - 1).beat
+      if (k !== 2) i--
+      if (k !== 1) j--
+    }
+    best = { cost: cost[G][S], beats }
+  }
   return best
 }
 
@@ -575,120 +663,21 @@ export function readJugglingGif(
   if (!Number.isFinite(g)) throw new Error('no ball flies in the GIF')
   // gravity and the juggler's size set the real time a frame takes
   const secondsPerFrame = Math.sqrt(g / (G_CM_S2 * fig.pxPerCm))
-  // Read with a long window, which holds don't pass for, and a short one,
-  // which finds the short flights; the reading that fits the siteswap's
-  // beats better wins, the long window's on a tie.
-  const halves = [...new Set([16 / g, 8 / g].map((r) => Math.max(2, Math.ceil(Math.sqrt(r)))))]
-  let best: (GifImport & { misfit: number }) | null = null
-  let firstError: unknown = null
-  // by the beats first, and where the throws are well off them, by their order
-  for (const byOrder of [false, true]) {
-    if (byOrder && best && !best.offBeat) break
-    for (const half of halves) {
-      try {
-        const read = readFlights(
-          tracks.map((t) => flightsOf(t, g, half)),
-          byOrder,
-        )
-        if (!best || read.misfit < best.misfit - 1e-9) best = read
-      } catch (err) {
-        firstError ??= err
-      }
-    }
-  }
-  if (!best) throw firstError
-  const { misfit, ...read } = best
-  void misfit
-  return read
+  return readCarries()
 
-  function readFlights(flights: Flight[][], byOrder: boolean): GifImport & { misfit: number } {
-    const carries: Carry[] = flights.flatMap((fs, track) =>
-      fs.slice(1).map((f, i) => ({ track, from: fs[i].to, to: f.from })),
+  function readCarries(): GifImport {
+    const carries = tracks.flatMap((track, i) =>
+      carriesOf(
+        track,
+        i,
+        (side, frame) =>
+          armReach(frames[(start + frame) % N], fig.shoulders[side], track[frame], fig.pxPerCm),
+        g,
+      ),
     )
     const W0 = Math.floor(loops / 2) * N // the read loop: frames W0 .. W0 + N of the tracks
     const inLoop = (frame: number) => frame >= W0 && frame < W0 + N
-    const throwFrames = carries.filter((c) => inLoop(c.to)).map((c) => c.to - W0)
-    if (throwFrames.length === 0) throw new Error('no throw found in the GIF')
-    const fit = fitBeat(throwFrames, N, pattern, secondsPerFrame)
-    const beatOf = (frame: number) => Math.round((frame - W0 - fit.t0) / fit.beat)
-
-    // Which hand: async, the beat's parity, and which parity is the right
-    // hand from the arms, or by order, each carry's from the arms: the surer
-    // first, and with it the ones held at the same time, in that hand where
-    // they are at one place and else in the other; sync, the arms for each
-    // pair (else which is on the juggler's right).
-    const elbows = new Map<number, Px[]>()
-    const reachAt = (c: Carry, frame: number) => {
-      const i = (start + frame) % N
-      if (!elbows.has(i)) elbows.set(i, elbowsOf(frames[i], fig))
-      const p = tracks[c.track][frame]
-      const e = elbows.get(i)!
-      return (
-        armReach(frames[i], e, fig.shoulders[0], p) - armReach(frames[i], e, fig.shoulders[1], p)
-      )
-    }
-    const reachOf = (c: Carry) =>
-      [1 / 4, 1 / 2, 3 / 4]
-        .map((u) => reachAt(c, Math.round(c.from + u * (c.to - c.from))))
-        .reduce((a, b) => a + b, 0)
-    const handOf = new Map<Carry, JmlHand>()
-    const read = carries.filter((c) => c.to >= W0 && c.from < W0 + N)
-    if (!fit.sync && !byOrder) {
-      const vote = [0, 0]
-      const side = [0, 0]
-      for (const c of read.filter((c) => inLoop(c.to))) {
-        const parity = ((beatOf(c.to) % 2) + 2) % 2
-        vote[parity] += reachOf(c)
-        side[parity] += fig.middleX - tracks[c.track][c.to][0]
-      }
-      const rightParity =
-        Math.abs(vote[0] - vote[1]) > 0.05
-          ? vote[0] > vote[1]
-            ? 0
-            : 1
-          : side[0] >= side[1]
-            ? 0
-            : 1
-      for (const c of read)
-        handOf.set(c, ((beatOf(c.to) % 2) + 2) % 2 === rightParity ? 'right' : 'left')
-    } else if (!fit.sync) {
-      const apart = (a: Carry, b: Carry) => {
-        const [from, to] = [Math.max(a.from, b.from), Math.min(a.to, b.to)]
-        if (to - from < 2) return null
-        const mid = Math.round((from + to) / 2)
-        const [p, q] = [tracks[a.track][mid], tracks[b.track][mid]]
-        return Math.hypot(p[0] - q[0], p[1] - q[1]) > diameter
-      }
-      const scored = read
-        .map((c) => ({ c, v: reachOf(c) }))
-        .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
-      for (const { c, v } of scored) {
-        if (handOf.has(c)) continue
-        handOf.set(c, v >= 0 ? 'right' : 'left')
-        const queue = [c]
-        for (let a = queue.pop(); a; a = queue.pop())
-          for (const b of read) {
-            if (handOf.has(b)) continue
-            const far = apart(a, b)
-            if (far === null) continue
-            handOf.set(b, far === (handOf.get(a) === 'right') ? 'left' : 'right')
-            queue.push(b)
-          }
-      }
-    } else {
-      const byBeat = new Map<number, Carry[]>()
-      for (const c of read) byBeat.set(beatOf(c.to), [...(byBeat.get(beatOf(c.to)) ?? []), c])
-      for (const cs of byBeat.values()) {
-        const scored = cs.map((c) => ({
-          c,
-          v: reachOf(c),
-          x: fig.middleX - tracks[c.track][c.to][0],
-        }))
-        // the more right-reaching half is the right hand's
-        scored.sort((a, b) => b.v - a.v || b.x - a.x)
-        scored.forEach(({ c }, i) => handOf.set(c, i < scored.length / 2 ? 'right' : 'left'))
-      }
-    }
+    if (!carries.some((c) => inLoop(c.to))) throw new Error('no throw found in the GIF')
 
     // ── the JML pattern: catches, holds and throws in the read loop ──
     const toCm = (p: Px) => ({
@@ -722,14 +711,19 @@ export function readJugglingGif(
         (e) =>
           e.hand === hand &&
           Math.abs(e.t - t) < secondsPerFrame / 2 &&
-          e.transitions[0].type === type,
+          e.transitions[0]?.type === type,
       )
       const tr: JmlTransition = { type, path: track + 1 }
       if (same) same.transitions.push(tr)
       else events.push({ ...toCm(tracks[track][frame]), t, juggler: 1, hand, transitions: [tr] })
     }
-    for (const c of read) {
-      const hand = handOf.get(c)!
+    for (const c of carries) {
+      const { hand } = c
+      if (c.from === 0) {
+        const step = Math.max(2, Math.round(HOLD_EVERY_S / secondsPerFrame))
+        for (let k = W0; k < W0 + N; k += step) add(k, hand, c.track, 'holding')
+        continue
+      }
       add(c.from, hand, c.track, 'catch')
       for (const u of [1 / 3, 2 / 3]) {
         const k = Math.round(c.from + u * (c.to - c.from))
@@ -737,8 +731,9 @@ export function readJugglingGif(
       }
       add(c.to, hand, c.track, 'throw')
     }
+    addEmptyWays()
     events.sort((a, b) => a.t - b.t)
-    const off = fit.sync || !byOrder ? 0 : ontoBeats(events)
+    const off = ontoBeats(events)
     const jml: JmlPattern = {
       jugglers: 1,
       paths: count,
@@ -754,12 +749,43 @@ export function readJugglingGif(
         offBeat: Math.max(off, c.misfit) > OFF_BEAT_MISFIT,
         balls: count,
         slowdown: Math.round((gifSeconds / secondsPerFrame) * 100) / 100,
-        misfit: Math.max(off, c.misfit),
       }
     } catch (err) {
       if (err instanceof JmlError)
         throw new Error(`The GIF doesn't fit ${pattern}: ${err.message}`, { cause: err })
       throw err
+    }
+
+    /** Adds where each hand passes, empty, from a throw to its next catch, read off its arm. */
+    function addEmptyWays() {
+      for (const [side, hand] of (['right', 'left'] as const).entries()) {
+        const held = carries
+          .filter((c) => inLoop(c.from) && c.hand === hand)
+          .sort((a, b) => a.from - b.from)
+        held.forEach((c, i) => {
+          const next = held[(i + 1) % held.length]
+          const catchFrame = next.from + (i + 1 === held.length ? N : 0)
+          // a prop the hand still holds, or no time to go anywhere else
+          if (held.some((h) => h.from <= c.to && h.to > c.to) || catchFrame - c.to < 4) return
+          const way = followHand(
+            Array.from(
+              { length: catchFrame - c.to - 1 },
+              (_, k) => frames[(start + c.to + 1 + k) % N],
+            ),
+            fig,
+            fig.shoulders[side],
+            tracks[c.track][c.to],
+            tracks[next.track][next.from],
+          )
+          for (const u of [1 / 4, 1 / 2, 3 / 4]) {
+            const k = Math.round(u * (catchFrame - c.to)) - 1
+            const at = way[k]
+            if (!at) continue
+            const t = ((c.to + 1 + k - W0) % N) * secondsPerFrame
+            events.push({ ...toCm(at), t, juggler: 1, hand, transitions: [] })
+          }
+        })
+      }
     }
 
     /**
@@ -770,7 +796,7 @@ export function readJugglingGif(
       joinThrows(events)
       const period = siteswapSlots(pattern).beats
       let best: { cost: number; loop: number; at: (number | null)[] } | null = null
-      for (let loop = period; loopSeconds / loop >= 0.15; loop += period) {
+      for (let loop = period; loopSeconds / loop >= 0.08; loop += period) {
         if (loopSeconds / loop > 0.6) continue
         const { cost, beats } = alignThrows(groupsAt(loop), pattern, loop)
         if (!best || cost < best.cost) best = { cost, loop, at: beats }
@@ -780,7 +806,7 @@ export function readJugglingGif(
       const beat = loopSeconds / loop
       const groups = groupsAt(loop)
       // a throw the siteswap doesn't have is a hand moving as a ball falls
-      const thrown = events.filter((e) => e.transitions[0].type === 'throw')
+      const thrown = events.filter((e) => e.transitions[0]?.type === 'throw')
       for (const [i, e] of thrown.entries()) {
         if (beats[i] !== null) continue
         for (const tr of e.transitions) {
@@ -813,7 +839,12 @@ export function readJugglingGif(
           )
           const [a, b] = [around[i - 1], around[i]]
           const moved = a.to + ((t - a.from) / (b.from - a.from)) * (b.to - a.to)
-          e.t = (((moved % loop) + loop) % loop) * beat
+          const turns = Math.floor(moved / loop)
+          e.t = (moved - turns * loop) * beat
+          // in the loop after, each ball is where another was, and before the other way
+          if (turns !== 0)
+            for (const tr of e.transitions)
+              tr.path = 1 + (turns > 0 ? perm[tr.path - 1] : perm.indexOf(tr.path - 1))
         }
       }
       events.sort((a, b) => a.t - b.t)
@@ -822,16 +853,16 @@ export function readJugglingGif(
       function groupsAt(loop: number): ThrowGroup[] {
         const beat = loopSeconds / loop
         return events
-          .filter((e) => e.transitions[0].type === 'throw')
+          .filter((e) => e.transitions[0]?.type === 'throw')
           .map((e) => {
             const frame = W0 + Math.round(e.t / secondsPerFrame)
-            const flight = Math.max(
-              ...e.transitions.map((tr) => {
-                const f = flights[tr.path - 1].find((f) => Math.abs(f.from - frame) <= 3)
-                return f ? ((f.to - f.from) * secondsPerFrame) / beat : 0
-              }),
+            const landings = e.transitions.flatMap(
+              (tr) => carries.find((c) => c.track === tr.path - 1 && c.from > frame) ?? [],
             )
-            return { t: e.t / beat, hand: e.hand, count: e.transitions.length, flight }
+            const flight =
+              (Math.max(0, ...landings.map((c) => c.from - frame)) * secondsPerFrame) / beat
+            const crosses = landings.filter((c) => c.hand !== e.hand).length
+            return { t: e.t / beat, hand: e.hand, count: e.transitions.length, flight, crosses }
           })
       }
     }
@@ -840,10 +871,10 @@ export function readJugglingGif(
     function joinThrows(events: JmlEvent[]) {
       for (let i = 0; i < events.length; i++) {
         const a = events[i]
-        if (a.transitions[0].type !== 'throw') continue
+        if (a.transitions[0]?.type !== 'throw') continue
         for (let j = events.length - 1; j > i; j--) {
           const b = events[j]
-          if (b.hand !== a.hand || b.transitions[0].type !== 'throw') continue
+          if (b.hand !== a.hand || b.transitions[0]?.type !== 'throw') continue
           if (b.t - a.t > 3.5 * secondsPerFrame) continue
           a.transitions.push(...b.transitions)
           events.splice(j, 1)

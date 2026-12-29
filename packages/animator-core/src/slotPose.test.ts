@@ -58,3 +58,23 @@ describe("a choreography slot's poses", () => {
     expect(left.from).toEqual(HAND_POSES.penguin)
   })
 })
+
+describe("a choreography slot's dwell", () => {
+  it("is how long its hand holds, the animation's for the others", () => {
+    const own: ChoreoFn = (hand, beat) => ({
+      ...choreo(hand, beat),
+      ...(hand === 0 && { dwell: 0.8 }),
+    })
+    const { sim } = buildSim(cascade, {
+      dwellBeats: 1.3,
+      spec: specFromChoreo(cascade, own, 2),
+      tempo: 4,
+    })
+    const held = sim.handSegs.map((segs) => {
+      const s = segs.find((s): s is CarrySeg => s.kind === 'carry' && !!s.props?.length)!
+      return s.t1 - s.t0
+    })
+    expect(held[0]).toBeCloseTo(0.8)
+    expect(held[1]).toBeCloseTo(1.3)
+  })
+})
