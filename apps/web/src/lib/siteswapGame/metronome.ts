@@ -32,7 +32,7 @@ export function tick(height: number): void {
 
 // The animator's two voices, a fifth apart: the first hand's (a
 // polyrhythm's faster) higher, the second's lower.
-const HAND_HZ = [880, 587]
+export const HAND_HZ = [880, 587]
 
 /**
  * The animator's metronome: a tick for the hands that throw on a beat, in

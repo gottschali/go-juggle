@@ -10,6 +10,9 @@ type WindowWithWebkit = typeof globalThis & {
 }
 
 let context: AudioContext | null = null
+// What every tone goes through, and where a recording listens in on it.
+let output: GainNode | null = null
+let tap: MediaStreamAudioDestinationNode | null = null
 
 /** Lazily create (and memoise) a singleton AudioContext, or null if unavailable. */
 export function getAudioContext(): AudioContext | null {
@@ -38,6 +41,25 @@ export function resumeAudio(): void {
   }
 }
 
+function outputOf(audio: AudioContext): GainNode {
+  if (!output) {
+    output = audio.createGain()
+    output.connect(audio.destination)
+  }
+  return output
+}
+
+/** Everything played from here on as a sound track, for a recording; null without Web Audio. */
+export function beatAudioStream(): MediaStream | null {
+  const audio = getAudioContext()
+  if (!audio) return null
+  if (!tap) {
+    tap = audio.createMediaStreamDestination()
+    outputOf(audio).connect(tap)
+  }
+  return tap.stream
+}
+
 export interface ToneOptions {
   /** Note length in milliseconds. */
   durationMs?: number
@@ -45,6 +67,10 @@ export interface ToneOptions {
   type?: OscillatorType
   /** Peak gain (0–1). */
   gain?: number
+  /** Swells up and stops short, a struck tone played backwards. */
+  swell?: boolean
+  /** The pitch it ends on, as a multiple of the one it starts on. */
+  glide?: number
 }
 
 /** Play several frequencies (Hz) simultaneously as one short percussive blip. */
@@ -61,21 +87,22 @@ export function playChord(frequencies: number[], options: ToneOptions = {}): voi
     void audio.resume()
   }
 
-  const { durationMs = 110, type = 'triangle', gain = 0.18 } = options
+  const { durationMs = 110, type = 'triangle', gain = 0.18, swell = false, glide = 1 } = options
   const now = audio.currentTime
   const dur = durationMs / 1000
 
   const envelope = audio.createGain()
   // Short attack/decay so repeated beats stay crisp instead of droning.
   envelope.gain.setValueAtTime(0.0001, now)
-  envelope.gain.exponentialRampToValueAtTime(gain, now + 0.005)
+  envelope.gain.exponentialRampToValueAtTime(gain, now + (swell ? dur - 0.01 : 0.005))
   envelope.gain.exponentialRampToValueAtTime(0.0001, now + dur)
-  envelope.connect(audio.destination)
+  envelope.connect(outputOf(audio))
 
   for (const frequency of tones) {
     const osc = audio.createOscillator()
     osc.type = type
     osc.frequency.setValueAtTime(frequency, now)
+    if (glide !== 1) osc.frequency.exponentialRampToValueAtTime(frequency * glide, now + dur)
     osc.connect(envelope)
     osc.start(now)
     osc.stop(now + dur)

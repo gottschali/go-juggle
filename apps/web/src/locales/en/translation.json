@@ -1710,6 +1710,12 @@
       "description": "Review the Library of Juggling tricks' animations, one by one -- a dev tool.",
       "pageDescription": "Watch each Library of Juggling trick in the animator beside its GIF, change its movement and rules, and approve it or say what is wrong. Saving writes the repository's data file, through the server's dev routes (make run)."
     },
+    "promoVideo": {
+      "label": "Promotion video",
+      "navLabel": "Promotion video",
+      "description": "Play and record the animator's promotion video -- a dev tool.",
+      "pageDescription": "Plays the scenes of src/lib/promoPlaybook.ts in one go, picture and sound, and records them."
+    },
     "patternAnimator": {
       "description": "3D juggler animation engine prototype -- dev harness, not production.",
       "label": "Pattern Animator (proto)",
