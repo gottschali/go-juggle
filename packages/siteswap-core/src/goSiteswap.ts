@@ -59,6 +59,8 @@ export interface GoSiteswapApi {
   slide(pattern: string): RawResult | Promise<RawResult>
   sprung(pattern: string, filler: number): RawResult | Promise<RawResult>
   desprung(pattern: string, filler: number): RawResult | Promise<RawResult>
+  /** Several patterns joined into one run of throws; stepsJson is their {pattern, beats}. */
+  routine(stepsJson: string): RawResult | Promise<RawResult>
   /** The throws, a siteswap or not, in an order that juggles, with where each came from. */
   rearrange(throws: string): RawResult | Promise<RawResult>
   /** Valid patterns that begin with a typed prefix, within some constraints. */
@@ -109,6 +111,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   patternGraph: true,
   ladder: true,
   ladderText: true,
+  routine: true,
   retime: true,
   slide: true,
   sprung: true,

@@ -65,6 +65,7 @@ interface GoSiteswapApi {
     patternsJson: string,
     oneWay: boolean,
   ): RawResult
+  routine(stepsJson: string): RawResult
 }
 
 export interface CallMessage {

@@ -157,6 +157,16 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// routine(stepsJson) is the steps' patterns ({pattern, beats}) joined.
+	"routine": func(args []js.Value) any {
+		var steps []siteswap.RoutineStep
+		if err := json.Unmarshal([]byte(args[0].String()), &steps); err != nil {
+			return result(nil, fmt.Errorf("invalid routine: %w", err))
+		}
+		res, err := svc.MakeRoutine(steps)
+		return result(res, err)
+	},
+
 	// retime(pattern, rhythm) is the pattern on the beats of the rhythm, 3:2.
 	"retime": func(args []js.Value) any {
 		res, err := svc.Retime(args[0].String(), args[1].String())
