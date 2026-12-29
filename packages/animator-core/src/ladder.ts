@@ -1,8 +1,9 @@
 import type { SimInput, SimThrow } from './types'
 
-type LadderThrow = Omit<SimThrow, 'index'> & { index?: number }
+/** A throw as the siteswap engine gives it. */
+export type LadderThrow = Omit<SimThrow, 'index'> & { index?: number }
 
-const simThrow = (t: LadderThrow): SimThrow => ({
+export const simThrow = (t: LadderThrow): SimThrow => ({
   beat: t.beat,
   hand: t.hand,
   index: t.index ?? 0,

@@ -1,6 +1,8 @@
-export { mount, DEFAULT_PALETTE, DEFAULT_PROP_COLORS } from './mount'
+export { mount, DEFAULT_PALETTE } from './mount'
+export { DEFAULT_PROP_COLORS } from './looks'
 export { PROPS, PROP_TYPES, defaultSpin } from './props'
 export type {
+  Act,
   AnimatorThreeHandle,
   AnimatorTiming,
   MountOpts,

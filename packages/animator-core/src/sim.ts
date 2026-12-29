@@ -206,14 +206,16 @@ const CROSSED_CM = 1e-6
 function armCrossing(
   handSegs: [Segment[], Segment[]],
   throwBeats: [number[], number[]],
-  beatDur: number,
-  horizon: number,
+  beatDurAt: (t: number) => number,
+  /** The first and the last beat to look at. */
+  [first, horizon]: [number, number],
   steady: { start: number; len: number },
   prefer: (hand: number, t: number) => 'over' | 'under' | undefined = () => undefined,
   /** Times (in order) at which the other arm goes on top, and stays there until the next. */
   switches: number[] = [],
 ): ((hand: number, t: number) => number) | null {
-  const n = Math.ceil(horizon * CROSS_SAMPLES_PER_BEAT) + 1
+  const n = Math.ceil((horizon - first) * CROSS_SAMPLES_PER_BEAT) + 1
+  const timeOf = (i: number) => first + i / CROSS_SAMPLES_PER_BEAT
   const order = new Int8Array(n) // which arm is over: the right (1), the left (-1), none (0)
   // where an event asked for an arm over or under: there it goes over in
   // full, however far apart the arms are, so the switches of crossed arms
@@ -234,13 +236,14 @@ function armCrossing(
   let switched = false
   let nextSwitch = 0
   for (let i = 0; i < n; i++) {
-    const t = i / CROSS_SAMPLES_PER_BEAT
+    const t = timeOf(i)
     while (nextSwitch < switches.length && switches[nextSwitch] <= t + 1e-9) {
       nextSwitch++
       switched = true
       if (over !== 0) over = -over
       top = -top
     }
+    const beatDur = beatDurAt(t)
     const past = sampleTrack(handSegs[1], t, beatDur)[0] - sampleTrack(handSegs[0], t, beatDur)[0]
     if (past <= CROSSED_CM) {
       over = 0
@@ -272,14 +275,14 @@ function armCrossing(
   // choreography has them: the pose is costly, so it is worked out only
   // where it is asked for, once for each moment of the hands' cycle.
   const per = steady.len * CROSS_SAMPLES_PER_BEAT
-  const from = steady.start * CROSS_SAMPLES_PER_BEAT
+  const from = (steady.start - first) * CROSS_SAMPLES_PER_BEAT
   const need = new Map<number, number>()
   const needAt = (i: number) => {
     const key = i >= from ? from + ((i - from) % per) : i
     let k = need.get(key)
     if (k === undefined) {
-      const t = key / CROSS_SAMPLES_PER_BEAT
-      const hands = [0, 1].map((h) => sampleTrack(handSegs[h], t, beatDur)) as [Vec3, Vec3]
+      const t = timeOf(key)
+      const hands = [0, 1].map((h) => sampleTrack(handSegs[h], t, beatDurAt(t))) as [Vec3, Vec3]
       const twist = [0, 1].map(
         (h) => (h === 0 ? -1 : 1) * sampleHandPose(handSegs[h], t).twist * 2 * Math.PI,
       ) as [number, number]
@@ -291,7 +294,7 @@ function armCrossing(
     return k
   }
   return (hand, t) => {
-    const i = Math.min(n - 1, Math.max(0, Math.round(t * CROSS_SAMPLES_PER_BEAT)))
+    const i = Math.min(n - 1, Math.max(0, Math.round((t - first) * CROSS_SAMPLES_PER_BEAT)))
     if (!order[i]) return 0
     const lift = order[i] * (explicit[i] ? 1 : needAt(i))
     return hand === 0 ? lift : -lift
@@ -311,7 +314,7 @@ export const PART_FLIGHTS_CM = 6
  */
 export const UNCROSS_CM = 10
 
-/** Per hand and beat of the sim's cycle, how far its catch and throw go: forward (+y) or up (+z). */
+/** Per hand and beat (partKey), how far its catch and throw go: forward (+y) or up (+z). */
 type Depth = Map<string, { cat: Vec3; thr: Vec3 }>
 
 /**
@@ -321,27 +324,30 @@ type Depth = Map<string, { cat: Vec3; thr: Vec3 }>
  * goes forward, the other back, each by moving its throw and its catch
  * (ADR 0015, avoidance after the rules). Where a rule asks either throw to
  * part in height, they pass one above the other instead, the first up.
- * Looks at one cycle of `L` beats from `start`; null when no flights meet.
+ * Looks at `len` beats from `start`; `depth` gets what is moved, by the keys
+ * `keyOf` gives a hand's beats (none for one to leave alone).
  */
 function partFlights(
   ballSegs: Segment[][],
   throwOf: Map<string, SimThrow>,
   start: number,
-  L: number,
-  beatDur: number,
+  len: number,
+  beatDurAt: (t: number) => number,
   axisOf: (t: SimThrow) => PartAxis | undefined,
-): Depth | null {
-  const samples = Math.max(120, Math.ceil(L * 25))
+  keyOf: (hand: number, beat: number) => string | undefined,
+  depth: Depth,
+) {
+  const samples = Math.max(120, Math.ceil(len * 25))
   // the throws whose flights meet, by the pair, and how close they come
   const met = new Map<string, { pair: [SimThrow, SimThrow]; d: number }>()
   for (let i = 0; i < samples; i++) {
-    const t = start + (i / samples) * L
+    const t = start + (i / samples) * len
     const flying: { thrown: SimThrow; p: Vec3 }[] = []
     ballSegs.forEach((segs, prop) => {
       const seg = segmentAt(segs, t)
       const thrown = seg?.kind === 'flight' && throwOf.get(`${prop}|${seg.t0}`)
       if (thrown && t > seg.t0 && t < seg.t1)
-        flying.push({ thrown, p: sampleTrack(segs, t, beatDur) })
+        flying.push({ thrown, p: sampleTrack(segs, t, beatDurAt(t)) })
     })
     for (let a = 0; a < flying.length; a++) {
       for (let b = a + 1; b < flying.length; b++) {
@@ -354,10 +360,9 @@ function partFlights(
       }
     }
   }
-  if (met.size === 0) return null
-  const depth: Depth = new Map()
   const move = (hand: number, beat: number, part: 'cat' | 'thr', by: Vec3) => {
-    const key = `${hand}|${((beat % L) + L) % L}`
+    const key = keyOf(hand, beat)
+    if (key === undefined) return
     const cur = depth.get(key) ?? { cat: [0, 0, 0], thr: [0, 0, 0] }
     // a point already moved one way stays there
     if (cur[part].every((c) => c === 0)) cur[part] = by
@@ -379,7 +384,6 @@ function partFlights(
       move(t.to, t.beat + t.height, 'cat', by)
     }
   }
-  return depth
 }
 
 /** A hand's throws on one beat: one for vanilla, one or more for a multiplex. */
@@ -429,7 +433,8 @@ export function buildSim(
   opts: { dwellBeats: number; spec: AnimationSpec; tempo: number; minBeats?: number },
 ): BuildSimResult {
   const first = buildSimOnce(input, opts)
-  if (!opts.spec.events.some((es) => es.some((e) => e.relative))) return first
+  const all = [...opts.spec.events, ...(opts.spec.entry ?? [])]
+  if (!all.some((es) => es.some((e) => e.relative))) return first
   const spec = resolveRelative(input, opts.spec, first.sim, opts.tempo)
   return buildSimOnce(input, { ...opts, spec })
 }
@@ -446,35 +451,42 @@ function resolveRelative(
   sim: Sim,
   tempo: number,
 ): AnimationSpec {
-  const beatDur = 1 / (tempo * (sim.unit ?? 1))
-  const { fullPeriod } = input
+  const beatDurAt = beatDurOf(input, tempo)
+  const { fullPeriod, entry = [] } = input
   const mod = (a: number, n: number) => ((a % n) + n) % n
   // the prop of a hand's throw at sim beat b, the highest of a multiplex
   const propAt = (hand: number, b: number) =>
-    input.throws
-      .filter((t) => t.hand === hand && t.beat === mod(b, fullPeriod))
+    (b < 0 ? entry : input.throws)
+      .filter((t) => t.hand === hand && t.beat === (b < 0 ? b : mod(b, fullPeriod)))
       .reduce<SimThrow | undefined>((a, t) => (!a || t.height > a.height ? t : a), undefined)?.prop
   const lastThrowBefore = (hand: number, time: number) => {
     let best = -Infinity
+    for (const t of entry) {
+      if (t.hand === hand && t.height > 0 && t.beat <= time && t.beat > best) best = t.beat
+    }
     for (const t of input.throws) {
       if (t.hand !== hand || t.height <= 0) continue
       const b = t.beat + Math.floor((time - t.beat) / fullPeriod) * fullPeriod
-      if (b > best) best = b
+      if (b >= 0 && b > best) best = b
     }
     return best
   }
   const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-  const events = spec.events.map((es, hand) =>
+  const place = (es: ResolvedEvent[], hand: number) =>
     es.map((e): ResolvedEvent => {
       if (!e.relative) return e
-      // this event once the pattern has settled, its catch and the next
-      const B = e.beat + Math.ceil((sim.loop.start - e.beat) / spec.cycle) * spec.cycle
+      // this event, one of the pattern's own once it has settled, its catch and the next
+      const B =
+        e.beat < 0
+          ? e.beat
+          : e.beat + Math.ceil((sim.loop.start - e.beat) / spec.cycle) * spec.cycle
       const segs = sim.handSegs[hand]
       const dwellSeg = segs.find((g) => g.kind === 'carry' && g.t1 === B)
       const emptySeg = segs.find((g) => g.kind === 'carry' && g.t0 === B)
       const tc = dwellSeg?.t0 ?? B
       const te = emptySeg?.t1 ?? B
       const ref = (to: Rel, time: number): Vec3 => {
+        const beatDur = beatDurAt(time)
         if (to === 'otherHand') return sampleTrack(sim.handSegs[1 - hand], time, beatDur)
         const prop =
           to === 'prop' ? propAt(hand, B) : propAt(1 - hand, lastThrowBefore(1 - hand, time))
@@ -491,10 +503,17 @@ function resolveRelative(
         else out.emptyVia[r.i!] = add(ref(r.to, B + r.t! * (te - B)), r.v)
       }
       return out
-    }),
-  ) as [ResolvedEvent[], ResolvedEvent[]]
-  return { ...spec, events }
+    })
+  const both = (es: [ResolvedEvent[], ResolvedEvent[]]): [ResolvedEvent[], ResolvedEvent[]] => [
+    place(es[0], 0),
+    place(es[1], 1),
+  ]
+  return { ...spec, events: both(spec.events), ...(spec.entry && { entry: both(spec.entry) }) }
 }
+
+/** The seconds a sim beat takes, at each beat. */
+const beatDurOf = (input: SimInput, tempo: number) => (t: number) =>
+  1 / ((t < 0 && input.tempoAt ? input.tempoAt(t) : tempo) * (input.unit ?? 1))
 
 function buildSimOnce(
   input: SimInput,
@@ -559,6 +578,10 @@ function buildSimOnce(
     }
   }
   throws.sort((a, b) => a.beat - b.beat || a.hand - b.hand || a.index - b.index)
+  // the beat the entry begins on, or the pattern
+  const first = Math.min(0, throws[0]?.beat ?? 0)
+  // What partFlights moves an event by: each of an entry's, and each of the loop's on every lap.
+  const partKey = (hand: number, beat: number) => `${hand}|${beat < 0 ? beat : beat % L}`
 
   const balls: Ball[] = []
   const throwOf = new Map<string, SimThrow>()
@@ -589,6 +612,8 @@ function buildSimOnce(
     }
     e.throws.push(t)
   }
+  // the beat each hand last threw on
+  const thrownOn = [-Infinity, -Infinity]
   for (const e of events.values()) {
     // the event's own dwell (a dwell op), else the animation's
     const own = choreoAt(e.hand, e.beat).dwell
@@ -600,6 +625,9 @@ function buildSimOnce(
       const inc = incoming.get(t)
       if (inc !== undefined) d = Math.min(d, inc - 0.25 * unit)
     }
+    // An entry may have a hand throw on two beats in a row: it can't catch before it has thrown.
+    if (e.beat < 0) d = Math.min(d, e.beat - thrownOn[e.hand] - 0.25 * unit)
+    thrownOn[e.hand] = e.beat
     e.dwell = Math.max(d, 0.1 * unit)
     // Advisory: flag beats where an incoming throw forced a shorter dwell
     // than requested.
@@ -641,6 +669,7 @@ function buildSimOnce(
   const leadOf = (e: HandEvent) =>
     e.throws.reduce((a, b) => (b.height > a.height ? b : a), e.throws[0])
   const beatDur = 1 / (tempo * unit)
+  const beatDurAt = beatDurOf(input, tempo)
   // Where a hand catches, as the spec has it, or for a catch at the peak
   // where the prop stops rising: as far above its throw as its time in the
   // air lifts it to come to rest there (z0 + G T^2 / 2), at the catch's x
@@ -651,7 +680,7 @@ function buildSimOnce(
     const inc = incoming.get(t)
     const prev = inc === undefined ? undefined : throwOf.get(`${t.prop}|${t.beat - inc}`)
     if (!prev || holds.has(prev)) return c.cat
-    const seconds = (e.beat - e.dwell - prev.beat) * beatDur
+    const seconds = (e.beat - e.dwell - prev.beat) * beatDurAt((prev.beat + e.beat) / 2)
     const from = choreoAt(prev.hand, prev.beat).thr
     return [c.cat[0], c.cat[1], from[2] + (G * seconds * seconds) / 2]
   }
@@ -687,7 +716,7 @@ function buildSimOnce(
         const raise = (p: Vec3, s: HandStyle): Vec3 =>
           s === 'inverted' && p[2] < INVERTED_HEIGHT_CM ? [p[0], p[1], INVERTED_HEIGHT_CM] : p
         // and forward or back, to part props that would meet in the air (partFlights)
-        const part = depth?.get(`${e.hand}|${e.beat % L}`)
+        const part = depth?.get(partKey(e.hand, e.beat))
         const cat = shift(
           shift(raise(catchPoint(e, c), style.catch), crossShift(e.hand, e.beat - e.dwell)),
           part?.cat ?? [0, 0, 0],
@@ -813,7 +842,7 @@ function buildSimOnce(
       const way = wayOf(here.thr, c.emptyVia, c.emptyT, next.cat, [here.rt, next.rc])
       const done = (w: Way) => uncrossed(e.hand, e.beat, e2.beat - e2.dwell, w)
       if (styleOf(leadOf(e2)).catch !== 'claw' || holdsFrom(e)) return done(way)
-      const seconds = (e2.beat - e2.dwell - e.beat) / (tempo * unit)
+      const seconds = (e2.beat - e2.dwell - e.beat) * beatDurAt(e.beat)
       const last = way.pts.length - 1
       return done(insertPoint(way, last, clawApex(way.pts[last - 1], next.cat, seconds)))
     }
@@ -821,14 +850,57 @@ function buildSimOnce(
     const ballSegs: Segment[][] = balls.map(() => [])
     // A held prop's way between two throws, which is its hand's.
     const holdSegs = new Set<Segment>()
+    // A prop's dwell before its throw `next`, from where it lies when caught
+    // to where it is thrown from, eased so it joins its flights without a
+    // change of speed.
+    const dwellOf = (next: SimThrow): Segment => {
+      const { hand, beat } = next
+      const off = offsetOf(next)
+      const held = heldOffsetOf(next)
+      const catchBeat = beat - eventAt(hand, beat).dwell
+      const c = choreoAt(hand, beat)
+      const landed = placeOf(eventAt(hand, beat))
+      const stands: Vec3 = [off[0] - held[0], off[1] - held[1], off[2] - held[2]]
+      return {
+        t0: catchBeat,
+        t1: beat,
+        kind: 'carry',
+        hand,
+        ...timedPts(
+          uncrossed(
+            hand,
+            catchBeat,
+            beat,
+            wayOf(landed.cat, c.carryVia, c.carryT, landed.thr, [landed.rc, landed.rt]),
+          ),
+          (p) => shift(p, held),
+        ),
+        ...(stands.some((d) => d !== 0) && { drift: stands, ease: true as const }),
+      }
+    }
+    // A prop thrown to the juggler: its flight in, by no hand, and its first dwell.
+    for (const a of input.arrives ?? []) {
+      const next = throwOf.get(`${a.prop}|${a.beat}`)
+      if (!next) throw new Error(`prop ${a.prop} arrives for beat ${a.beat} but isn't thrown then`)
+      const dwell = dwellOf(next)
+      ballSegs[a.prop].push(
+        {
+          t0: dwell.t0 - a.height,
+          t1: dwell.t0,
+          kind: 'flight',
+          p0: a.from,
+          p1: shift(placeOf(eventAt(next.hand, a.beat)).cat, heldOffsetOf(next)),
+          height: a.height / unit,
+        },
+        dwell,
+      )
+    }
     for (const t of throws) {
       const landBeat = t.beat + t.height
       const next = throwOf.get(`${t.prop}|${landBeat}`)
       if (landBeat > horizon || !next) continue
-      const off = offsetOf(next)
       const held = heldOffsetOf(next)
       const catchBeat = landBeat - eventAt(next.hand, landBeat).dwell
-      const cLand = choreoAt(t.to, landBeat)
       const landed = placeOf(eventAt(next.hand, landBeat))
       const thrown = placeOf(eventAt(t.hand, t.beat))
       const bow = bowOf(t)
@@ -860,25 +932,7 @@ function buildSimOnce(
           ...(bow && { bow }),
         })
       }
-      // from where it lies when caught to where it is thrown from, eased so
-      // it joins its flights without a change of speed
-      const stands: Vec3 = [off[0] - held[0], off[1] - held[1], off[2] - held[2]]
-      ballSegs[t.prop].push({
-        t0: catchBeat,
-        t1: landBeat,
-        kind: 'carry',
-        hand: next.hand,
-        ...timedPts(
-          uncrossed(
-            next.hand,
-            catchBeat,
-            landBeat,
-            wayOf(landed.cat, cLand.carryVia, cLand.carryT, landed.thr, [landed.rc, landed.rt]),
-          ),
-          (p) => shift(p, held),
-        ),
-        ...(stands.some((d) => d !== 0) && { drift: stands, ease: true as const }),
-      })
+      ballSegs[t.prop].push(dwellOf(next))
     }
     for (const segs of ballSegs) segs.sort((a, b) => a.t0 - b.t0)
 
@@ -1057,29 +1111,35 @@ function buildSimOnce(
   const switches = [
     ...new Set(
       [...events.values()]
-        .filter((e) => e.beat >= 0 && choreoAt(e.hand, e.beat).elbow === 'switch')
+        .filter((e) => choreoAt(e.hand, e.beat).elbow === 'switch')
         .map((e) => e.beat),
     ),
   ].sort((a, b) => a - b)
   const cross = armCrossing(
     plain.handSegs,
     throwBeats,
-    beatDur,
-    horizon,
+    beatDurAt,
+    [first, horizon],
     { start, len: pathLen },
     prefer,
     switches,
   )
   const crossed = cross ? build(cross) : plain
-  const depth = partFlights(
-    crossed.ballSegs,
-    throwOf,
-    start,
-    L,
-    beatDur,
-    (t) => choreoAt(t.hand, t.beat).part,
-  )
-  const { ballSegs, handSegs } = depth ? build(cross, depth) : crossed
+  const depth: Depth = new Map()
+  const part = (from: number, len: number) =>
+    partFlights(
+      crossed.ballSegs,
+      throwOf,
+      from,
+      len,
+      beatDurAt,
+      (t) => choreoAt(t.hand, t.beat).part,
+      (hand, beat) => (from < 0 && beat >= 0 ? undefined : partKey(hand, beat)),
+      depth,
+    )
+  part(start, L)
+  if (first < 0) part(first, -first)
+  const { ballSegs, handSegs } = depth.size ? build(cross, depth) : crossed
 
   const rawEnd = simBeats - 3 * maxT - 4
   // simBeats leaves room for at least two L between start and rawEnd
@@ -1091,6 +1151,7 @@ function buildSimOnce(
     loop: { start, len: loopLen, end: rawEnd },
     pathLen,
     unit,
+    ...(input.tempoAt && { tempoAt: input.tempoAt }),
   }
 
   const warnings: Violation[] = [

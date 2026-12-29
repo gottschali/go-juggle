@@ -63,6 +63,24 @@ export interface PropStyle {
   overrides: Record<number, PropOverride>
 }
 
+/** What the scene shows from a beat of the run on (animator-core's joinRoutine), until the next act. */
+export interface Act {
+  /** The sim beat it begins on; an entry's are negative. */
+  beat: number
+  /** The beat its pattern ends on, where the throws into the next act's begin; the next act's beat when unset. */
+  until?: number
+  prop: PropStyle
+  /** Whether the props paint their paths, anew in every act. */
+  traces?: boolean
+  /**
+   * Where the camera goes: how far round the juggler from the front to their
+   * left and up from its usual height, in degrees, and how close (1 as it
+   * fits the act's pattern, more is closer). `drift` turns it on by so many
+   * degrees over the act.
+   */
+  camera?: { turn?: number; tilt?: number; zoom?: number; drift?: number }
+}
+
 export interface CamState {
   theta: number
   phi: number
@@ -105,6 +123,8 @@ export interface MountOpts {
   layers: Layers
   /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
   prop: PropStyle
+  /** The acts of a run, in order: while it is played they have the say over `prop`, the traces and the camera. */
+  acts?: Act[]
   /** The scene's colors; re-read on setOpts. */
   palette: ScenePalette
   overlay: boolean
@@ -226,6 +246,10 @@ export interface AnimatorTiming {
   loopBeats: number
   /** One period of the hands' movement: the shortest stretch that repeats with the props told apart by nothing but place. */
   pathBeats: number
+  /** The sim beat being shown, a start's entry included: negative before the pattern itself. */
+  simBeat: number
+  /** Whether a start still has the props at rest in the hands. */
+  resting: boolean
 }
 
 export interface AnimatorThreeHandle {

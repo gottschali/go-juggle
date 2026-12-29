@@ -56,11 +56,17 @@ interface HandSpin {
   axis: Vec3 | null
 }
 
-/** A prop's resolved spin: each hand's frame of it, and the ends it is held by. */
-export interface PropMotion {
-  turning: PropTurning
+/** A spin, and each hand's frame of it. */
+interface ThrownSpin {
   spin: Spin
   hands: [HandSpin, HandSpin]
+}
+
+/** A prop's resolved spin, and the ends it is held by. */
+export interface PropMotion extends ThrownSpin {
+  turning: PropTurning
+  /** The spins it is thrown with later on, each from the flights on or after a beat, in order. */
+  later: (ThrownSpin & { from: number })[]
   /** The end each flight of the prop's track is thrown and caught by (heldEnds). */
   ends: Map<Segment, [0 | 1, 0 | 1]>
   /** Whether each lap of the loop is played with the ends the other way round from the last (swapsInLoop). */
@@ -121,31 +127,47 @@ function handSpin(spin: Spin, hand: number): HandSpin {
   return { release: fromAxes(cross(y, z), y, z), axis }
 }
 
-/** How a prop thrown with `spin` (its default if left out) turns along its track, the sim's `loop` over and over. */
+/** The spin a flight of the prop is thrown with, its first where no flight is given. */
+export const thrownSpin = (m: Pick<PropMotion, 'spin' | 'hands' | 'later'>, f?: FlightSeg) =>
+  (f && m.later.findLast(({ from }) => from <= f.t0)) ?? m
+
+/**
+ * How a prop thrown with `spin` (its default if left out) turns along its
+ * track, the sim's `loop` over and over; with `later`, thrown with other
+ * spins from some beats on, in order.
+ */
 export function propMotion(
   turning: PropTurning,
   spin?: Spin | null,
   segs: readonly Segment[] = [],
   loop?: Sim['loop'],
+  later: { from: number; spin?: Spin | null }[] = [],
 ): PropMotion {
-  const s = spin ?? Object.values(turning.spins)[0]
-  const hands: PropMotion['hands'] = [handSpin(s, 0), handSpin(s, 1)]
+  const thrown = (s?: Spin | null): ThrownSpin => {
+    const own = s ?? Object.values(turning.spins)[0]
+    return { spin: own, hands: [handSpin(own, 0), handSpin(own, 1)] }
+  }
+  const spins = {
+    ...thrown(spin),
+    later: later.map((l) => ({ from: l.from, ...thrown(l.spin) })),
+  }
   const { reaches } = turning
-  // Which way the prop reaches from each hand.
-  const reach = reaches && hands.map((h) => qRotate(h.release, reaches))
-  const ends: PropMotion['ends'] = reach
+  const ends: PropMotion['ends'] = reaches
     ? heldEnds(segs, (f, catcher) => {
-        const thrower = f.hand ?? 0
+        const { spin: s, hands } = thrownSpin(spins, f)
+        const thrower = hands[f.hand ?? 0]
+        // Which way the prop reaches from each hand.
+        const reach = (h: HandSpin) => qRotate(h.release, reaches)
         return landsReversed(
           spinTurns(s, f.height),
-          hands[thrower].axis,
-          reach[thrower],
-          reach[catcher],
+          thrower.axis,
+          reach(thrower),
+          reach(hands[catcher]),
         )
       })
     : new Map()
   const swaps = loop !== undefined && swapsInLoop(ends, loop)
-  return { turning, spin: s, hands, ends, swaps, swapped: false }
+  return { turning, ...spins, ends, swaps, swapped: false }
 }
 
 /**
@@ -183,8 +205,9 @@ const CATCH_DIP = Math.PI * 0.3
 
 /** A prop's rotation a fraction u through a flight. */
 export function flightTurn(m: PropMotion, f: FlightSeg, u: number): Quat {
-  const { release, axis } = m.hands[f.hand ?? 0]
-  const turns = spinTurns(m.spin, f.height)
+  const { spin, hands } = thrownSpin(m, f)
+  const { release, axis } = hands[f.hand ?? 0]
+  const turns = spinTurns(spin, f.height)
   // held by its other end, it is the other way round
   const q = axis && heldEnd(m, f) ? qMul(qAxisAngle(axis, Math.PI), release) : release
   if (axis && turns > 0) return qMul(qAxisAngle(axis, 2 * Math.PI * turns * u), q)
@@ -196,7 +219,7 @@ export function flightTurn(m: PropMotion, f: FlightSeg, u: number): Quat {
 /** A held prop's rotation a fraction u through its hold. */
 function holdTurn(m: PropMotion, seg: CarrySeg, u: number): Quat {
   const { followThrough, lookAlikes } = m.turning
-  const hand = m.hands[seg.hand ?? 0]
+  const hand = thrownSpin(m, seg.flightOut ?? seg.flightIn).hands[seg.hand ?? 0]
   const caught = seg.flightIn ? flightTurn(m, seg.flightIn, 1) : hand.release
   let thrown = seg.flightOut ? flightTurn(m, seg.flightOut, 0) : hand.release
   // A prop that looks the same turned some way is turned only to the nearest such
@@ -210,8 +233,9 @@ function holdTurn(m: PropMotion, seg: CarrySeg, u: number): Quat {
   const end = heldEnd(m, seg)
   const over = turnOver(along(caught, end), along(thrown, end), hand.axis)
   if (over !== null) return qMul(qAxisAngle(hand.axis!, over * smoothstep(u)), caught)
-  const spun = seg.flightIn && spinTurns(m.spin, seg.flightIn.height) > 0
-  const inAxis = spun ? m.hands[seg.flightIn!.hand ?? 0].axis : null
+  const came = thrownSpin(m, seg.flightIn)
+  const spun = seg.flightIn && spinTurns(came.spin, seg.flightIn.height) > 0
+  const inAxis = spun ? came.hands[seg.flightIn!.hand ?? 0].axis : null
   if (!inAxis) return qSlerp(caught, thrown, smoothstep(u))
   // Turn it the follow-through's way, slowing to a stop, then ease to the release.
   // A club turning upright (about a level axis) drops its tip whichever way

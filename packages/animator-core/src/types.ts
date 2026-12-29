@@ -138,6 +138,10 @@ export interface SimInput {
    * is the same with and without.
    */
   entry?: SimThrow[]
+  /** The props that are thrown to the juggler during the entry, not held from the start. */
+  arrives?: SimArrival[]
+  /** How many of the pattern's beats pass a second at a sim beat, where the entry changes its tempo; from beat 0 on it is buildSim's. */
+  tempoAt?: (beat: number) => number
   /**
    * How many of these beats a beat of the pattern takes: 1, or more for a
    * polyrhythm, whose hands throw on a finer grid. Tempo and dwell are in
@@ -168,6 +172,17 @@ export interface SimThrow {
   tossed?: boolean
 }
 
+/** A prop that is thrown to the juggler. */
+export interface SimArrival {
+  prop: number
+  /** The beat the juggler first throws it on, and the hand that catches and throws it. */
+  beat: number
+  hand: number
+  /** Where it comes from, and for how many beats it flies. */
+  from: Vec3
+  height: number
+}
+
 export interface Sim {
   balls: Ball[]
   ballSegs: Segment[][]
@@ -183,6 +198,8 @@ export interface Sim {
   pathLen: number
   /** The input's unit: sim beats a beat of the pattern takes, 1 if unset. */
   unit?: number
+  /** The input's: its tempo at each sim beat, where it isn't the same throughout. */
+  tempoAt?: (beat: number) => number
 }
 
 export interface Preset {
