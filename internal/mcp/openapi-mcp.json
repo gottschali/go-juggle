@@ -510,6 +510,13 @@
             ],
             "type": "string"
           },
+          "dwell": {
+            "description": "How long before its throw the hand catches here, in beats; left out, the animation's dwell",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 8,
+            "type": "number"
+          },
           "emptyT": {
             "description": "When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them",
             "items": {
