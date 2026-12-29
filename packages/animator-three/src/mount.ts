@@ -32,9 +32,10 @@ import {
   type Vec3,
   type WaitingProp,
 } from '@gojuggle/animator-core'
+import { backAt, dropAt, fallAt, openAt, palmAt, restBeat, shardsFor } from './ending'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
 import type { HandGrip } from './fingers'
-import { looksOf, popScale, resolveProps, type Look, type ResolvedProp } from './looks'
+import { looksOf, blendAt, resolveProps, type Look, type ResolvedProp } from './looks'
 import {
   PROPS,
   PROP_COLOR,
@@ -274,6 +275,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   scene.add(axes)
   // The rigged figure, drawn once it has loaded; until then only the hand pads are.
   let figure: RiggedModel | null = null
+  let figureOpacity = 1
   let disposed = false
   if (initialOpts.figureUrl)
     loadRiggedModel(initialOpts.figureUrl).then(
@@ -281,8 +283,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         if (disposed) return f.dispose()
         figure = f
         scene.add(f.group)
+        opts.onFigureReady?.(true)
       },
-      (e) => console.warn('animator: figure not loaded, drawing the hand pads only', e),
+      (e) => {
+        if (!disposed) opts.onFigureReady?.(false)
+        console.warn('animator: figure not loaded, drawing the hand pads only', e)
+      },
     )
 
   const handMat = new THREE.MeshStandardMaterial({
@@ -1176,6 +1182,57 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     })
     propResolved = next
   }
+  // During a change each prop has two meshes sharing a centre in the air.
+  const blends = new Map<number, { mesh: THREE.Mesh; type: PropType }>()
+  const removeBlend = (i: number) => {
+    const other = blends.get(i)
+    if (!other) return
+    other.mesh.removeFromParent()
+    other.mesh.geometry.dispose()
+    for (const m of propMaterials(other.mesh)) m.dispose()
+    blends.delete(i)
+    const current = T.balls[i]
+    current.scale.setScalar(1)
+    propMaterials(current)[PROP_COLOR].color.set(propResolved[i].color)
+  }
+  const blendProp = (i: number, t: number, beat: number, point: Vec3, track: Segment[]) => {
+    const blend = blendAt(looks![i], beat)
+    if (!blend) {
+      removeBlend(i)
+      return
+    }
+    const { from, to, mix } = blend
+    const current = T.balls[i]
+    const incoming = propResolved[i] === to
+    const other = incoming ? from : to
+    if (blends.get(i)?.type !== other.type) {
+      removeBlend(i)
+      const mesh = new THREE.Mesh(
+        propGeometry(other.type),
+        propMaterials(current).map((m) => m.clone()),
+      )
+      T.scene.add(mesh)
+      blends.set(i, { mesh, type: other.type })
+    }
+    const second = blends.get(i)!.mesh
+    second.position.set(...point)
+    if (other.motion) poseProp(second, segmentAt(track, t), t, other.motion)
+    const [a, b] = incoming ? [second, current] : [current, second]
+    const center = (mesh: THREE.Mesh, l: Look) =>
+      new THREE.Vector3(...(l.motion?.kind.balance ?? [0, 0, 0])).applyQuaternion(mesh.quaternion)
+    const left = center(a, from),
+      right = center(b, to)
+    const shared = a.position.clone().add(left).lerp(b.position.clone().add(right), mix)
+    const color = new THREE.Color(from.color).lerp(new THREE.Color(to.color), mix)
+    const place = (mesh: THREE.Mesh, offset: THREE.Vector3, weight: number) => {
+      const scale = Math.sqrt(weight)
+      mesh.scale.setScalar(scale)
+      mesh.position.copy(shared).addScaledVector(offset, -scale)
+      propMaterials(mesh)[PROP_COLOR].color.copy(color)
+    }
+    place(a, left, 1 - mix)
+    place(b, right, mix)
+  }
   /** What the acts have on at beat `tB`: the props, the camera, and whether paths are painted. */
   const playActs = (acts: Act[], tB: number, loopStart: number): boolean => {
     const now = looks!.map((l) => l.findLast(({ from }) => from <= tB) ?? l[0])
@@ -1223,6 +1280,21 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   domEl.addEventListener('dblclick', dbl)
   domEl.addEventListener('contextmenu', ctx)
 
+  let finish: {
+    shards: ReturnType<typeof shardsFor>
+    waiting: WaitingProp[]
+    theta: number
+    phi: number
+    radius: number
+    pan: THREE.Vector3
+    done: boolean
+  } | null = null
+  const clearFinish = () => {
+    for (const i of blends.keys()) removeBlend(i)
+    finish?.shards.dispose()
+    finish = null
+  }
+
   // ── animation loop ──
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick)
@@ -1254,12 +1326,50 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
     } else if (opts.playing) clock.beats += dt * beatsPerSecond
     setBeats(clock.beats, currentSim)
-    const tB = start ? start.clock.beat : currentSim.loop.start + clock.beats
+    const playingBeat = start ? start.clock.beat : currentSim.loop.start + clock.beats
+    const runBeat = start ? playingBeat : playingBeat + clock.lap * currentSim.loop.len
+    const ending = opts.ending && runBeat >= opts.ending.beat ? opts.ending : null
+    const elapsed = ending ? (runBeat - ending.beat) / opts.tempo : 0
+    const returning = ending && elapsed >= ending.empty
+    const tB = returning ? restBeat(currentSim) : (ending?.release ?? playingBeat)
     const beatDur = 1 / tempoAt(currentSim, tB)
-    // a run goes on through the laps of its last pattern
-    const runBeat = start ? tB : tB + clock.lap * currentSim.loop.len
+    const actBeat = returning ? tB : (ending?.beat ?? runBeat)
     const tracing =
-      looks && opts.acts ? playActs(opts.acts, runBeat, currentSim.loop.start) : opts.layers.traces
+      (looks && opts.acts
+        ? playActs(opts.acts, actBeat, currentSim.loop.start)
+        : opts.layers.traces) && !ending
+    if (ending) {
+      if (!finish) {
+        opts.onEnding?.()
+        const shards = shardsFor(
+          ending,
+          propResolved.map((p) => p.color),
+        )
+        T.scene.add(shards.mesh)
+        finish = {
+          shards,
+          waiting: waitingProps(currentSim),
+          theta: c.theta,
+          phi: c.phi,
+          radius: c.radius,
+          pan: c.pan.clone(),
+          done: false,
+        }
+      }
+      finish.shards.show(elapsed)
+      // Follow the falling props to the floor, then settle exactly on the opening shot.
+      const down = THREE.MathUtils.smootherstep(elapsed, 0, ending.empty * 0.9)
+      const up = THREE.MathUtils.smootherstep(elapsed, ending.empty + 0.12, ending.empty + 0.98)
+      const blend = (a: number, b: number, home: number) =>
+        THREE.MathUtils.lerp(THREE.MathUtils.lerp(a, b, down), home, up)
+      c.theta = blend(finish.theta, HOME.theta, c.thetaT)
+      c.phi = blend(finish.phi, 1.28, c.phiT)
+      c.radius = blend(finish.radius, Math.max(290, 190 / camera.aspect), c.radiusT)
+      c.pan
+        .copy(finish.pan)
+        .lerp(new THREE.Vector3(0, 0, 63), down)
+        .lerp(c.panT, up)
+    }
     reportRest(opts.playing && start !== null && atRest(start.clock))
     // a start's hands move before its first throw, which has no beat to tell of
     const firstBeat = start ? Math.min(...start.waiting.map((w) => w.until)) : 0
@@ -1273,7 +1383,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     // interpolation because the previous beat is absent or belongs to the
     // previous cycle.
     const prevBeat = wrapped || clock.prevTB === null ? tB : clock.prevTB
-    if (opts.playing && opts.onBeat) {
+    if (opts.playing && opts.onBeat && !ending) {
       // the beats passed since the last frame, b in (prevTB, tB]: across a
       // wrap, those up to the loop's end and those from its start. With no
       // last frame (a new pattern, a step), the beat it starts on, if whole.
@@ -1320,17 +1430,48 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         tr.line.geometry.instanceCount = Math.max(0, tr.count - 1)
         tr.ib.needsUpdate = true
       }
+      if (ending && finish) {
+        const caught = ending.caught[i]
+        const drop = dropAt(caught, elapsed)
+        const p = fallAt(ending.falls[i], elapsed)
+        const mesh = T.balls[i]
+        mesh.visible = opts.layers.props && (p !== null || drop !== null)
+        if (p) {
+          mesh.position.set(...p)
+          const motion = propResolved[i].motion
+          if (motion) {
+            poseProp(
+              mesh,
+              segmentAt(currentSim.ballSegs[i], ending.release),
+              ending.release,
+              motion,
+            )
+            mesh.rotateX(elapsed * (i % 2 ? 4 : -4))
+          }
+        } else if (caught && drop !== null) {
+          const home = sampleStart(currentSim, i, finish.waiting[i], tB, beatDur, PILE_RADII)
+          const hand = sampleTrack(currentSim.handSegs[caught.hand], tB, beatDur)
+          const palm = palmAt(ending, elapsed, caught.hand, hand, hand)
+          mesh.position.set(
+            home[0],
+            home[1],
+            home[2] + drop + (elapsed >= caught.at ? palm[2] - hand[2] : 0),
+          )
+        }
+        return
+      }
       const p = start
         ? sampleStart(currentSim, i, start.waiting[i], tB, beatDur, PILE_RADII)
         : sampleTrack(currentSim.ballSegs[i], tB, beatDur)
       T.balls[i].position.set(p[0], p[1], p[2])
       const isAway = start?.waiting[i].away && tB < start.waiting[i].until
       T.balls[i].visible = opts.layers.props && !isAway
-      if (looks) T.balls[i].scale.setScalar(popScale(looks[i], runBeat))
+
       const rp = propResolved[i]
       if (rp?.motion) {
         poseProp(T.balls[i], segmentAt(currentSim.ballSegs[i], tB), tB, rp.motion)
       }
+      if (looks) blendProp(i, tB, runBeat, p, currentSim.ballSegs[i])
     })
 
     const showBody = opts.layers.body && !opts.overlay
@@ -1413,7 +1554,31 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
             : hold[hand].curl,
         }
       }
-      palms[hand] = p
+      if (ending) {
+        const segs = currentSim.handSegs[hand]
+        const home = restBeat(currentSim)
+        const back = backAt(ending, elapsed)
+        const open = openAt(elapsed)
+        const initial = sampleHandPose(segs, home)
+        const released = sampleHandPose(segs, ending.release)
+        hold[hand] = {
+          twist: released.twist * (1 - open) + initial.twist * back,
+          curl: released.curl * (1 - open) + initial.curl * back,
+        }
+        handles[hand] = null
+        passing[hand] = []
+        if (elapsed < ending.over - 0.1)
+          inHand[hand] = ending.caught.flatMap((v, i) =>
+            v && v.hand === hand && v.at <= elapsed ? [i] : [],
+          )
+        palms[hand] = palmAt(
+          ending,
+          elapsed,
+          hand,
+          sampleTrack(segs, ending.release, beatDur),
+          sampleTrack(segs, home, beatDur),
+        )
+      } else palms[hand] = p
       T.hands[hand].position.set(...palms[hand])
     }
     const avatar = showBody ? figure : null
@@ -1491,19 +1656,61 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     debugWasOn = opts.debug
     debugGroup.visible = opts.debug && !opts.overlay
 
-    const tgt = c.pan
+    // Orbit around the outside of the pattern before closing in at eye level.
+    const act = opts.acts?.[shownAct]
+    const eyes =
+      act?.camera?.eyes && act.until !== undefined
+        ? THREE.MathUtils.smootherstep(Math.min(actBeat - act.beat, act.until - actBeat), 0, 5)
+        : 0
+    const tgt = eyes ? c.pan.clone().lerp(new THREE.Vector3(0, 0, 110), eyes) : c.pan
+    const theta = THREE.MathUtils.lerp(
+      c.theta,
+      -Math.PI / 2,
+      THREE.MathUtils.smootherstep(eyes, 0, 1),
+    )
+    const near = THREE.MathUtils.smootherstep(eyes, 0, 0.92)
+    const radius = THREE.MathUtils.lerp(c.radius, 88, near)
+    const phi = THREE.MathUtils.lerp(c.phi, 0.82, near)
+    const zoom = THREE.MathUtils.lerp(1, Math.min(0.74, 0.78 * camera.aspect), near)
+    // Fade the figure before it comes between the lens and the pattern.
+    const opacity = 1 - THREE.MathUtils.smootherstep(eyes, 0.23, 0.56)
+    if (avatar) {
+      avatar.group.visible = opacity > 0
+      if (opacity !== figureOpacity) {
+        avatar.group.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            m.opacity = opacity
+            if (m.transparent !== opacity < 1) {
+              m.transparent = opacity < 1
+              m.needsUpdate = true
+            }
+          }
+        })
+        figureOpacity = opacity
+      }
+    }
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
     T.camera.position.set(
-      tgt.x + c.radius * Math.sin(c.phi) * Math.cos(c.theta),
-      tgt.y + c.radius * Math.sin(c.phi) * Math.sin(c.theta),
-      tgt.z + c.radius * Math.cos(c.phi),
+      tgt.x + radius * Math.sin(phi) * Math.cos(theta),
+      tgt.y + radius * Math.sin(phi) * Math.sin(theta),
+      tgt.z + radius * Math.cos(phi),
     )
     T.camera.lookAt(tgt)
     T.renderer.render(T.scene, T.camera)
+    if (ending && finish && !finish.done && elapsed >= ending.over) {
+      finish.done = true
+      opts.onEnded?.()
+    }
   }
   let raf = requestAnimationFrame(tick)
 
   return {
     setSim(next, simOpts) {
+      clearFinish()
       // Soft swap for live choreography edits: same pattern means the same
       // ball/orbit/segment-count structure, so the meshes, traces, clock and
       // camera all stay -- only the sampled geometry changes under them.
@@ -1710,9 +1917,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.prevTB = null
     },
 
-    playStart() {
+    playStart(beat) {
+      clearFinish()
       if (!sim) return
-      start = { clock: startClock(sim), waiting: waitingProps(sim) }
+      start = {
+        clock: beat === undefined ? startClock(sim) : { beat, wait: 0 },
+        waiting: waitingProps(sim),
+      }
       clock.beats = 0
       clock.lap = 0
       clock.prevTB = null
@@ -1759,6 +1970,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     },
 
     dispose() {
+      clearFinish()
       disposed = true
       reportRest(false)
       figure?.dispose()

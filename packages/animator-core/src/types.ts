@@ -22,6 +22,8 @@ export interface ChoreoEvent {
    */
   carryT?: number[]
   emptyT?: number[]
+  /** How long before its throw the hand catches, in the pattern's beats; the animation's dwell unless set. */
+  dwell?: number
   /** How the hand catches on this slot, normal unless set. */
   catchPose?: HandStyle
   /** How the hand throws on this slot, normal unless set. */

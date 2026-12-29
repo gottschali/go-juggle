@@ -102,14 +102,14 @@ describe('siteswapSlots', () => {
       props: 3,
       slots: [
         [
-          { kind: 'throw', height: 4, count: 1 },
-          { kind: 'throw', height: 3, count: 1 },
-          { kind: 'hold', height: 2, count: 1 },
+          { kind: 'throw', height: 4, count: 1, crosses: 0 },
+          { kind: 'throw', height: 3, count: 1, crosses: 1 },
+          { kind: 'hold', height: 2, count: 1, crosses: 0 },
         ],
         [
-          { kind: 'hold', height: 2, count: 1 },
-          { kind: 'throw', height: 4, count: 1 },
-          { kind: 'throw', height: 3, count: 1 },
+          { kind: 'hold', height: 2, count: 1, crosses: 0 },
+          { kind: 'throw', height: 4, count: 1, crosses: 0 },
+          { kind: 'throw', height: 3, count: 1, crosses: 1 },
         ],
       ],
     })
@@ -131,12 +131,12 @@ describe('siteswapSlots', () => {
       props: 3,
       slots: [
         [
-          { kind: 'throw', height: 4, count: 1 },
-          { kind: 'throw', height: 2, count: 1 },
+          { kind: 'throw', height: 4, count: 1, crosses: 0 },
+          { kind: 'throw', height: 2, count: 1, crosses: 1 },
         ],
         [
-          { kind: 'throw', height: 2, count: 1 },
-          { kind: 'throw', height: 4, count: 1 },
+          { kind: 'throw', height: 2, count: 1, crosses: 1 },
+          { kind: 'throw', height: 4, count: 1, crosses: 0 },
         ],
       ],
     })
@@ -154,11 +154,19 @@ describe('jmlToChoreo', () => {
     expect(c.tempo).toBe(4)
     expect(c.dwell).toBe(0.6)
     expect(c.misfit).toBeCloseTo(0, 6)
+    // passing its point 0.1 s into the 0.35 s from the throw to the catch
+    const slot = (thr: number[], cat: number[], via: number[]) => ({
+      thr,
+      cat,
+      carryVia: [],
+      emptyVia: [via],
+      emptyT: [0.286],
+    })
     expect(c.doc).toEqual({
       period: 2,
       events: [
-        [{ thr: [10, 0, 100], cat: [30, 0, 100], carryVia: [], emptyVia: [[22, 0, 108]] }],
-        [{ thr: [-10, 0, 100], cat: [-30, 0, 100], carryVia: [], emptyVia: [[-22, 0, 108]] }],
+        [slot([10, 0, 100], [30, 0, 100], [22, 0, 108])],
+        [slot([-10, 0, 100], [-30, 0, 100], [-22, 0, 108])],
       ],
     })
   })
@@ -170,6 +178,14 @@ describe('jmlToChoreo', () => {
     expect(c.doc.events[0][0].thr).toEqual([10, 0, 100])
     expect(c.doc.events[0][0].cat).toEqual([30, 0, 100])
     expect(c.doc.events[1][0].thr).toEqual([-12, 0, 100])
+  })
+
+  it("keeps a catch's own dwell where it is off the average", () => {
+    const late = fountain.replace('t="0.3" hand="1:right"', 't="0.4" hand="1:right"')
+    const c = jmlToChoreo(parseJml(late))
+    expect(c.dwell).toBe(0.6)
+    expect(c.doc.events.map(([e]) => e.dwell)).toEqual([0.8, 0.4])
+    expect(jmlToChoreo(parseJml(fountain)).doc.events[0][0].dwell).toBeUndefined()
   })
 
   it('needs a siteswap', () => {

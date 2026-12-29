@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim, Spin, Vec3 } from '@gojuggle/animator-core'
+import type { Ending } from './ending'
 import type { PropType } from './props'
 
 export type { PropType } from './props'
@@ -78,7 +79,7 @@ export interface Act {
    * fits the act's pattern, more is closer). `drift` turns it on by so many
    * degrees over the act.
    */
-  camera?: { turn?: number; tilt?: number; zoom?: number; drift?: number }
+  camera?: { turn?: number; tilt?: number; zoom?: number; drift?: number; eyes?: boolean }
 }
 
 export interface CamState {
@@ -125,6 +126,12 @@ export interface MountOpts {
   prop: PropStyle
   /** The acts of a run, in order: while it is played they have the say over `prop`, the traces and the camera. */
   acts?: Act[]
+  /** Drop the remaining props and return to the opening hold. */
+  ending?: Ending
+  onEnding?: () => void
+  onEnded?: () => void
+  /** A requested figure is ready for recording. */
+  onFigureReady?: (success: boolean) => void
   /** The scene's colors; re-read on setOpts. */
   palette: ScenePalette
   overlay: boolean
@@ -281,7 +288,7 @@ export interface AnimatorThreeHandle {
    * Plays from the start: the props rest in the hands a moment, then
    * are thrown, the opening running into the loop. Paused, it waits at the rest.
    */
-  playStart(): void
+  playStart(beat?: number): void
   /** Where the clock is, and the loop's lengths; null before there is a sim. */
   timing(): AnimatorTiming | null
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */

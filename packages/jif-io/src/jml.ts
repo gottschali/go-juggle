@@ -215,8 +215,8 @@ export interface SiteswapSlots {
   /** Beats of a period, both hands: the pattern's, doubled when an odd period swaps hands. */
   beats: number
   props: number
-  /** Per engine hand, its beats in order: what it does there, its highest throw, and how many it throws (or, of a hold, holds). */
-  slots: { kind: SlotKind; height: number; count: number }[][]
+  /** Per engine hand, its beats in order: what it does there, its highest throw, how many it throws (or, of a hold, holds), and how many of them land in the other hand. */
+  slots: { kind: SlotKind; height: number; count: number; crosses: number }[][]
 }
 
 interface Throw {
@@ -302,6 +302,7 @@ export function siteswapSlots(pattern: string): SiteswapSlots {
         kind,
         height: Math.max(0, ...thrown.map((t) => t.value)),
         count: tossed.length || thrown.length,
+        crosses: thrown.filter((t) => t.cross !== (!sync && t.value % 2 === 1)).length,
       })
     }
   })
@@ -330,6 +331,9 @@ const wrap = (x: number, m: number) => ((x % m) + m) % m
 
 /** Hand rest height the JML z is measured from, matching JL_HAND_BASE. */
 export const JML_HAND_HEIGHT = 100
+
+// An event's own dwell is kept where it is this far (beats) from the average.
+const OWN_DWELL = 0.1
 
 const round1 = (n: number) => Math.round(n * 10) / 10 || 0
 
@@ -456,6 +460,13 @@ function fitBeats(input: FitInput): Omit<Fit, 'rank'> {
   return { ...input, ...best, nThrows, hand0 }
 }
 
+/** When events happen between two times, as fractions; none where there are no events or two at once. */
+function fractions(events: JmlEvent[], from: number, to: number): number[] | undefined {
+  const ts = events.map((e) => Math.round(((e.t - from) / (to - from)) * 1000) / 1000)
+  const rising = ts.every((t, i) => t > (ts[i - 1] ?? 0) && t < 1)
+  return ts.length && rising ? ts : undefined
+}
+
 function buildChoreo(fit: Fit, events: JmlEvent[], loop: number): JmlChoreo {
   const { beat, sync, slots, t0, bySlot, hand0 } = fit
   const B = slots[0].length
@@ -478,7 +489,8 @@ function buildChoreo(fit: Fit, events: JmlEvent[], loop: number): JmlChoreo {
   }
   const slotTime = (h: number, j: number) => t0 + (sync ? 2 * j : 2 * j + h) * beat
 
-  const dwells: number[] = []
+  // each slot's own dwell, by hand, where the hand catches before it throws
+  const dwells: (number | undefined)[][] = [[], []]
   const perHand = [0, 1].map((h) => {
     // each slot's time, its throw event's when it has one, in the loop from t0
     const at = slots[h].map((_, j) => {
@@ -494,36 +506,53 @@ function buildChoreo(fit: Fit, events: JmlEvent[], loop: number): JmlChoreo {
       const between = handEvents[h].filter((x) => x.t > prevT + 1e-9 && x.t < t - 1e-9)
       const ci = between.findLastIndex((x) => x.transitions.some(isCatch))
       let cat: Vec3
+      let catT: number
       let before: JmlEvent[]
       let after: JmlEvent[]
       if (ci >= 0) {
         cat = posOf(between[ci])
+        catT = between[ci].t
         before = between.slice(0, ci)
         after = between.slice(ci + 1)
-        if (e) dwells.push((t - between[ci].t) / beat)
+        if (e) dwells[h][j] = (t - between[ci].t) / beat
       } else {
         // a hold or an empty beat: its "catch" is where the hand is halfway
         const mid = (prevT + t) / 2
         cat = positionAt(h, mid)
+        catT = mid
         before = between.filter((x) => x.t < mid)
         after = between.filter((x) => x.t >= mid)
       }
-      return { thr: e ? posOf(e) : positionAt(h, t), cat, before, after }
+      return {
+        thr: e ? posOf(e) : positionAt(h, t),
+        cat,
+        before,
+        after,
+        // when it passes its points, of the empty way in and of the hold
+        beforeT: fractions(before, prevT, catT),
+        afterT: fractions(after, catT, t),
+      }
     })
   })
+  const known = dwells.flat().filter((d) => d !== undefined)
+  const dwell = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1
   const doc: EventChoreo = {
     period: 2 * B,
-    events: perHand.map((ways) =>
+    events: perHand.map((ways, h) =>
       ways.map((w, j): ChoreoEvent => ({
         thr: w.thr,
         cat: w.cat,
         carryVia: w.after.map(posOf),
         // the empty hand's way after this throw is the next slot's way in
         emptyVia: ways[(j + 1) % B].before.map(posOf),
+        ...(w.afterT && { carryT: w.afterT }),
+        ...(ways[(j + 1) % B].beforeT && { emptyT: ways[(j + 1) % B].beforeT }),
+        ...(Math.abs((dwells[h][j] ?? dwell) - dwell) > OWN_DWELL && {
+          dwell: Math.round(dwells[h][j]! * 100) / 100,
+        }),
       })),
     ),
   }
-  const dwell = dwells.length ? dwells.reduce((a, b) => a + b, 0) / dwells.length : 1
   return {
     doc,
     tempo: Math.round(100 / beat) / 100,

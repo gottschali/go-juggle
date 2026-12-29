@@ -63,7 +63,7 @@ const isFlight = (s: Segment): s is FlightSeg => s.kind === 'flight'
 export function looksOf(acts: readonly Act[], ball: Ball, segs: Segment[], loop: Sim['loop']) {
   // a prop thrown in later comes as the act it is first juggled in has it
   const thrownIn = segs.length > 0 && isFlight(segs[0]) && segs[0].hand === undefined
-  const joins = thrownIn ? segs[0].t1 + 1e-6 : -Infinity
+  const joins = thrownIn ? (segs[1]?.t1 ?? segs[0].t1) + 1e-6 : -Infinity
   const first = Math.max(
     0,
     acts.findLastIndex((a) => a.beat <= joins),
@@ -101,14 +101,17 @@ export function looksOf(acts: readonly Act[], ball: Ball, segs: Segment[], loop:
   })
 }
 
-/** For how many beats before and after it becomes another prop one shrinks and grows. */
-const POP_BEATS = 0.3
-
-/** How big a prop is drawn at beat `tB`, 1 but for the moment it becomes another. */
-export function popScale(looks: readonly Look[], tB: number): number {
+/** Change shape in flight. Grow the new model through the old one around a shared centre. */
+export function blendAt(looks: readonly Look[], beat: number) {
+  const span = 0.62
   for (let i = 1; i < looks.length; i++) {
-    const away = Math.abs(tB - looks[i].from) / POP_BEATS
-    if (looks[i].type !== looks[i - 1].type && away < 1) return 0.15 + 0.85 * away * (2 - away)
+    const from = looks[i - 1],
+      to = looks[i]
+    const t = (beat - to.from) / span
+    if (Math.abs(t) >= 1 || from.type === to.type) continue
+    const u = (t + 1) / 2
+    const mix = u * u * (3 - 2 * u)
+    return { from, to, mix }
   }
-  return 1
+  return null
 }

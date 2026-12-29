@@ -169,6 +169,7 @@ const cleanSlot = (raw: unknown): ChoreoEvent | null => {
     emptyVia,
     ...(carryT && { carryT }),
     ...(emptyT && { emptyT }),
+    ...(typeof s.dwell === 'number' && s.dwell > 0 && { dwell: s.dwell }),
     ...(isHandStyle(s.catchPose) && { catchPose: s.catchPose }),
     ...(isHandStyle(s.throwPose) && { throwPose: s.throwPose }),
   }

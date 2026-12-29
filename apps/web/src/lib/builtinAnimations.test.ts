@@ -16,7 +16,7 @@ import {
   cleanModifiers,
   cleanRules,
   fromTrickAnimation,
-  movementOf,
+  motionSettingsOf,
 } from './animatorSettings'
 
 // A trick's entry: the animation the seeder stores, and the choreography
@@ -45,24 +45,12 @@ const seeded = entries
 // D). The test fails when a listed warning clears so the exemption can be
 // removed.
 const KNOWN_WARNINGS: Record<string, ('reach' | 'collision' | 'arms')[]> = {
-  '3balltricks/Factory': ['collision'],
   '3balltricks/FlyingDiscoDrop': ['reach', 'arms'],
-  '3balltricks/Follow': ['collision'],
-  "3balltricks/Penman'sBox": ['collision'],
-  "3balltricks/Relf'sFactory": ['collision'],
-  '3balltricks/Takeouts': ['collision'],
+  '3balltricks/KingstonShuffle': ['collision'],
   '3balltricks/TrueBox': ['reach'],
-  // Checked since they carry rules (a split multiplex, a crossunder). The
-  // Reverse Crossunder's two hands uncross together, each with a prop,
-  // which pass a little closer than two props may.
-  '3balltricks/ReverseCrossunder': ['collision'],
-  // Its 2s circle at an even pace now that the circle's points are timed,
-  // and one passes another prop.
-  '3balltricks/Jeanne': ['collision'],
-  // Known bad: they started warning after a recent animator change. Drop
-  // them from here once the animator is fixed for them.
+  // Known bad: it started warning after a recent animator change. Drop it
+  // from here once the animator is fixed for it.
   "3balltricks/Al'sSlide": ['arms'],
-  "3balltricks/Burke'sSlam": ['collision'],
 }
 
 describe("the built-in tricks' animations", () => {
@@ -73,9 +61,8 @@ describe("the built-in tricks' animations", () => {
     expect(cleanModifiers(animation.modifiers)).toEqual(animation.modifiers ?? [])
     expect(cleanRules(animation.rules), 'rules').toEqual(animation.rules ?? [])
     const s = fromTrickAnimation(animation)
-    const movement = movementOf(s)
     const input = simInputFromLadder(await fetchLadder(siteswap!, 'full'))
-    const spec = specFor(input, { choreo: movement, rules: s.rules })
+    const spec = specFor(input, motionSettingsOf(s))
     expect(spec.problems, 'rules the library can apply').toEqual([])
     const { sim, warnings } = buildSim(input, {
       dwellBeats: dwellPctToBeats(s.dwellPct),

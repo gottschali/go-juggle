@@ -85,6 +85,7 @@ func TestEncodeAnimationModifiersAndChoreo(t *testing.T) {
 		"a point out of reach":      func(c *TrickAnimation) { c.Choreo.Events[1][0].EmptyVia = [][]float64{{0, 0, 9000}} },
 		"an unknown pose":           func(c *TrickAnimation) { c.Choreo.Events[1][0].ThrowPose = new("flip") },
 		"a time for no point":       func(c *TrickAnimation) { c.Choreo.Events[0][0].CarryT = []float64{0.5} },
+		"a hold of no time":         func(c *TrickAnimation) { c.Choreo.Events[0][0].Dwell = new(0.0) },
 		"a time past the end":       func(c *TrickAnimation) { c.Choreo.Events[0][0].EmptyT = []float64{1} },
 	}
 	for name, spoil := range bad {
