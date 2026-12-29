@@ -22,6 +22,7 @@ var notInCLI = map[string]string{
 	"MakeGraphJSONBounded":     "the API's cap; states graph calls the uncapped MakeGraphJSON",
 	"MakeSyncGraphJSONBounded": "the API's cap; states graph --sync calls the uncapped MakeSyncGraphJSON",
 	"EdgeCoverBounded":         "the API's cap; edge-cover calls the uncapped EdgeCover",
+	"MakeRoutine":              "the throws the animator plays through several patterns; transition prints what joins patterns",
 	"TransitionBounded":        "the API's caps; transition calls the uncapped Transition",
 	"MakeDiagramGrid":          "the cells the web app draws its interactive table from; diagram prints the table",
 	"MakeDiagramGridBounded":   "MakeDiagramGrid with the API's cap",

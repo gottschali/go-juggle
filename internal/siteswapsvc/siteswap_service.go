@@ -139,6 +139,12 @@ func (s *SiteswapService) MakeLadder(pattern, repeat string, beats int) (*sitesw
 	return l, nil
 }
 
+// MakeRoutine joins several patterns into the throws that juggle one after
+// the other, for the animator to play without a cut.
+func (s *SiteswapService) MakeRoutine(steps []siteswap.RoutineStep) (*siteswap.Routine, error) {
+	return siteswap.NewRoutine(steps)
+}
+
 // TransformResult is the patterns a transformation makes of one, in their
 // canonical form, sorted.
 type TransformResult struct {

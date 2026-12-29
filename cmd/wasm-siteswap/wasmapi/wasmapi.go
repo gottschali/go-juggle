@@ -28,6 +28,9 @@ var Functions = map[string]string{
 	// same drawn as text, for copying.
 	"ladder":     "MakeLadder",
 	"ladderText": "MakeLadderText",
+	// routine is the throws of several patterns joined one to the next, which
+	// the animator plays without a cut.
+	"routine": "MakeRoutine",
 	// retime and slide are the transformations: a pattern onto a rhythm's
 	// beats, and one hand moved a beat between async and sync.
 	"retime": "Retime",
