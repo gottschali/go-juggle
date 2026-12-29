@@ -348,9 +348,10 @@ export function propMotion(
   spin?: Spin,
   segs?: readonly Segment[],
   loop?: Sim['loop'],
+  later?: { from: number; spin?: Spin }[],
 ): PropMotion | null {
   const kind = PROPS[type]
-  return kind.turning ? { kind, ...turnedMotion(kind.turning, spin, segs, loop) } : null
+  return kind.turning ? { kind, ...turnedMotion(kind.turning, spin, segs, loop, later) } : null
 }
 
 /** Which way a prop posed `q` reaches along its axis from the end it is held by. */

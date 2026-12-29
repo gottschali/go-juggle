@@ -52,11 +52,13 @@ export {
   playLap,
   propMotion,
   propTurn,
+  thrownSpin,
   PROP_TURNING,
   type PropMotion,
   type PropTurning,
 } from './propTurn'
 export { simInputFromLadder, type LadderInput } from './ladder'
+export { joinRoutine, type Routine, type RoutineStyle, type RoutineThrows } from './routine'
 export {
   BODY,
   bodyFor,

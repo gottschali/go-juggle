@@ -26,6 +26,8 @@ export interface WaitingProp {
   until: number
   /** Where it waits, from the hand (see pileSpot). */
   spot: [number, number]
+  /** Thrown to the juggler later (SimInput's `arrives`), so it isn't there until then. */
+  away?: true
 }
 
 /**
@@ -35,13 +37,15 @@ export interface WaitingProp {
  * throw on.
  */
 export function waitingProps(sim: Sim): WaitingProp[] {
-  const waiting = sim.ballSegs.map((segs) => ({
-    hand: segs[0]?.hand ?? 0,
-    until: segs[0]?.t0 ?? 0,
-    spot: [0, 0] as [number, number],
+  const waiting = sim.ballSegs.map(([first]): WaitingProp => ({
+    hand: first?.hand ?? 0,
+    until: first?.t0 ?? 0,
+    spot: [0, 0],
+    // a flight no hand threw
+    ...(first?.kind === 'flight' && first.hand === undefined && { away: true }),
   }))
   for (const hand of [0, 1]) {
-    const pile = waiting.filter((w) => w.hand === hand).sort((a, b) => b.until - a.until)
+    const pile = waiting.filter((w) => w.hand === hand && !w.away).sort((a, b) => b.until - a.until)
     pile.forEach((w, n) => (w.spot = pileSpot(n, pile.length)))
   }
   return waiting

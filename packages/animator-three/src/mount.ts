@@ -21,8 +21,8 @@ import {
   segmentU,
   startClock,
   playLap,
+  thrownSpin,
   waitingProps,
-  type Ball,
   type CarrySeg,
   type FlightSeg,
   type HandHold,
@@ -34,49 +34,37 @@ import {
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
 import type { HandGrip } from './fingers'
+import { looksOf, popScale, resolveProps, type Look, type ResolvedProp } from './looks'
 import {
   PROPS,
   PROP_COLOR,
   PROP_TYPES,
   flightPose,
   poseProp,
-  propMotion,
   type PropMotion,
   reachDir,
 } from './props'
 import type {
+  Act,
   AnimatorThreeHandle,
   CamState,
   EditorPathSpot,
   EditorPointKind,
   EditorState,
   MountOpts,
-  PropStyle,
   PropType,
   ScenePalette,
   ThreeState,
   ViaPart,
 } from './types'
 
-// Default per-orbit prop palette; also the seed host apps should reuse when
-// building a PropStyle so an unedited scene matches the renderer's own colors.
-export const DEFAULT_PROP_COLORS = [
-  '#4fc3f7',
-  '#ffb74d',
-  '#81c784',
-  '#f06292',
-  '#ba68c8',
-  '#ffd54f',
-  '#e57373',
-  '#64b5f6',
-]
-const ORBIT_COLORS = DEFAULT_PROP_COLORS
-
 export { PROP_TYPES }
 const TRACE_CAP = 6000
 // Orbit-trace line width in screen pixels. Line2 honours this on every backend
 // (a plain THREE.Line's `linewidth` is clamped to 1 by most WebGL/ANGLE drivers).
 const TRACE_WIDTH_PX = 3
+// ... and in an act of a run, which is seen as a film, on a small screen.
+const ACT_TRACE_WIDTH_PX = 7
 // How big a prop is in the pile in a hand at a start, across and up.
 const PILE_RADII: [number, number] = [COLLISION_DIST_CM / 2, COLLISION_DIST_CM / 2]
 // Fixed wall-clock frame step for the harness's frame-level scrub control,
@@ -171,14 +159,6 @@ function makeAxisLabel(text: string, color: string): THREE.Sprite {
   return sprite
 }
 
-/** Fully resolved per-ball appearance, recomputed when the sim or PropStyle changes. */
-interface ResolvedProp {
-  type: PropType
-  color: string
-  /** How it turns; none for a ball, which is symmetric. */
-  motion: PropMotion | null
-}
-
 // The trim a prop's parts are drawn in when they are not its color (a club's
 // knob, collar and top), as on most clubs sold.
 const PROP_TRIM_COLOR = '#f2f2ee'
@@ -209,24 +189,6 @@ const band = new THREE.Vector3()
  */
 const sideGrip = (q: THREE.Quaternion) =>
   Math.asin(Math.min(1, Math.abs(band.set(1, 0, 0).applyQuaternion(q).z))) / (Math.PI / 2)
-
-/** Resolves one ball's shape, color and spin from the PropStyle (global + per-id override). */
-function resolveProp(
-  prop: PropStyle,
-  ball: Ball,
-  segs: Segment[],
-  loop: Sim['loop'],
-): ResolvedProp {
-  const ov = prop.overrides[ball.id]
-  const type = ov?.type ?? prop.type
-  const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
-  const color =
-    ov?.color ?? palette[(prop.colorBy === 'prop' ? ball.id : ball.orbit) % palette.length]
-  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type], segs, loop) }
-}
-
-const resolveProps = (prop: PropStyle, sim: Sim) =>
-  sim.balls.map((b, i) => resolveProp(prop, b, sim.ballSegs[i], sim.loop))
 
 /**
  * The sim's beats per second at the tempo, which is in the pattern's beats:
@@ -380,6 +342,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // Per-ball resolved appearance (shape/color/spin), parallel to T.balls;
   // recomputed on setSim and whenever the PropStyle changes.
   let propResolved: ResolvedProp[] = []
+  // Each prop's looks through opts.acts, and the act last shown (none before the first frame of a run).
+  let looks: Look[][] | null = null
+  let shownAct = -1
+  let wasLeaving = false
+  const syncLooks = () => {
+    const { acts } = opts
+    looks =
+      sim && acts?.length
+        ? sim.balls.map((b, i) => looksOf(acts, b, sim!.ballSegs[i], sim!.loop))
+        : null
+    shownAct = -1
+  }
   // How a hand holds a prop (PropKind.hold), and which prop each flight is,
   // so an empty hand can turn from the one it threw to the one it catches.
   const holdOf = (id: number) => (propResolved[id] ? PROPS[propResolved[id].type].hold : undefined)
@@ -398,7 +372,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const sideOf = (f: Segment | undefined, hand: 0 | 1) => {
     const id = propOf(f)
     if (id === undefined || holdOf(id) !== 'side') return 0
-    const release = propResolved[id].motion?.hands[hand].release
+    const { motion } = propResolved[id]
+    const release =
+      motion && thrownSpin(motion, f?.kind === 'flight' ? f : undefined).hands[hand].release
     return release ? sideGrip(new THREE.Quaternion(...release)) : 1
   }
   // How much further off the palm a gripped prop is held by its other end than by
@@ -419,6 +395,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       girth: girthOf(motion, by),
     }
   }
+
+  /** The sim's beats per second at beat `t`: an entry can have a tempo of its own. */
+  const tempoAt = (s: Sim, t: number) => simTempo(s, t < 0 && s.tempoAt ? s.tempoAt(t) : opts.tempo)
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
   // their traces faded, or every prop as it is with none selected. Called
@@ -919,6 +898,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // Default view: dead-on frontal (theta +pi/2 = in front of the juggler,
   // phi just above horizontal) so the juggling plane -- orbits, carries,
   // flight parabolas -- is parallel to the screen instead of foreshortened.
+  const HIPS_Z = 75
   const HOME = { theta: Math.PI / 2, phi: 1.53, radius: 340, panZ: 112 }
   // Fixed viewpoints for setCameraView (theta azimuth, phi polar from +z-up;
   // pan is the look target). 'front' is handled by frameCamera (fit-to-sim);
@@ -1112,31 +1092,36 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // the full figure, while a lofty 97531 still fits. Flight heights depend
   // on tempo (ballistic apex scales with beat duration), so this reads
   // opts.tempo at call time; double-click re-frames with current settings.
-  const frameCamera = (snap: boolean) => {
+  // Over another stretch of beats than the loop for an act of a run.
+  const frameCamera = (snap: boolean, stretch?: { start: number; len: number }) => {
     cam.thetaT = HOME.theta
     cam.phiT = HOME.phi
     let radius = HOME.radius
     let panZ = HOME.panZ
     const currentSim = sim
     if (currentSim) {
-      const beatDur = 1 / simTempo(currentSim, opts.tempo)
-      const { start, len } = currentSim.loop
+      const { start, len } = stretch ?? currentSim.loop
       let minX = Infinity
       let maxX = -Infinity
       let minZ = Infinity
       let maxZ = -Infinity
       for (const segs of currentSim.ballSegs) {
         for (let i = 0; i <= 200; i++) {
-          const p = sampleTrack(segs, start + (i / 200) * len, beatDur)
+          const t = start + (i / 200) * len
+          // not a prop on its way in, or one still to come
+          const seg = segmentAt(segs, t)
+          if (!seg || t < seg.t0 || (seg.kind === 'flight' && seg.hand === undefined)) continue
+          const p = sampleTrack(segs, t, 1 / tempoAt(currentSim, t))
           minX = Math.min(minX, p[0])
           maxX = Math.max(maxX, p[0])
           minZ = Math.min(minZ, p[2])
           maxZ = Math.max(maxZ, p[2])
         }
       }
-      if (minX < maxX && opts.frame?.body) {
-        // the juggler too, from the floor to the top of the head
-        minZ = Math.min(minZ, 0)
+      if (minX < maxX && (opts.frame?.body || stretch)) {
+        // the juggler too, up to the top of the head: from the floor, or in
+        // an act from the hips
+        minZ = Math.min(minZ, opts.frame?.body ? 0 : HIPS_Z)
         maxZ = Math.max(maxZ, BODY.topZ)
       }
       if (minX < maxX) {
@@ -1161,6 +1146,73 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       cam.pan.copy(cam.panT)
     }
   }
+  /** The camera an act asks for, `through` (0 to 1) it. */
+  const turnCamera = ({ camera: c = {} }: Act, through: number) => {
+    cam.thetaT = HOME.theta + THREE.MathUtils.degToRad((c.turn ?? 0) + (c.drift ?? 0) * through)
+  }
+  /** Fits the camera to an act's pattern, `from` where to `end`, or to the throws out of it. */
+  const frameAct = (act: Act, from: number, end: number, snap: boolean) => {
+    frameCamera(snap, { start: from, len: end - from })
+    turnCamera(act, 0)
+    cam.phiT = HOME.phi - THREE.MathUtils.degToRad(act.camera?.tilt ?? 0)
+    cam.radiusT /= act.camera?.zoom ?? 1
+    if (snap) [cam.theta, cam.phi, cam.radius] = [cam.thetaT, cam.phiT, cam.radiusT]
+  }
+  /** Shows the props as `next` has them: only what changes is set. */
+  const showProps = (next: ResolvedProp[]) => {
+    next.forEach((nr, i) => {
+      const cur = propResolved[i]
+      if (!cur || nr.type !== cur.type) {
+        T.balls[i].geometry.dispose()
+        T.balls[i].geometry = propGeometry(nr.type)
+        // Leaving a tumbled orientation on a switch to an unoriented ball
+        // is invisible (spheres are symmetric) but would linger, so reset.
+        if (!nr.motion) T.balls[i].quaternion.identity()
+      }
+      if (!cur || nr.color !== cur.color) {
+        propMaterials(T.balls[i])[PROP_COLOR].color.set(nr.color)
+        T.traces[i].line.material.color.set(nr.color)
+      }
+    })
+    propResolved = next
+  }
+  /** What the acts have on at beat `tB`: the props, the camera, and whether paths are painted. */
+  const playActs = (acts: Act[], tB: number, loopStart: number): boolean => {
+    const now = looks!.map((l) => l.findLast(({ from }) => from <= tB) ?? l[0])
+    const changed = now.some((l, i) => l !== propResolved[i])
+    if (changed) showProps(now)
+    const at = Math.max(
+      0,
+      acts.findLastIndex((a) => a.beat <= tB),
+    )
+    const next = acts[at + 1]?.beat ?? Infinity
+    const until = Math.min(acts[at].until ?? next, next)
+    const isLeaving = tB >= until && until < next
+    // a longer prop takes more room
+    if (changed || at !== shownAct || isLeaving !== wasLeaving) {
+      const [from, end] = isLeaving ? [until, next] : [acts[at].beat, until]
+      // the last act's pattern goes on for good: its loop shows all of it
+      const loops = end > loopStart
+      frameAct(
+        acts[at],
+        loops ? loopStart : from,
+        loops ? loopStart + sim!.loop.len : end,
+        shownAct < 0,
+      )
+    }
+    if (at !== shownAct) clearTraces()
+    shownAct = at
+    wasLeaving = isLeaving
+    if (acts[at].camera?.drift || isLeaving)
+      turnCamera(acts[at], THREE.MathUtils.smoothstep(tB, acts[at].beat, until))
+    return acts[at].traces ?? false
+  }
+  const clearTraces = () => {
+    for (const tr of T.traces) {
+      tr.count = 0
+      tr.line.geometry.instanceCount = 0
+    }
+  }
   const dbl = () => frameCamera(false)
   const ctx = (e: MouseEvent) => e.preventDefault()
   domEl.addEventListener('pointerdown', down)
@@ -1179,8 +1231,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const dt = Math.min((now - clock.last) / 1000, 0.1)
     clock.last = now
 
-    // damped camera
-    const k = 1 - Math.exp(-11 * dt)
+    // damped camera, moving gently through a run
+    const k = 1 - Math.exp(-(looks ? 1.8 : 11) * dt)
     c.theta += (c.thetaT - c.theta) * k
     c.phi += (c.phiT - c.phi) * k
     c.radius += (c.radiusT - c.radius) * k
@@ -1192,8 +1244,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.renderer.render(T.scene, T.camera)
       return
     }
-    const beatDur = 1 / simTempo(currentSim, opts.tempo)
-    const beatsPerSecond = opts.speed / beatDur
+    const beatsPerSecond =
+      opts.speed * tempoAt(currentSim, start ? start.clock.beat : currentSim.loop.start)
     if (start) {
       if (opts.playing) advanceStart(start.clock, dt, beatsPerSecond)
       if (start.clock.beat >= currentSim.loop.start) {
@@ -1203,18 +1255,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     } else if (opts.playing) clock.beats += dt * beatsPerSecond
     setBeats(clock.beats, currentSim)
     const tB = start ? start.clock.beat : currentSim.loop.start + clock.beats
+    const beatDur = 1 / tempoAt(currentSim, tB)
+    // a run goes on through the laps of its last pattern
+    const runBeat = start ? tB : tB + clock.lap * currentSim.loop.len
+    const tracing =
+      looks && opts.acts ? playActs(opts.acts, runBeat, currentSim.loop.start) : opts.layers.traces
     reportRest(opts.playing && start !== null && atRest(start.clock))
     // a start's hands move before its first throw, which has no beat to tell of
     const firstBeat = start ? Math.min(...start.waiting.map((w) => w.until)) : 0
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
     for (const { motion } of propResolved) if (motion) playLap(motion, clock.lap)
-    const tracesJustEnabled = opts.layers.traces && !tracesWasOn
-    tracesWasOn = opts.layers.traces
-    if (wrapped || tracesJustEnabled)
-      for (const tr of T.traces) {
-        tr.count = 0
-        tr.line.geometry.instanceCount = 0
-      }
+    const tracesJustEnabled = tracing && !tracesWasOn
+    tracesWasOn = tracing
+    if (wrapped || tracesJustEnabled) clearTraces()
     // Sample at fixed beat intervals to keep traces smooth across frame
     // rates and playback speeds. On mount, setSim or wrap, skip
     // interpolation because the previous beat is absent or belongs to the
@@ -1239,8 +1292,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     currentSim.balls.forEach((_ball, i) => {
       const tr = T.traces[i]
-      tr.line.visible = opts.layers.traces
-      if (opts.layers.traces && opts.playing && !start) {
+      tr.line.visible = tracing
+      tr.line.material.linewidth = looks ? ACT_TRACE_WIDTH_PX : TRACE_WIDTH_PX
+      const isOn = !start || (looks && tB >= start.waiting[i].until)
+      if (tracing && opts.playing && isOn) {
         const span = tB - prevBeat
         const substeps = Math.min(50, Math.max(1, Math.ceil(span / TRACE_STEP_BEATS)))
         for (let s = 1; s <= substeps && tr.count < TRACE_CAP; s++) {
@@ -1269,7 +1324,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         ? sampleStart(currentSim, i, start.waiting[i], tB, beatDur, PILE_RADII)
         : sampleTrack(currentSim.ballSegs[i], tB, beatDur)
       T.balls[i].position.set(p[0], p[1], p[2])
-      T.balls[i].visible = opts.layers.props
+      const isAway = start?.waiting[i].away && tB < start.waiting[i].until
+      T.balls[i].visible = opts.layers.props && !isAway
+      if (looks) T.balls[i].scale.setScalar(popScale(looks[i], runBeat))
       const rp = propResolved[i]
       if (rp?.motion) {
         poseProp(T.balls[i], segmentAt(currentSim.ballSegs[i], tB), tB, rp.motion)
@@ -1454,6 +1511,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         sim = next
         if (start) start.waiting = waitingProps(next)
         propResolved = resolveProps(opts.prop, next)
+        syncLooks()
         rebuildPaths()
         rebuildDebugOverlay()
         syncSelection()
@@ -1476,12 +1534,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         T.traces = []
         propResolved = []
         sim = null
+        syncLooks()
         clearPaths()
         clearDebugOverlay()
         syncSelection()
         return
       }
-      propResolved = resolveProps(opts.prop, next)
+      sim = next
+      syncLooks()
+      propResolved = looks ? looks.map((l) => l[0]) : resolveProps(opts.prop, next)
       T.balls = next.balls.map((_b, i) => {
         const rp = propResolved[i]
         const mesh = new THREE.Mesh(propGeometry(rp.type), [
@@ -1522,7 +1583,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         T.scene.add(line)
         return { line, arr, inst, ib, count: 0 }
       })
-      sim = next
       clock.beats = 0
       clock.lap = 0
       clock.last = null
@@ -1612,24 +1672,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // meshes in place, instead of going through setSim (which would reset
       // the clock, camera and traces). Only balls whose shape changed get a
       // new geometry; only changed colors are re-set.
-      if (sim && next.prop !== prev.prop) {
-        const nextResolved = resolveProps(next.prop, sim)
-        nextResolved.forEach((nr, i) => {
-          const cur = propResolved[i]
-          if (!cur || nr.type !== cur.type) {
-            T.balls[i].geometry.dispose()
-            T.balls[i].geometry = propGeometry(nr.type)
-            // Leaving a tumbled orientation on a switch to an unoriented ball
-            // is invisible (spheres are symmetric) but would linger, so reset.
-            if (!nr.motion) T.balls[i].quaternion.identity()
-          }
-          if (!cur || nr.color !== cur.color) {
-            propMaterials(T.balls[i])[PROP_COLOR].color.set(nr.color)
-            T.traces[i].line.material.color.set(nr.color)
-          }
-        })
-        propResolved = nextResolved
+      if (sim && !next.acts && (next.prop !== prev.prop || prev.acts)) {
+        showProps(resolveProps(next.prop, sim))
       }
+      if (next.acts !== prev.acts) syncLooks()
       if (
         next.selectedProp !== prev.selectedProp ||
         next.prop !== prev.prop ||
@@ -1638,12 +1684,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         syncSelection()
     },
 
-    clearTraces() {
-      for (const tr of T.traces) {
-        tr.count = 0
-        tr.line.geometry.instanceCount = 0
-      }
-    },
+    clearTraces,
 
     stepBeats(dir) {
       if (!sim) return
@@ -1675,14 +1716,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.beats = 0
       clock.lap = 0
       clock.prevTB = null
-      for (const tr of T.traces) {
-        tr.count = 0
-        tr.line.geometry.instanceCount = 0
-      }
+      shownAct = -1
+      clearTraces()
     },
 
     timing() {
-      return sim ? { beat: clock.beats, loopBeats: sim.loop.len, pathBeats: sim.pathLen } : null
+      if (!sim) return null
+      return {
+        beat: clock.beats,
+        loopBeats: sim.loop.len,
+        pathBeats: sim.pathLen,
+        simBeat: start ? start.clock.beat : sim.loop.start + clock.beats,
+        resting: start !== null && atRest(start.clock),
+      }
     },
 
     resetCamera() {
