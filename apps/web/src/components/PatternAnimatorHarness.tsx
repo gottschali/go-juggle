@@ -175,7 +175,8 @@ import {
 import type { Trick, TrickAnimation } from '../api/types'
 import { importJml } from '../lib/jmlImport'
 import { useAnimatorChoreoUrl, useUrlState } from '../lib/urlState'
-import { resumeAudio } from '../lib/beatAudio'
+import { beatAudioStream, resumeAudio } from '../lib/beatAudio'
+import { recordCanvas } from '../lib/recordCanvas'
 import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { animatorPalette, animatorPropColors } from '../colors'
@@ -723,9 +724,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const problems = useMemo(() => warnings.filter((w) => w.kind !== 'dwell-clamped'), [warnings])
   // Video recording: a MediaRecorder driven off the animator's live canvas.
   const [recording, setRecording] = useState(false)
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const recChunksRef = useRef<Blob[]>([])
-  useEffect(() => () => recorderRef.current?.stop(), [])
+  const stopRecordingRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopRecordingRef.current?.(), [])
   // Choreography editor (dev tool): the editable EventChoreo document
   // (null = editor off) and the last-touched control point for the numeric
   // readout. Not URL-persisted -- the doc is too big for a query param.
@@ -1188,43 +1188,15 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // ── video recording ──
   // A stem for downloaded files, tagged with the current pattern + preset.
   const captureStem = () => `juggle-${applied}-${preset}`.replace(/[^\w.-]+/g, '_')
-  const downloadUrl = (url: string, name: string) => {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    a.click()
-  }
-  // Best webm/mp4 codec the browser will record; '' lets MediaRecorder default.
-  const pickRecMime = () =>
-    ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(
-      (t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t),
-    ) ?? ''
   const startRecording = () => {
-    const canvas = animatorRef.current?.getCanvas()
-    if (!canvas || typeof canvas.captureStream !== 'function') return
-    let rec: MediaRecorder
-    try {
-      const mime = pickRecMime()
-      rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined)
-    } catch {
-      return // recording unsupported here; leave the button un-toggled
-    }
-    recChunksRef.current = []
-    rec.ondataavailable = (e) => e.data.size > 0 && recChunksRef.current.push(e.data)
-    rec.onstop = () => {
-      const blob = new Blob(recChunksRef.current, { type: rec.mimeType || 'video/webm' })
-      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
-      const url = URL.createObjectURL(blob)
-      downloadUrl(url, `${captureStem()}.${ext}`)
-      setTimeout(() => URL.revokeObjectURL(url), 2000)
-    }
-    rec.start()
-    recorderRef.current = rec
-    setRecording(true)
+    stopRecordingRef.current = recordCanvas(animatorRef.current?.getCanvas(), captureStem(), {
+      audio: metronome ? beatAudioStream() : null,
+    })
+    setRecording(stopRecordingRef.current !== null)
   }
   const stopRecording = () => {
-    recorderRef.current?.stop()
-    recorderRef.current = null
+    stopRecordingRef.current?.()
+    stopRecordingRef.current = null
     setRecording(false)
   }
   const toggleRecording = () => (recording ? stopRecording() : startRecording())

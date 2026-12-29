@@ -319,6 +319,9 @@ export const animatorPalette: ScenePalette = {
   handPaths: ['#0fd6b0', '#ff2ec4'],
 }
 
+/** What the promotion video is filmed on (PromoVideo), whatever the app's theme. */
+export const promoBackgrounds = { light: '#ffffff', dark: themeHex('dark.7') }
+
 /**
  * The still image of a pattern a share attaches (lib/patternImage): a light
  * card that reads in any app it lands in, whatever the sender's theme.

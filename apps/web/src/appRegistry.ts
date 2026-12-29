@@ -16,6 +16,7 @@ import {
   PlzIcon,
   PracticeIcon,
   PracticeLogIcon,
+  RecordIcon,
   ReviewIcon,
   SiteswapInfoIcon,
   SiteswapToolsIcon,
@@ -233,7 +234,7 @@ export const devApps: AppMeta[] = [
     Icon: AudioCounterIcon,
     load: () => import('./components/AudioCounterPanel'),
   }),
-  // A local review harness for the animator's tricks: development builds only.
+  // A local review harness for the animator's tricks, and the promotion video: development builds only.
   ...(import.meta.env.DEV
     ? [
         translated({
@@ -241,6 +242,14 @@ export const devApps: AppMeta[] = [
           to: '/apps/dev/animation-review',
           Icon: ReviewIcon,
           load: () => import('./components/AnimationReview'),
+          fullBleed: true,
+        }),
+        // Plays and records the promotion video.
+        translated({
+          id: 'promo-video',
+          to: '/apps/dev/promo-video',
+          Icon: RecordIcon,
+          load: () => import('./components/PromoVideo'),
           fullBleed: true,
         }),
       ]
