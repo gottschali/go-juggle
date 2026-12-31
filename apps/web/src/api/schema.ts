@@ -542,6 +542,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/device-pairings/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Say which device is waiting with a code */
+        get: operations["get-device-pairing"];
+        put?: never;
+        /** Allow the device waiting with a code, or refuse it */
+        post: operations["answer-device-pairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the paired devices */
+        get: operations["list-devices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start pairing a watch or another app (RFC 8628)
+         * @description Takes a form with a client_id, the name the juggler is shown.
+         */
+        post: operations["start-device-pairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch the plans sent to the watch, and recent tricks */
+        get: operations["get-device-plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a recorded session, or a piece of one
+         * @description Takes a session document of the Open Juggling Log. Runs that are there already are skipped, so it can be sent again.
+         */
+        post: operations["send-device-session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the token of a device that was allowed (RFC 8628)
+         * @description Takes a form with the device_code and the grant_type urn:ietf:params:oauth:grant-type:device_code.
+         */
+        post: operations["get-device-token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a paired device, which signs it out */
+        delete: operations["remove-device"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/diagram": {
         parameters: {
             query?: never;
@@ -911,6 +1040,26 @@ export interface paths {
         put?: never;
         /** Import Juggling Edge event attendance read from MyConnections.csv */
         post: operations["import-edge-attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/open-juggling-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a recorded session
+         * @description Takes a session document of the Open Juggling Log, whole. Runs that are there already are skipped.
+         */
+        post: operations["import-open-juggling-log"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1453,6 +1602,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice-logs/{id}/confirm-best": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a recorded run count as a best
+         * @description Confirms every lower run of the trick that waits too, and returns the logs it changed.
+         */
+        post: operations["confirm-best"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-plan-entries/{id}": {
         parameters: {
             query?: never;
@@ -1587,6 +1756,24 @@ export interface paths {
         put?: never;
         /** Start a planned session */
         post: operations["start-practice-plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-plans/{id}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Say whether a plan was sent to the watch and fetched */
+        get: operations["get-plan-watch-state"];
+        /** Send a plan to the watch, or take it back */
+        put: operations["send-plan-to-watch"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1851,6 +2038,40 @@ export interface paths {
         head?: never;
         /** Edit a session's times, map tag, or link */
         patch: operations["update-session-times"];
+        trace?: never;
+    };
+    "/practice-sessions/{id}/unsorted-runs/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Throw unsorted runs of a session away */
+        post: operations["discard-recorded-runs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-sessions/{id}/unsorted-runs/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log unsorted runs of a session for a trick */
+        post: operations["sort-recorded-runs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/practice-template-entries/{id}": {
@@ -3128,6 +3349,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/unsorted-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the recorded runs whose trick is unknown */
+        get: operations["list-unsorted-runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3506,6 +3744,15 @@ export interface components {
             credential: {
                 [key: string]: unknown;
             };
+        };
+        AnswerDevicePairingRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AnswerDevicePairingRequest.json
+             */
+            readonly $schema?: string;
+            allow: boolean;
         };
         AttachSessionLogsRequest: {
             /**
@@ -4188,6 +4435,44 @@ export interface components {
             /** Format: int64 */
             sessions: number;
         };
+        DeviceAuthorizationBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DeviceAuthorizationBody.json
+             */
+            readonly $schema?: string;
+            device_code: string;
+            /** Format: int64 */
+            expires_in: number;
+            /** Format: int64 */
+            interval: number;
+            user_code: string;
+            verification_uri: string;
+            verification_uri_complete: string;
+        };
+        DeviceBody: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** @description What it called itself; nobody checked it */
+            name: string;
+        };
+        DeviceTokenBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DeviceTokenBody.json
+             */
+            readonly $schema?: string;
+            access_token: string;
+            /** @description Tells the recorder's accounts apart, the same each time it is paired with this one */
+            account: string;
+            token_type: string;
+        };
         DiagramCell: {
             /** Format: int64 */
             col: number;
@@ -4302,6 +4587,15 @@ export interface components {
              */
             notation: string;
         };
+        DiscardRecordedRunsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DiscardRecordedRunsRequest.json
+             */
+            readonly $schema?: string;
+            runs: number[];
+        };
         DiscoverBody: {
             /**
              * Format: uri
@@ -4315,6 +4609,38 @@ export interface components {
              * @description How many lists match, across all pages
              */
             total: number;
+        };
+        DocumentBest: {
+            /** Format: int64 */
+            catches?: number;
+            /** Format: double */
+            seconds?: number;
+        };
+        DocumentGoal: {
+            /** Format: int64 */
+            catches?: number;
+            /** Format: int64 */
+            runs?: number;
+            /** Format: double */
+            seconds?: number;
+            stat: string;
+        };
+        DocumentPlan: {
+            date?: string;
+            id: string;
+            items: components["schemas"]["DocumentTrick"][] | null;
+            title: string;
+        };
+        DocumentTrick: {
+            best?: components["schemas"]["DocumentBest"];
+            entry?: string;
+            goal?: components["schemas"]["DocumentGoal"];
+            name: string;
+            propType?: string;
+            /** Format: int64 */
+            props?: number;
+            siteswap?: string;
+            trickId: string;
         };
         DueCountBody: {
             /**
@@ -5686,6 +6012,18 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        PlanDocument: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PlanDocument.json
+             */
+            readonly $schema?: string;
+            plans?: components["schemas"]["DocumentPlan"][] | null;
+            tricks: components["schemas"]["DocumentTrick"][] | null;
+            /** Format: int64 */
+            version: number;
+        };
         PlanEntryBody: {
             /**
              * Format: uri
@@ -5726,6 +6064,26 @@ export interface components {
             trick?: components["schemas"]["TrickBody"];
             /** Format: uuid */
             trickId: string | null;
+        };
+        PlanWatchBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PlanWatchBody.json
+             */
+            readonly $schema?: string;
+            /** @description The plan changed since the watch asked for it */
+            changed: boolean;
+            /**
+             * Format: date-time
+             * @description When a watch last asked for it, null for not yet
+             */
+            fetchedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When it was sent to the watch, null for not at all
+             */
+            sentAt: string | null;
         };
         PointBody: {
             /** Format: double */
@@ -5775,6 +6133,8 @@ export interface components {
             readonly $schema?: string;
             /** Format: int32 */
             attempts: number;
+            /** @description A watch counted this run as a new best. It counts towards the totals, but as a best only once the juggler confirms it */
+            bestUnconfirmed: boolean;
             /** Format: date-time */
             createdAt: string;
             /**
@@ -5860,6 +6220,8 @@ export interface components {
              * @description Total length of the session's finished pauses
              */
             pausedSeconds: number;
+            /** @description The watch or app that recorded the session; absent for one logged here */
+            recordedBy?: string;
             /** Format: date-time */
             startedAt: string;
             /** Format: date-time */
@@ -6240,6 +6602,46 @@ export interface components {
              */
             throws: number[];
         };
+        RecordedRunBody: {
+            /** Format: int32 */
+            catches: number | null;
+            /**
+             * Format: int32
+             * @description Catches of the hand wearing the watch, when that is all it knows
+             */
+            handCatches: number | null;
+            /** Format: int64 */
+            n: number;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: double */
+            seconds: number | null;
+        };
+        RecordingResultBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RecordingResultBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            added: number;
+            /**
+             * Format: uuid
+             * @description The session the runs went to; null for one without runs, which is not kept, and for one that was deleted
+             */
+            sessionId: string | null;
+            /**
+             * Format: int64
+             * @description Runs that were there already
+             */
+            skipped: number;
+            /**
+             * Format: int64
+             * @description Those of the added whose trick is unknown
+             */
+            unsorted: number;
+        };
         ReferenceBody: {
             /**
              * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
@@ -6406,6 +6808,15 @@ export interface components {
             /** Format: uuid */
             sessionId: string;
             strict?: boolean;
+        };
+        SendPlanToWatchRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SendPlanToWatchRequest.json
+             */
+            readonly $schema?: string;
+            send: boolean;
         };
         SessionPointBody: {
             /** Format: double */
@@ -6873,6 +7284,17 @@ export interface components {
              * @description When the trick comes back into the suggestions
              */
             until: string;
+        };
+        SortRecordedRunsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SortRecordedRunsRequest.json
+             */
+            readonly $schema?: string;
+            runs: number[];
+            /** Format: uuid */
+            trickId: string;
         };
         StampPracticeTemplateRequest: {
             /**
@@ -7356,6 +7778,23 @@ export interface components {
             notation: string;
             title: string;
         };
+        UnsortedRunsBody: {
+            /** @description Empty when the recorder gave none, as are the siteswap and the prop */
+            name: string;
+            /** @enum {string|null} */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
+            /**
+             * Format: int64
+             * @description 0 when unknown
+             */
+            props: number;
+            runs: components["schemas"]["RecordedRunBody"][];
+            /** Format: uuid */
+            sessionId: string;
+            siteswap: string;
+            /** @description The trick they may be */
+            suggestion?: components["schemas"]["TrickBody"];
+        };
         UpdateGoalRequest: {
             /**
              * Format: uri
@@ -7576,6 +8015,16 @@ export interface components {
             isGuest: boolean;
             /** @description Public handle */
             username: string;
+        };
+        WaitingDeviceBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/WaitingDeviceBody.json
+             */
+            readonly $schema?: string;
+            /** @description What it calls itself; nobody checked it */
+            name: string;
         };
         WeekSignupBody: {
             /** Format: int64 */
@@ -8706,6 +9155,260 @@ export interface operations {
             };
         };
     };
+    "get-device-pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingDeviceBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "answer-device-pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerDevicePairingRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "start-device-pairing": {
+        parameters: {
+            query?: never;
+            header?: {
+                "Content-Type"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthorizationBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-device-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDocument"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "send-device-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingResultBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-device-token": {
+        parameters: {
+            query?: never;
+            header?: {
+                "Content-Type"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceTokenBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-diagram": {
         parameters: {
             query?: {
@@ -9561,6 +10264,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EdgeImportResultBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "import-open-juggling-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingResultBody"];
                 };
             };
             /** @description Error */
@@ -10932,6 +11668,37 @@ export interface operations {
             };
         };
     };
+    "confirm-best": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "delete-plan-entry": {
         parameters: {
             query?: never;
@@ -11309,6 +12076,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-plan-watch-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanWatchBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "send-plan-to-watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendPlanToWatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanWatchBody"];
                 };
             };
             /** @description Error */
@@ -11963,6 +12796,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "discard-recorded-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscardRecordedRunsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "sort-recorded-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SortRecordedRunsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
                 };
             };
             /** @description Error */
@@ -15445,6 +16346,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-unsorted-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsortedRunsBody"][] | null;
+                };
             };
             /** @description Error */
             default: {

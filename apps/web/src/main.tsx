@@ -41,6 +41,7 @@ import {
   SharedAchievementPage,
   textPages,
   OpenJifPage,
+  PairPage,
   ReceiveVideoPage,
   StaticPage,
 } from './pages/lazyPages'
@@ -136,6 +137,7 @@ const makeRouter = () =>
           { index: true, element: <HomePage /> },
           { path: 'receive-video', element: <ReceiveVideoPage /> },
           { path: 'open-jif', element: <OpenJifPage /> },
+          { path: 'pair', element: <PairPage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'u/:username', element: <PublicProfilePage /> },
           { path: 'achievements/:token', element: <SharedAchievementPage /> },

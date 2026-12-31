@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "6f1c1f0e-6a0b-4a57-8a0e-2f4b7f0c9d21",
+  "startedAt": "2026-12-27T10:00:00+01:00",
+  "device": {
+    "app": "A recorder that knows siteswaps",
+    "wrist": "right"
+  },
+  "runs": [
+    {
+      "n": 1,
+      "at": 12,
+      "siteswap": "97531",
+      "props": 5,
+      "catches": 41,
+      "seconds": 11.6
+    },
+    {
+      "n": 2,
+      "at": 70,
+      "siteswap": "db97531",
+      "props": 7,
+      "catches": 14
+    },
+    {
+      "n": 4,
+      "at": 190,
+      "name": "Mills Mess",
+      "props": 3,
+      "propType": "ball",
+      "catches": 60,
+      "seconds": 17.5
+    }
+  ]
+}

@@ -39,6 +39,7 @@ export function localLog(input: LogPracticeInput): PracticeLog {
     prop: input.prop ?? null,
     pyramidRunId: input.pyramidRunId ?? null,
     pyramidRow: input.pyramidRow ?? null,
+    bestUnconfirmed: false,
     performedAt: input.performedAt,
     createdAt: input.performedAt,
     updatedAt: input.performedAt,

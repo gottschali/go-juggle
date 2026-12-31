@@ -37,6 +37,8 @@ var publicRoutes = map[string]string{
 	"POST /auth/register":      "creating an account cannot require one",
 	"POST /auth/login":         "logging in cannot require being logged in",
 	"POST /auth/passkey/login": "logging in cannot require being logged in",
+	"POST /devices/code":       "a watch asks to be paired before it has an account; it gets a code, no access",
+	"POST /devices/token":      "a watch gets its token for a secret code, once a signed-in juggler has allowed it",
 
 	// The siteswap library endpoints. They touch no user data and no
 	// database; they are the public API advertised in the README.
@@ -133,7 +135,7 @@ func TestRoutesWereFound(t *testing.T) {
 type route struct {
 	method    string
 	path      string
-	guard     string // "requireAuth", "optionalAuth", or "" for neither
+	guard     string // "requireAuth", "optionalAuth", "requireDevice", or "" for none
 	readsUser bool   // the handler calls currentUser
 	pos       string
 }
@@ -219,7 +221,7 @@ func humaMethod(fn string) (string, bool) {
 
 // guardIn reports which auth middleware, if any, a registration applies.
 func guardIn(args []ast.Expr) string {
-	for _, guard := range []string{"requireAuth", "optionalAuth"} {
+	for _, guard := range []string{"requireAuth", "optionalAuth", "requireDevice"} {
 		if calls(args, guard) {
 			return guard
 		}

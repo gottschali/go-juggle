@@ -30,7 +30,7 @@ func TestRun(t *testing.T) {
 		for _, table := range []string{
 			"users", "tricks", "trick_lists", "trick_references", "trick_links", "trick_notes",
 			"practice_session", "practice_log", "practice_criterion", "trick_rate", "goal",
-			"practice_template", "practice_template_item", "pyramid_run",
+			"practice_template", "practice_template_item", "pyramid_run", "device", "recorded_run",
 		} {
 			var n int
 			require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n), "count %s", table)

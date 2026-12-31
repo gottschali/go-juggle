@@ -27,9 +27,12 @@ import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { goalQueries } from '../api/goals'
 import { trickQueries } from '../api/tricks'
-import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
+import { importRecording } from '../api/practice'
+import type { ImportPlan, ImportResult, ImportTrick, RecordingResult } from '../api/types'
 import { AddIcon, UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
+import { invalidateRecording } from '../lib/invalidate'
+import { sessionHref } from '../lib/routes'
 import { achievedColor, warningColor } from '../colors'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun, countOf } from '../lib/noun'
@@ -69,10 +72,12 @@ function UploadStep({
   tag,
   onTagChange,
   onPlanned,
+  onRecorded,
 }: {
   tag: string
   onTagChange: (tag: string) => void
   onPlanned: (plan: ImportPlan) => void
+  onRecorded: (result: RecordingResult) => void
 }) {
   const { t } = useTranslation()
   const [file, setFile] = useState<File | null>(null)
@@ -82,6 +87,22 @@ function UploadStep({
     onSuccess: (plan) => {
       onPlanned(plan)
     },
+    meta: { showsError: true, startsGuest: true },
+  })
+  // A recorded session says what each run was, so there is nothing to review:
+  // a run whose trick is unknown is sorted on the session's page.
+  const isRecording = file !== null && /\.json$/i.test(file.name)
+  const record = useMutation({
+    mutationFn: async (f: File) => {
+      let recording: unknown
+      try {
+        recording = JSON.parse(await f.text())
+      } catch {
+        throw new Error(t('watch.import.notASession'))
+      }
+      return importRecording(recording)
+    },
+    onSuccess: onRecorded,
     meta: { showsError: true, startsGuest: true },
   })
 
@@ -103,28 +124,33 @@ function UploadStep({
         {t('tricks.importTricks.youllSeeEverything')}
       </Text>
       <FileInput
-        label={t('tricks.importTricks.cSVFile')}
+        label={t('watch.import.file')}
         placeholder={t('tricks.importTricks.pickFile')}
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,.json,application/json"
         leftSection={<UploadIcon size={14} />}
         value={file}
         onChange={setFile}
         clearable
       />
-      <TextInput
-        label={t('tricks.importTricks.tagNewTricks')}
-        description={t('tricks.importTricks.findThemAgain')}
-        value={tag}
-        onChange={(e) => onTagChange(e.currentTarget.value)}
+      {isRecording ? null : (
+        <TextInput
+          label={t('tricks.importTricks.tagNewTricks')}
+          description={t('tricks.importTricks.findThemAgain')}
+          value={tag}
+          onChange={(e) => onTagChange(e.currentTarget.value)}
+        />
+      )}
+      <ErrorAlert
+        error={isRecording ? record.error : preview.error}
+        title={t('tricks.importTricks.readFileFailed')}
       />
-      <ErrorAlert error={preview.error} title={t('tricks.importTricks.readFileFailed')} />
       <Group justify="flex-end">
         <Button
-          onClick={() => file && preview.mutate(file)}
+          onClick={() => file && (isRecording ? record : preview).mutate(file)}
           disabled={!file}
-          loading={preview.isPending}
+          loading={preview.isPending || record.isPending}
         >
-          {t('common.review')}
+          {isRecording ? t('common.import') : t('common.review')}
         </Button>
       </Group>
     </Stack>
@@ -325,12 +351,14 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [rows, setRows] = useState<ReviewRow[]>([])
   const [result, setResult] = useState<ImportResult | null>(null)
+  const [recorded, setRecorded] = useState<RecordingResult | null>(null)
 
   const close = () => {
     onClose()
     setStep(0)
     setPlan(null)
     setResult(null)
+    setRecorded(null)
   }
 
   return (
@@ -347,6 +375,11 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
               setPlan(p)
               setRows(toRows(p))
               setStep(1)
+            }}
+            onRecorded={(r) => {
+              setRecorded(r)
+              setStep(2)
+              invalidateRecording(queryClient)
             }}
           />
         </Stepper.Step>
@@ -377,6 +410,32 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           ) : null}
         </Stepper.Step>
         <Stepper.Completed>
+          {recorded ? (
+            <Stack gap="sm">
+              <Text size="sm">
+                {t('watch.import.added', { count: recorded.added })}
+                {recorded.skipped > 0
+                  ? ` ${t('watch.import.skipped', { count: recorded.skipped })}`
+                  : ''}
+                {recorded.unsorted > 0
+                  ? ` ${t('watch.import.unsorted', { count: recorded.unsorted })}`
+                  : ''}
+              </Text>
+              <Group justify="flex-end">
+                {recorded.sessionId ? (
+                  <Button
+                    component={Link}
+                    to={sessionHref(recorded.sessionId)}
+                    variant="default"
+                    onClick={close}
+                  >
+                    {t('watch.import.openSession')}
+                  </Button>
+                ) : null}
+                <Button onClick={close}>{t('common.done')}</Button>
+              </Group>
+            </Stack>
+          ) : null}
           {result ? (
             <Stack gap="sm">
               <Text size="sm">

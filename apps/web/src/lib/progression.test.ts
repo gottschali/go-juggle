@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Goal, PracticeLog, TrickRate } from '../api/types'
 import {
   dailyBests,
+  dayRuns,
   goalEta,
   goalLines,
   logValue,
@@ -46,6 +47,7 @@ const log = (
   durationSeconds: null,
   pyramidRunId: null,
   pyramidRow: null,
+  bestUnconfirmed: false,
   performedAt: at(day, hour),
   createdAt: at(day, hour),
   updatedAt: at(day, hour),
@@ -84,6 +86,15 @@ describe('dailyBests', () => {
   })
   it('skips logs it cannot read in the metric', () => {
     expect(dailyBests([log(0, 60, { metric: 'duration' })], 'catches', undefined)).toEqual([])
+  })
+})
+
+describe('dayRuns', () => {
+  it('has every run of a day, but none that says nothing in the metric', () => {
+    const logs = [log(0, 10), log(0, 30), log(0, 60, { metric: 'duration' }), log(2, 20)]
+    const runs = dayRuns(logs, 'catches', undefined)
+    expect(runs.map((r) => r.value)).toEqual([10, 30, 20])
+    expect(new Set(runs.map((r) => r.t)).size).toBe(2)
   })
 })
 

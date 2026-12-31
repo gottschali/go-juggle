@@ -95,6 +95,9 @@ func achievementGoal(goal dbgen.Goal, trick string) AchievementCandidate {
 }
 
 func achievementBest(log dbgen.PracticeLog, metric dbgen.Metric) *float64 {
+	if log.BestUnconfirmed {
+		return nil
+	}
 	if log.Metric == metric {
 		return numericToFloat64(log.MaxValue)
 	}

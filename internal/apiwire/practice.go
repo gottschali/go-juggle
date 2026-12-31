@@ -19,6 +19,7 @@ type PracticeLogBody struct {
 	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds; null for a log that measures one thing only"`
 	PyramidRunID    ID       `json:"pyramidRunId" nullable:"true" doc:"The pyramid run the log was made in, null for any other log"`
 	PyramidRow      *int16   `json:"pyramidRow" doc:"The pyramid row it was made in, 0 the base; null outside a pyramid"`
+	BestUnconfirmed bool     `json:"bestUnconfirmed" doc:"A watch counted this run as a new best. It counts towards the totals, but as a best only once the juggler confirms it"`
 	CreatedAt       Time     `json:"createdAt"`
 	UpdatedAt       Time     `json:"updatedAt"`
 }

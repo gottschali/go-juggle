@@ -25,6 +25,7 @@ const run = (d: number, value: number, metric: 'catches' | 'duration' = 'catches
     durationSeconds: null,
     pyramidRunId: null,
     pyramidRow: null,
+    bestUnconfirmed: false,
     performedAt: at,
     createdAt: at,
     updatedAt: at,

@@ -51,6 +51,7 @@ type Querier interface {
 	AllTimeHighlights(ctx context.Context, arg AllTimeHighlightsParams) (AllTimeHighlightsRow, error)
 	// Every browser whose user wants announcements pushed (the default).
 	AnnouncementPushSubscriptions(ctx context.Context) ([]PushSubscription, error)
+	AnswerDevicePairing(ctx context.Context, arg AnswerDevicePairingParams) (int64, error)
 	// Moves sessionless logs into a session, in one statement so either all
 	// of them go or none do (practice_log_guard can refuse one). Logs that
 	// are someone else's, deleted, or already in a session are left alone.
@@ -75,6 +76,9 @@ type Querier interface {
 	ClearTrickListGoals(ctx context.Context, arg ClearTrickListGoalsParams) error
 	CommunityTrickInUse(ctx context.Context, arg CommunityTrickInUseParams) (bool, error)
 	CompleteBadgeRecalculation(ctx context.Context, arg CompleteBadgeRecalculationParams) error
+	// Lets a run count as a best, and with it every other unconfirmed run of the
+	// trick that it beats, so that nobody is asked about those.
+	ConfirmBest(ctx context.Context, arg ConfirmBestParams) ([]PracticeLog, error)
 	// Moving everything that hangs off a trick (source) onto another (target),
 	// for TrickService.Merge. Each query keeps the target's unique keys intact:
 	// what the target already has stays, the source's copy is dropped.
@@ -86,8 +90,11 @@ type Querier interface {
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
 	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
+	CountUnsortedRuns(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CreateAchievementShare(ctx context.Context, arg CreateAchievementShareParams) (AchievementShare, error)
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
+	CreateDevice(ctx context.Context, arg CreateDeviceParams) (Device, error)
+	CreateDevicePairing(ctx context.Context, arg CreateDevicePairingParams) error
 	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	// A guest: no email, no password. last_seen_at starts now, so a guest that
@@ -109,6 +116,8 @@ type Querier interface {
 	// A replay of a create (the id is there) returns no row; the service reads
 	// the stored one.
 	CreatePyramidRun(ctx context.Context, arg CreatePyramidRunParams) (PyramidRun, error)
+	CreateRecordedRun(ctx context.Context, arg CreateRecordedRunParams) error
+	CreateRecordedSession(ctx context.Context, arg CreateRecordedSessionParams) (PracticeSession, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (pgtype.UUID, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -130,7 +139,10 @@ type Querier interface {
 	DeleteAnnouncement(ctx context.Context, id pgtype.UUID) (int64, error)
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
+	DeleteDevice(ctx context.Context, arg DeleteDeviceParams) (int64, error)
+	DeleteDevicePairing(ctx context.Context, deviceCodeHash []byte) error
 	DeleteEdgeAttendanceNotIn(ctx context.Context, arg DeleteEdgeAttendanceNotInParams) (int64, error)
+	DeleteExpiredDevicePairings(ctx context.Context) error
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteExpiredWebauthnCeremonies(ctx context.Context) error
 	// Only a guest: an account is never deleted through the guest flows.
@@ -157,6 +169,8 @@ type Querier interface {
 	DeleteTrickTagsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	DeleteUserDevicePairings(ctx context.Context, userID pgtype.UUID) error
+	DeleteUserDevices(ctx context.Context, userID pgtype.UUID) error
 	// Logging out everywhere: no device of the user is reminded any more.
 	DeleteUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) error
 	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
@@ -194,6 +208,8 @@ type Querier interface {
 	GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error)
 	GetCommunityAccount(ctx context.Context, email pgtype.Text) (pgtype.UUID, error)
 	GetCommunityTrickBySource(ctx context.Context, arg GetCommunityTrickBySourceParams) (Trick, error)
+	// A pairing that still waits for somebody to allow it.
+	GetDevicePairing(ctx context.Context, userCode string) (DevicePairing, error)
 	GetEdgeEvent(ctx context.Context, edgeEventID int32) (EdgeEvent, error)
 	GetEdgeGeocode(ctx context.Context, addressHash string) (GetEdgeGeocodeRow, error)
 	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
@@ -217,6 +233,9 @@ type Querier interface {
 	GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) ([]GetPublicationCreditsRow, error)
 	GetPyramidRun(ctx context.Context, id pgtype.UUID) (PyramidRun, error)
 	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
+	// The session a recorder's id stands for, deleted or not: a repeat of a
+	// deleted one is recognised and skipped.
+	GetRecordedSession(ctx context.Context, arg GetRecordedSessionParams) (PracticeSession, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (GetSiteswapByNotationRow, error)
@@ -291,6 +310,7 @@ type Querier interface {
 	// the pages.
 	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
 	ListCommunityPropCounts(ctx context.Context) ([]int16, error)
+	ListDevices(ctx context.Context, userID pgtype.UUID) ([]Device, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
 	// Events without an exact place: nothing found yet, a country centroid, or
 	// a guess from another edition. Geocoding is cached, so a retry is cheap.
@@ -354,6 +374,8 @@ type Querier interface {
 	// Plans the user has not run yet: overdue and today first, then the rest
 	// of the diary, then the undated "Up next".
 	ListPlannedSessions(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
+	// The plans marked for the watch, in ListPlannedSessions's order.
+	ListPlansForWatch(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	ListPracticeCriteriaByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeCriterion, error)
 	// The user's criteria for a set of tricks, for grading a whole session
 	// or rendering a plan without a query per entry.
@@ -383,6 +405,9 @@ type Querier interface {
 	// can include the catalog as well.
 	ListReadableTricks(ctx context.Context, arg ListReadableTricksParams) ([]Trick, error)
 	ListReadableTricksByIDs(ctx context.Context, arg ListReadableTricksByIDsParams) ([]Trick, error)
+	// The tricks a user practised last, latest first.
+	ListRecentTricks(ctx context.Context, arg ListRecentTricksParams) ([]ListRecentTricksRow, error)
+	ListRecordedRunNumbers(ctx context.Context, arg ListRecordedRunNumbersParams) ([]int64, error)
 	// A trick's incoming references (the backlinks) with the trick each one
 	// comes from. Sources that were deleted drop out.
 	ListReferenceSources(ctx context.Context, toTrickID pgtype.UUID) ([]ListReferenceSourcesRow, error)
@@ -393,6 +418,9 @@ type Querier interface {
 	// Every live reference between live tricks with at least one end among
 	// ids: the edges of a graph of those tricks' relations.
 	ListReferencesTouching(ctx context.Context, ids []pgtype.UUID) ([]ListReferencesTouchingRow, error)
+	// What a session holds a summary of, next to which practice_log_guard
+	// refuses single runs.
+	ListSessionSummaryKeys(ctx context.Context, sessionID pgtype.UUID) ([]ListSessionSummaryKeysRow, error)
 	// A user's logs that belong to no session, performed in [after, before),
 	// oldest first: the ones a session started late can take in.
 	ListSessionlessLogsByUser(ctx context.Context, arg ListSessionlessLogsByUserParams) ([]PracticeLog, error)
@@ -411,6 +439,8 @@ type Querier interface {
 	ListTemplateItems(ctx context.Context, templateID pgtype.UUID) ([]PracticeTemplateItem, error)
 	// The items of a list the user ticked "I can do this".
 	ListTickedItems(ctx context.Context, arg ListTickedItemsParams) ([]pgtype.UUID, error)
+	// The user's best of each trick, per metric and the prop the logs count as.
+	ListTrickBests(ctx context.Context, arg ListTrickBestsParams) ([]ListTrickBestsRow, error)
 	ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error)
 	// A list's edges between live items.
 	ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]TrickListEdge, error)
@@ -433,6 +463,9 @@ type Querier interface {
 	ListTrickRates(ctx context.Context, arg ListTrickRatesParams) ([]TrickRate, error)
 	ListTrickReviewEvents(ctx context.Context, arg ListTrickReviewEventsParams) ([]TrickReviewEvent, error)
 	ListTrickReviewsForTricks(ctx context.Context, arg ListTrickReviewsForTricksParams) ([]TrickReview, error)
+	// The tricks of a session with a run that may be a new best and was not
+	// confirmed yet.
+	ListTricksAwaitingBest(ctx context.Context, sessionID pgtype.UUID) ([]pgtype.UUID, error)
 	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
 	// The tricks that keep a built-in one from being called so: the catalog's of
@@ -442,6 +475,8 @@ type Querier interface {
 	// the data's order of notation), then admins' oldest first.
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
+	// A user's runs that wait for a trick, newest session first.
+	ListUnsortedRuns(ctx context.Context, userID pgtype.UUID) ([]RecordedRun, error)
 	ListUserPasskeys(ctx context.Context, userID pgtype.UUID) ([]Passkey, error)
 	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
 	ListUsersWithMergedGoals(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
@@ -457,6 +492,7 @@ type Querier interface {
 	LockBuiltinSeed(ctx context.Context) error
 	// Serialize merges that might fold the same reader's data into this entry.
 	LockCommunityTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
+	LockDevicePairing(ctx context.Context, deviceCodeHash []byte) (DevicePairing, error)
 	LockExpiredMediaObject(ctx context.Context, arg LockExpiredMediaObjectParams) (string, error)
 	LockFeedbackSender(ctx context.Context, id pgtype.UUID) error
 	// Serialize with list edits, taking the list locks in a consistent order.
@@ -471,6 +507,7 @@ type Querier interface {
 	LockReportableTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	// Serializes writes to a list's membership and order.
 	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
+	LockUnsortedRuns(ctx context.Context, arg LockUnsortedRunsParams) ([]RecordedRun, error)
 	// Holds the user's row until the transaction ends, so checks of what the
 	// account has (its media quota, its ways to sign in) and the change they
 	// allow happen one request at a time.
@@ -478,6 +515,7 @@ type Querier interface {
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
+	MarkPlansFetched(ctx context.Context, arg MarkPlansFetchedParams) error
 	// Records are all-time personal bests, even when the practice window is set.
 	MatchTricksByPractice(ctx context.Context, arg MatchTricksByPracticeParams) ([]pgtype.UUID, error)
 	MediaObjectHasLiveReferences(ctx context.Context, objectKey string) (bool, error)
@@ -532,11 +570,16 @@ type Querier interface {
 	// Gives the logs of a trick that did not say their prop the trick's own,
 	// which they counted as, before they move to another trick.
 	PinTrickPropOnLogs(ctx context.Context, id pgtype.UUID) error
+	// When a plan or one of its entries last changed, a removed entry included.
+	PlanChangedAt(ctx context.Context, id pgtype.UUID) (pgtype.Timestamptz, error)
 	PlanContainsTrick(ctx context.Context, arg PlanContainsTrickParams) (bool, error)
 	// Attempts per prop the logs count as (practice_reading.prop), NULL for
 	// the ones that count as none. qualified is the most props of a pattern
 	// held for at least twice as many catches.
 	PracticePropMix(ctx context.Context, userID pgtype.UUID) ([]PracticePropMixRow, error)
+	// Turns a plan into the finished session a recorder made of it. No row for
+	// one that is not a plan any more.
+	PractisePlanOnRecorder(ctx context.Context, arg PractisePlanOnRecorderParams) (PracticeSession, error)
 	// The bests before a log, among the logs that count as the same prop: a
 	// clubs run is no record over balls (doc/adr/0014).
 	PreviousAchievementRecords(ctx context.Context, id pgtype.UUID) ([]PreviousAchievementRecordsRow, error)
@@ -603,12 +646,16 @@ type Querier interface {
 	// seeded difficulty the new one may overwrite; a user's publication only
 	// gains a missing one.
 	SeedTrickStats(ctx context.Context, arg SeedTrickStatsParams) error
+	// Marks a plan for the watch, or takes the mark back with a NULL time. What a
+	// watch fetched before says nothing about a plan sent anew.
+	SendPlanToWatch(ctx context.Context, arg SendPlanToWatchParams) (PracticeSession, error)
 	// The user's best value per session on a trick since a given time: what
 	// a criterion is suggested from. A session-less log counts as its own
 	// session, so a quick log is not lost. The median of these is a bar the
 	// user clears in a typical session, which is what a recurring criterion
 	// wants -- an all-time best would set a bar that was met once.
 	SessionBestsForTrick(ctx context.Context, arg SessionBestsForTrickParams) ([]SessionBestsForTrickRow, error)
+	// Recorded runs that wait for a trick are practice too.
 	SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error)
 	// What a session achieved per trick, metric, side and prop (the one the
 	// logs count as): every number a
@@ -640,6 +687,7 @@ type Querier interface {
 	SetPracticeSessionConstraints(ctx context.Context, arg SetPracticeSessionConstraintsParams) (PracticeSession, error)
 	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
 	SetProfileVisibility(ctx context.Context, arg SetProfileVisibilityParams) (UserProfile, error)
+	SetRecordedSessionEnd(ctx context.Context, arg SetRecordedSessionEndParams) (PracticeSession, error)
 	SetReminded(ctx context.Context, arg SetRemindedParams) error
 	SetSessionCoordinates(ctx context.Context, arg SetSessionCoordinatesParams) (PracticeSession, error)
 	// The app's own account goes by the name its profile is found under.
@@ -660,6 +708,8 @@ type Querier interface {
 	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
 	SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (User, error)
+	// The run became a log, or with none was thrown away.
+	SettleRecordedRun(ctx context.Context, arg SettleRecordedRunParams) error
 	// A snooze is a due-date push, nothing else: an ungraded row is created
 	// with just a due date, and a graded trick keeps its interval and ease.
 	SnoozeTrick(ctx context.Context, arg SnoozeTrickParams) (TrickReview, error)
@@ -750,6 +800,7 @@ type Querier interface {
 	UntickListItem(ctx context.Context, arg UntickListItemParams) error
 	UpdateCustomGoal(ctx context.Context, arg UpdateCustomGoalParams) (Goal, error)
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
+	// Values saved by hand need no confirming.
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	// Edits what an entry asks for: its note, and its criterion override
 	// (all four override columns move together, NULL meaning "use the
@@ -798,6 +849,8 @@ type Querier interface {
 	// Setting a rate again moves it; there is only ever one per (user, trick).
 	UpsertTrickRate(ctx context.Context, arg UpsertTrickRateParams) (TrickRate, error)
 	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)
+	// The device a token belongs to, noting that it was used.
+	UseDevice(ctx context.Context, tokenHash []byte) (Device, error)
 	UserBadges(ctx context.Context, userID pgtype.UUID) ([]UserBadgesRow, error)
 	UserSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]UserSessionCoordinatesRow, error)
 	UsernameTaken(ctx context.Context, username string) (bool, error)

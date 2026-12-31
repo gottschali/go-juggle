@@ -273,9 +273,14 @@ export const progressionColors = {
   day: timeSeriesColor,
   record: 'teal.7',
   trend: 'gray.6',
+  /** Every run, a faint shade of the day's best, which is one of them. */
+  run: 'blue.4',
   /** A "best" goal's target, a line across the chart, and the day the trend reaches it. */
   goal: 'grape.6',
 } as const satisfies Record<string, MantineColor>
+
+/** A session's runs of a trick as small bars: the best one in the color of a day's best. */
+export const runBarColors = { best: themeVar(timeSeriesColor), run: themeVar('gray.5') }
 
 /** The badge on a trick whose record has stopped moving: a cue, not an alarm. */
 export const plateauColor: MantineColor = 'orange'

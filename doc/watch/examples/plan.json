@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "plans": [
+    {
+      "id": "019b5f00-0000-7000-8000-000000000001",
+      "title": "Sunday",
+      "date": "2026-12-27",
+      "items": [
+        {
+          "trickId": "019a7c10-0000-7000-8000-000000000001",
+          "name": "Fountain",
+          "siteswap": "4",
+          "props": 4,
+          "propType": "ball",
+          "goal": {
+            "stat": "best",
+            "seconds": 60
+          },
+          "best": {
+            "seconds": 52
+          }
+        },
+        {
+          "trickId": "019a7c10-0000-7000-8000-000000000002",
+          "name": "441",
+          "siteswap": "441",
+          "props": 3,
+          "propType": "ball",
+          "best": {
+            "catches": 105
+          }
+        },
+        {
+          "trickId": "019a7c10-0000-7000-8000-000000000003",
+          "name": "Shower 51",
+          "siteswap": "51",
+          "props": 3,
+          "propType": "ball",
+          "entry": "4",
+          "goal": {
+            "stat": "best",
+            "catches": 40
+          },
+          "best": {
+            "catches": 30
+          }
+        },
+        {
+          "trickId": "019a7c10-0000-7000-8000-000000000004",
+          "name": "645",
+          "siteswap": "645",
+          "props": 5,
+          "propType": "ball",
+          "best": {
+            "catches": 26
+          }
+        }
+      ]
+    }
+  ],
+  "tricks": [
+    {
+      "trickId": "019a7c10-0000-7000-8000-000000000005",
+      "name": "531",
+      "siteswap": "531",
+      "props": 3,
+      "propType": "ball"
+    }
+  ]
+}

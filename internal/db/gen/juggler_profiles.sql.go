@@ -404,7 +404,7 @@ WHERE id = $5 AND user_id = $4 AND deleted_at IS NULL
             FOR SHARE
         )
     ))
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints, latitude, longitude, pin_set_manually, map_tag, link_url
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints, latitude, longitude, pin_set_manually, map_tag, link_url, recorder_session_id, recorder_device, recorder_wrist, recorder_ended_at, watch_sent_at, watch_fetched_at
 `
 
 type SetSessionCoordinatesParams struct {
@@ -448,6 +448,12 @@ func (q *Queries) SetSessionCoordinates(ctx context.Context, arg SetSessionCoord
 		&i.PinSetManually,
 		&i.MapTag,
 		&i.LinkUrl,
+		&i.RecorderSessionID,
+		&i.RecorderDevice,
+		&i.RecorderWrist,
+		&i.RecorderEndedAt,
+		&i.WatchSentAt,
+		&i.WatchFetchedAt,
 	)
 	return i, err
 }

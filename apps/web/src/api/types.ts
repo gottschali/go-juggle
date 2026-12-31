@@ -249,6 +249,15 @@ export type Criterion = Schemas['CriterionBody']
 export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$schema'>
 /** A session that has not started: a scheduled day's plan, or the undated "Up next" queue. */
 export type Plan = Schemas['PlanBody']
+/** Where a plan stands with the watch: sent, fetched, changed since. */
+export type PlanWatch = Schemas['PlanWatchBody']
+/** A paired watch or another app. */
+export type Device = Schemas['DeviceBody']
+export type WaitingDevice = Schemas['WaitingDeviceBody']
+/** What importing a recorded session did. */
+export type RecordingResult = Schemas['RecordingResultBody']
+/** Recorded runs of one session that say the same about their unknown trick. */
+export type UnsortedRuns = Schemas['UnsortedRunsBody']
 export type PlanEntry = Schemas['PlanEntryBody']
 export type PlanEntryKind = PlanEntry['kind']
 /** A trick entry's pyramid: the expert settings it keeps, the rest defaults (lib/pyramid). */

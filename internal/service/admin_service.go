@@ -162,7 +162,7 @@ func (s *AdminService) ResetPassword(ctx context.Context, admin dbgen.User, id p
 		if err := q.DeleteUserSessions(ctx, id); err != nil {
 			return fmt.Errorf("admin: end sessions: %w", err)
 		}
-		return nil
+		return removeDevices(ctx, q, id)
 	})
 	if err != nil {
 		return "", err

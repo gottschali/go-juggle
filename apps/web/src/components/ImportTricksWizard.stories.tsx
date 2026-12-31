@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { previewCommunityPracticeImport, signedIn } from '../../.storybook/msw-handlers'
+import {
+  endedSession,
+  http,
+  previewCommunityPracticeImport,
+  signedIn,
+} from '../../.storybook/msw-handlers'
 import { ImportTricksWizard } from './ImportTricksWizard'
 
 const meta = {
@@ -36,5 +41,29 @@ export const CommunityMatch: Story = {
     await expect(dialog.getByText('Cascade')).toBeVisible()
     await expect(dialog.getByText(/video in My notes/)).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Import 1 trick' })).toBeEnabled()
+  },
+}
+
+/** A session a watch recorded: nothing to review, and the way to its unsorted runs. */
+export const RecordedSession: Story = {
+  parameters: { route: '/apps/tricks' },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedIn,
+      http.post('/import/open-juggling-log', ({ response }) =>
+        response(200).json({ sessionId: endedSession.id, added: 6, skipped: 0, unsorted: 2 }),
+      ),
+    )
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const modal = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    const dialog = within(modal)
+    const file = new File(['{"version":1}'], 'session.json', { type: 'application/json' })
+    const input = modal.querySelector<HTMLInputElement>('input[type="file"]')
+    if (!input) throw new Error('upload input is missing')
+    await userEvent.upload(input, file)
+    await userEvent.click(dialog.getByRole('button', { name: 'Import' }))
+    await expect(await dialog.findByText('Added 6 runs. 2 still need a trick.')).toBeInTheDocument()
+    await expect(dialog.getByRole('link', { name: 'Open the session' })).toBeInTheDocument()
   },
 }

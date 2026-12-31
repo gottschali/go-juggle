@@ -262,7 +262,26 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 		}
 		return dbgen.User{}, fmt.Errorf("auth: look up session: %w", err)
 	}
-	user, err := s.q.GetUserByID(ctx, session.UserID)
+	user, err := activeUser(ctx, s.q, session.UserID)
+	if err != nil {
+		return dbgen.User{}, err
+	}
+	// The session slides, so a user in use is never logged out (a guest's
+	// cookie is also the only key to its data). Logged, not returned, as above.
+	if ttl := SessionTTLFor(user); time.Until(session.ExpiresAt.Time) < ttl-sessionSlideEvery {
+		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
+			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(ttl), Valid: true},
+		}); err != nil {
+			log.Printf("auth: slide session for %x: %v", user.ID.Bytes, err)
+		}
+	}
+	return user, nil
+}
+
+// activeUser is the user a valid token belongs to, noting that they were
+// here. A banned one is nobody.
+func activeUser(ctx context.Context, q *dbgen.Queries, id pgtype.UUID) (dbgen.User, error) {
+	user, err := q.GetUserByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return dbgen.User{}, ErrUnauthenticated
@@ -277,24 +296,16 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	// authenticated request into a 401 whenever the database can't be
 	// written to (a failover, a full disk, a read-only replica), logging
 	// out users whose sessions are perfectly valid.
-	if err := s.q.TouchUserLastSeen(ctx, user.ID); err != nil {
+	if err := q.TouchUserLastSeen(ctx, user.ID); err != nil {
 		log.Printf("auth: note activity for %x: %v", user.ID.Bytes, err)
-	}
-	// The session slides, so a user in use is never logged out (a guest's
-	// cookie is also the only key to its data). Logged, not returned, as above.
-	if ttl := SessionTTLFor(user); time.Until(session.ExpiresAt.Time) < ttl-sessionSlideEvery {
-		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
-			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(ttl), Valid: true},
-		}); err != nil {
-			log.Printf("auth: slide session for %x: %v", user.ID.Bytes, err)
-		}
 	}
 	return user, nil
 }
 
-// PurgeExpiredSessions deletes sessions, and passkey ceremonies, past their
-// expires_at. Nothing else clears out a session left unused, so callers
-// (see cmd/server) run this periodically in the background.
+// PurgeExpiredSessions deletes sessions, and unfinished passkey ceremonies and
+// device pairings, past their expires_at. Nothing else clears out a session
+// left unused, so callers (see cmd/server) run this periodically in the
+// background.
 func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
 	if err := s.q.DeleteExpiredSessions(ctx); err != nil {
 		return fmt.Errorf("auth: purge expired sessions: %w", err)
@@ -302,6 +313,9 @@ func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
 	// Passkey ceremonies left unanswered, likewise.
 	if err := s.q.DeleteExpiredWebauthnCeremonies(ctx); err != nil {
 		return fmt.Errorf("auth: purge expired passkey ceremonies: %w", err)
+	}
+	if err := s.q.DeleteExpiredDevicePairings(ctx); err != nil {
+		return fmt.Errorf("auth: purge expired device pairings: %w", err)
 	}
 	return nil
 }
@@ -332,10 +346,11 @@ func (s *AuthService) Logout(ctx context.Context, token string) error {
 	return nil
 }
 
-// LogoutEverywhere deletes every session of user: on each device, and the
-// tokens apps were given. It is the way to end a session someone else may
-// hold. The devices' push subscriptions go too, so a logged-out device is no
-// longer reminded. A guest may not: its cookie is the only key to its data.
+// LogoutEverywhere deletes every session of user, on each device, and the
+// tokens of paired devices such as a watch. It is the way to end a session
+// someone else may hold. The push subscriptions go too, so a logged-out
+// device is no longer reminded. A guest may not: its cookie is the only key
+// to its data.
 func (s *AuthService) LogoutEverywhere(ctx context.Context, user dbgen.User) error {
 	if user.IsGuest {
 		return ErrGuestNotAllowed
@@ -346,6 +361,9 @@ func (s *AuthService) LogoutEverywhere(ctx context.Context, user dbgen.User) err
 	// sessions are what matter.
 	if err := s.q.DeleteUserSessions(ctx, user.ID); err != nil {
 		return fmt.Errorf("auth: delete sessions: %w", err)
+	}
+	if err := removeDevices(ctx, s.q, user.ID); err != nil {
+		return err
 	}
 	if err := s.q.DeleteUserPushSubscriptions(ctx, user.ID); err != nil {
 		return fmt.Errorf("auth: delete push subscriptions: %w", err)

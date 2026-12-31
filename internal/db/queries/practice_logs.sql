@@ -5,10 +5,10 @@ INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
     created_at, created_by, updated_at, updated_by, side, duration_seconds, prop,
-    pyramid_run_id, pyramid_row
+    pyramid_run_id, pyramid_row, best_unconfirmed
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15, sqlc.narg(prop),
-    sqlc.narg(pyramid_run_id), sqlc.narg(pyramid_row))
+    sqlc.narg(pyramid_run_id), sqlc.narg(pyramid_row), sqlc.arg(best_unconfirmed))
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
@@ -37,9 +37,11 @@ ORDER BY performed_at DESC, id DESC
 LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: UpdateLog :one
+-- Values saved by hand need no confirming.
 UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
-    updated_at = $7, updated_by = $8, duration_seconds = $9, prop = sqlc.narg(prop)
+    updated_at = $7, updated_by = $8, duration_seconds = $9, prop = sqlc.narg(prop),
+    best_unconfirmed = false
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
@@ -62,9 +64,12 @@ WHERE pl.user_id = $1 AND pl.deleted_at IS NULL
 ORDER BY pl.performed_at, pl.id;
 
 -- name: SessionHasLogs :one
-SELECT EXISTS (
-    SELECT 1 FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL
-)::boolean AS has_logs;
+-- Recorded runs that wait for a trick are practice too.
+SELECT (EXISTS (
+    SELECT 1 FROM practice_log l WHERE l.session_id = $1 AND l.deleted_at IS NULL
+) OR EXISTS (
+    SELECT 1 FROM recorded_run r WHERE r.session_id = $1 AND r.settled_at IS NULL
+))::boolean AS has_logs;
 
 -- name: ListSessionlessLogsByUser :many
 -- A user's logs that belong to no session, performed in [after, before),

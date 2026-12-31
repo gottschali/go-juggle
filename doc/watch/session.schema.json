@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: CC0-1.0",
+  "$id": "https://juggle.ch/watch/session.schema.json",
+  "title": "Open Juggling Log: session",
+  "description": "One practice session with its runs, as a watch or phone app recorded it. Unknown fields are allowed and ignored.",
+  "type": "object",
+  "required": ["version", "id", "startedAt", "runs"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Made by the recorder. Sending the same id again adds to the session."
+    },
+    "planId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The plan the juggler had in mind, if any. A reference only: the plan may be changed, used or gone."
+    },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "endedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Left out while the session is still going. If sent more than once, the latest counts."
+    },
+    "device": {
+      "type": "object",
+      "required": ["app"],
+      "properties": {
+        "app": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "version": { "type": "string", "maxLength": 40 },
+        "model": { "type": "string", "maxLength": 80 },
+        "wrist": {
+          "enum": ["left", "right"],
+          "description": "The wrist the watch was worn on."
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "description": "May be empty. A request holds at most 50, a file any number.",
+      "items": { "$ref": "#/$defs/run" }
+    },
+    "ext": { "$ref": "#/$defs/ext" }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "description": "One attempt, from the first throw to the drop or the collect.",
+      "required": ["n"],
+      "anyOf": [
+        { "required": ["seconds"] },
+        { "required": ["catches"] },
+        { "required": ["handCatches"] }
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Identifies the run within the session. Every new run gets a higher number than the ones before. A discarded run leaves a gap."
+        },
+        "at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Start of the run, in seconds after the session's startedAt. Without it, the run is dated with startedAt and ordered by n."
+        },
+        "seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400 },
+        "catches": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "All catches of the pattern, whichever hand made them. From a sensor, so possibly off by a few."
+        },
+        "handCatches": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Catches of the hand wearing the watch only."
+        },
+        "trickId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The trick, by the id the log gave it. Wins over name, siteswap and props there. Unknown to other logs."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The trick in words, if the log gave it no id. Any name keeps two unknown tricks of a session apart."
+        },
+        "siteswap": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "props": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "propType": {
+          "type": "string",
+          "description": "As in JIF: ball, club, ring, ..."
+        },
+        "ext": { "$ref": "#/$defs/ext" }
+      }
+    },
+    "ext": {
+      "type": "object",
+      "description": "An app's own values, any JSON, under its domain.",
+      "propertyNames": { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }
+    }
+  }
+}

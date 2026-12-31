@@ -135,6 +135,9 @@ func (s *GuestMergeService) stepAside(ctx context.Context, tx pgx.Tx, guest, acc
 		`DELETE FROM practice_session WHERE user_id = $1 AND status = 'planned' AND scheduled_for IS NULL
 		   AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM practice_session
 		     WHERE user_id = $2 AND status = 'planned' AND scheduled_for IS NULL AND deleted_at IS NULL)`,
+		// The same recorded session in both, from the same file.
+		`DELETE FROM practice_session g USING practice_session a WHERE g.user_id = $1 AND a.user_id = $2
+		   AND g.recorder_session_id = a.recorder_session_id`,
 		`DELETE FROM user_settings WHERE user_id = $1`,
 		`DELETE FROM user_profile g USING user_profile a WHERE g.user_id = $1 AND a.user_id = $2`,
 		`DELETE FROM game_records WHERE user_id = $1`,

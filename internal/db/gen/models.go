@@ -912,6 +912,24 @@ type BuiltinSeed struct {
 	AppliedAt pgtype.Timestamptz `json:"applied_at"`
 }
 
+type Device struct {
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	Name       string             `json:"name"`
+	TokenHash  []byte             `json:"token_hash"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	LastUsedAt pgtype.Timestamptz `json:"last_used_at"`
+}
+
+type DevicePairing struct {
+	DeviceCodeHash []byte             `json:"device_code_hash"`
+	UserCode       string             `json:"user_code"`
+	Name           string             `json:"name"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	Refused        bool               `json:"refused"`
+	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+}
+
 type EarnedBadge struct {
 	UserID      pgtype.UUID        `json:"user_id"`
 	Badge       string             `json:"badge"`
@@ -1104,6 +1122,7 @@ type PracticeLog struct {
 	Prop            NullPropKind       `json:"prop"`
 	PyramidRunID    pgtype.UUID        `json:"pyramid_run_id"`
 	PyramidRow      pgtype.Int2        `json:"pyramid_row"`
+	BestUnconfirmed bool               `json:"best_unconfirmed"`
 }
 
 type PracticeReading struct {
@@ -1115,7 +1134,7 @@ type PracticeReading struct {
 	Grain       Grain              `json:"grain"`
 	Attempts    int32              `json:"attempts"`
 	SumValue    pgtype.Numeric     `json:"sum_value"`
-	MaxValue    pgtype.Numeric     `json:"max_value"`
+	MaxValue    interface{}        `json:"max_value"`
 	MinValue    pgtype.Numeric     `json:"min_value"`
 	PerformedAt pgtype.Timestamptz `json:"performed_at"`
 	Side        NullHandSide       `json:"side"`
@@ -1125,29 +1144,35 @@ type PracticeReading struct {
 }
 
 type PracticeSession struct {
-	ID             pgtype.UUID        `json:"id"`
-	UserID         pgtype.UUID        `json:"user_id"`
-	StartedAt      pgtype.Timestamptz `json:"started_at"`
-	EndedAt        pgtype.Timestamptz `json:"ended_at"`
-	Location       pgtype.Text        `json:"location"`
-	Note           pgtype.Text        `json:"note"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      pgtype.UUID        `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      pgtype.UUID        `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy      pgtype.UUID        `json:"deleted_by"`
-	PausedAt       pgtype.Timestamptz `json:"paused_at"`
-	PausedSeconds  int32              `json:"paused_seconds"`
-	Status         SessionStatus      `json:"status"`
-	ScheduledFor   pgtype.Date        `json:"scheduled_for"`
-	TemplateID     pgtype.UUID        `json:"template_id"`
-	Constraints    []byte             `json:"constraints"`
-	Latitude       pgtype.Float8      `json:"latitude"`
-	Longitude      pgtype.Float8      `json:"longitude"`
-	PinSetManually bool               `json:"pin_set_manually"`
-	MapTag         pgtype.Text        `json:"map_tag"`
-	LinkUrl        pgtype.Text        `json:"link_url"`
+	ID                pgtype.UUID        `json:"id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	StartedAt         pgtype.Timestamptz `json:"started_at"`
+	EndedAt           pgtype.Timestamptz `json:"ended_at"`
+	Location          pgtype.Text        `json:"location"`
+	Note              pgtype.Text        `json:"note"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         pgtype.UUID        `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         pgtype.UUID        `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy         pgtype.UUID        `json:"deleted_by"`
+	PausedAt          pgtype.Timestamptz `json:"paused_at"`
+	PausedSeconds     int32              `json:"paused_seconds"`
+	Status            SessionStatus      `json:"status"`
+	ScheduledFor      pgtype.Date        `json:"scheduled_for"`
+	TemplateID        pgtype.UUID        `json:"template_id"`
+	Constraints       []byte             `json:"constraints"`
+	Latitude          pgtype.Float8      `json:"latitude"`
+	Longitude         pgtype.Float8      `json:"longitude"`
+	PinSetManually    bool               `json:"pin_set_manually"`
+	MapTag            pgtype.Text        `json:"map_tag"`
+	LinkUrl           pgtype.Text        `json:"link_url"`
+	RecorderSessionID pgtype.Text        `json:"recorder_session_id"`
+	RecorderDevice    pgtype.Text        `json:"recorder_device"`
+	RecorderWrist     NullHandSide       `json:"recorder_wrist"`
+	RecorderEndedAt   pgtype.Timestamptz `json:"recorder_ended_at"`
+	WatchSentAt       pgtype.Timestamptz `json:"watch_sent_at"`
+	WatchFetchedAt    pgtype.Timestamptz `json:"watch_fetched_at"`
 }
 
 type PracticeTemplate struct {
@@ -1209,6 +1234,22 @@ type PyramidRun struct {
 	CompletedAt pgtype.Timestamptz `json:"completed_at"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type RecordedRun struct {
+	SessionID   pgtype.UUID        `json:"session_id"`
+	N           int64              `json:"n"`
+	PerformedAt pgtype.Timestamptz `json:"performed_at"`
+	Seconds     pgtype.Numeric     `json:"seconds"`
+	Catches     pgtype.Int4        `json:"catches"`
+	HandCatches pgtype.Int4        `json:"hand_catches"`
+	TrickRef    pgtype.Text        `json:"trick_ref"`
+	Name        pgtype.Text        `json:"name"`
+	Siteswap    pgtype.Text        `json:"siteswap"`
+	Props       pgtype.Int2        `json:"props"`
+	PropType    pgtype.Text        `json:"prop_type"`
+	LogID       pgtype.UUID        `json:"log_id"`
+	SettledAt   pgtype.Timestamptz `json:"settled_at"`
 }
 
 type Session struct {

@@ -32,23 +32,47 @@ func (s *VanillaSiteswap) CatchesPerPeriod() int {
 // height on the grid: the 2 of the faster hand of 3:2, the 3 of the slower.
 func (p *pattern) catchesPerPeriod() int {
 	n := 0
-	for t, beat := range p.throws {
-		for hand, throws := range beat {
-			for _, th := range throws {
-				if th.height == 0 {
-					continue
-				}
-				hold := isHold(th.height, th.to != hand)
-				if p.poly() {
-					hold = th.to == hand && int(th.height) == p.nextSite(t, hand)
-				}
-				if !hold || th.tossed {
-					n++
-				}
-			}
+	for _, s := range p.slots(p.period) {
+		if p.caught(s) {
+			n++
 		}
 	}
 	return n
+}
+
+// caught reports whether the throw of a slot lands as a catch, rather than
+// being a gap or a hold.
+func (p *pattern) caught(s slot) bool {
+	th := p.throwAt(s)
+	if th.height == 0 {
+		return false
+	}
+	hold := isHold(th.height, th.to != s.hand)
+	if p.poly() {
+		hold = th.to == s.hand && int(th.height) == p.nextSite(s.beat, s.hand)
+	}
+	return !hold || th.tossed
+}
+
+// CatchesByHand is how many catches each hand makes until the pattern is back
+// where it started, right then left (then the next juggler's). The hands share
+// the work evenly in 441, one does it all in 40, and 5340 has two to one. It
+// is what turns the count of one wrist into the pattern's.
+func CatchesByHand(notation string) ([]int, error) {
+	v, p, err := read(notation)
+	if err != nil {
+		return nil, err
+	}
+	if v != nil {
+		p = v.pattern()
+	}
+	catches := make([]int, p.hands*p.sides())
+	for _, s := range p.slots(p.span()) {
+		if th := p.throwAt(s); p.caught(s) {
+			catches[p.physicalHand(s.beat+int(th.height), th.to)]++
+		}
+	}
+	return catches, nil
 }
 
 // nextSite is how many grid beats after t a polyrhythm's hand next throws.
