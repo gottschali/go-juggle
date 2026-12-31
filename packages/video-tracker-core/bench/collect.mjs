@@ -16,6 +16,15 @@
 // and press Analyse. The page posts the ball candidates and the hands to
 // /__dump/<name>.json, and `pnpm run bench` analyses the dumps offline.
 //
+// For the run finder, open
+//   http://localhost:8092/apps/video?src=/clips/<path under CLIPS>&runs=<name>
+// and pick Analyse a video. The page scans it at once and posts the movement and the faces to
+// /__dump/<name>.motion.json, which `pnpm run bench:runs` finds the runs in
+// and compares with the labels in tools/audio-model/labels.json. A video of
+// many hundred megabytes is better picked on the page, without src: loaded
+// from an address it can fail to fit in memory, and is then read by seeking,
+// which takes hours.
+//
 // To mark a clip's catches by hand, for the benchmark to check the tracker's
 // against, open
 //   http://localhost:8092/apps/video?src=/clips/<path under CLIPS>&label=<name>

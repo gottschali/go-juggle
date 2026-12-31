@@ -30,6 +30,8 @@ export interface Replay {
   /** The range's end at the head, ceiled to a whole second. */
   endHere: () => void
   toStart: () => void
+  /** A new range, with the head at its start: a run picked. */
+  select: (range: Range) => void
   selectAll: () => void
 }
 
@@ -164,6 +166,10 @@ export function useReplay(
         Math.min(Math.ceil(duration), Math.max(Math.ceil(head), range[0] + 1)),
       ]),
     toStart: () => seekVideo(range[0]),
+    select: (next) => {
+      setRangeState(next)
+      seekVideo(next[0])
+    },
     selectAll: () => {
       setRangeState([0, duration])
       seekVideo(0)

@@ -23,6 +23,18 @@ export {
 } from './detect'
 export { flightAt } from './flights'
 export {
+  FACE_EVERY_SEC,
+  FACE_STALE_SEC,
+  MOTION_FPS,
+  MOTION_WIDTH,
+  aboveHead,
+  findRuns,
+  motionFrame,
+  toGray,
+  type JugglingRun,
+  type MotionFrame,
+} from './runs'
+export {
   DEFAULT_CONFIG,
   type Analysis,
   type CatchEvent,

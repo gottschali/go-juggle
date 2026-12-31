@@ -17,6 +17,8 @@ export interface PoseRunner {
     width: number,
     height: number,
   ): Promise<void>
+  /** The hands in the frames done so far, in order. */
+  readonly frames: readonly PoseFrame[]
   /** The hands in every frame pushed, in order, once the last is done. */
   finish(): Promise<PoseFrame[]>
   close(): void
@@ -66,6 +68,7 @@ function workerRunner(assets: PoseAssets): Promise<PoseRunner> {
       }
       resolve({
         worker: true,
+        frames,
         async push(canvas, _source, t, width, height) {
           while (waiting >= MAX_WAITING && !failed) await answer()
           if (failed) throw failed
@@ -99,6 +102,7 @@ async function inlineRunner(assets: PoseAssets): Promise<PoseRunner> {
   const frames: PoseFrame[] = []
   return {
     worker: false,
+    frames,
     push(_canvas, source, t, width, height) {
       frames.push(estimator.estimate(source, t, width, height))
       return Promise.resolve()
