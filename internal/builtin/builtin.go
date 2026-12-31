@@ -76,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "15"
+const seedVersion = "16"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -738,10 +738,21 @@ func (s *Seeder) animation(ctx context.Context, trick dbgen.Trick, want service.
 	return s.Q.SetBuiltinTrickAnimation(ctx, dbgen.SetBuiltinTrickAnimationParams{ID: trick.ID, Animation: raw})
 }
 
-// links adds the links in want that trickID doesn't have yet.
+// links adds the links in want that trickID doesn't have yet. One that owner
+// added before as the other kind is replaced.
 func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing, want []dbgen.TrickLink) (int, error) {
+	kinds := make(map[string]dbgen.LinkKind, len(want))
+	for _, l := range want {
+		kinds[l.Url] = l.Kind
+	}
 	have := make(map[string]bool, len(existing))
 	for _, l := range existing {
+		if kind, ok := kinds[l.Url]; ok && kind != l.Kind && l.CreatedBy == owner {
+			if err := s.Q.DeleteTrickLink(ctx, l.ID); err != nil {
+				return 0, err
+			}
+			continue
+		}
 		if l.IsPublic {
 			have[string(l.Kind)+l.Url] = true
 		}

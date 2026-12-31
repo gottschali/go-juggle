@@ -132,6 +132,7 @@ func TestSeedFourHanded(t *testing.T) {
 	grailLinks := must.OK(q.ListTrickLinks(ctx, grail.ID))(t)
 	require.Len(t, grailLinks, 1, "Passist only: passing.zone doesn't teach the Holy Grail")
 	assert.Equal(t, "https://passist.org/siteswap/975?jugglers=2", grailLinks[0].Url)
+	assert.Equal(t, dbgen.LinkKindSource, grailLinks[0].Kind, "a page to open, not a video to play")
 	bunny := must.OK(q.GetTrick(ctx, items[slicesIndexName(t, q, items, "Killer Bunny")].TrickID))(t)
 	assert.Len(t, must.OK(q.ListTrickLinks(ctx, bunny.ID))(t), 2, "Passist and passing.zone")
 
@@ -144,8 +145,20 @@ func TestSeedFourHanded(t *testing.T) {
 	require.NoError(t, q.SetBuiltinListText(ctx, dbgen.SetBuiltinListTextParams{
 		ID: list.ID, Description: Text("An older description"), Icon: list.Icon,
 	}))
+	// Passist as a media link, public and not, as seeds before version 16 left it.
+	require.NoError(t, q.DeleteTrickLink(ctx, grailLinks[0].ID))
+	for _, public := range []bool{true, false} {
+		must.OK(q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
+			ID: NewUUID(), TrickID: grail.ID, Kind: dbgen.LinkKindMedia, Url: grailLinks[0].Url,
+			CreatedAt: grail.CreatedAt, CreatedBy: system.ID, IsPublic: public,
+		}))(t)
+	}
 	_, err := NewSeeder(q).fourHanded(ctx, system.ID)
 	require.NoError(t, err, "seeding again")
+	grailLinks = must.OK(q.ListTrickLinks(ctx, grail.ID))(t)
+	require.Len(t, grailLinks, 1, "seeding again replaces the media links")
+	assert.Equal(t, dbgen.LinkKindSource, grailLinks[0].Kind)
+	assert.True(t, grailLinks[0].IsPublic)
 	again := 0
 	for _, it := range items {
 		again += len(must.OK(q.ListReferencesForTrick(ctx, it.TrickID))(t))

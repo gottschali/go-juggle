@@ -221,7 +221,7 @@ func (s *Seeder) fourHanded(ctx context.Context, owner pgtype.UUID) (map[string]
 		return nil, err
 	}
 	for i, p := range patterns {
-		want := []dbgen.TrickLink{{Kind: dbgen.LinkKindMedia, Url: passist(p), Label: Text("Passist")}}
+		want := []dbgen.TrickLink{{Kind: dbgen.LinkKindSource, Url: passist(p), Label: Text("Passist")}}
 		for _, pz := range taught[p.siteswap] {
 			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindSource, Url: pz.URL, Label: Text("passing.zone: " + pz.Title)})
 		}
